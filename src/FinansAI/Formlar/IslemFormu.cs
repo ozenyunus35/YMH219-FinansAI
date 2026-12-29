@@ -96,6 +96,9 @@ public sealed class IslemFormu : KayitFormu
         _tutar.Select();
     }
 
+    /// <summary>Formu hesaplar arası aktarıma çevirir.</summary>
+    public void TransferSec() => _tur.Sec(Array.IndexOf(_turler, IslemTuru.Transfer));
+
     public void Duzenle(IslemSatiri satir)
     {
         _duzenlenen = satir;

@@ -120,7 +120,7 @@ public sealed class OzetSayfasi : Modul
         var p = Tema.Renkler;
         var liste = new List<ListeSatiri>();
         foreach (var u in uyarilar)
-            liste.Add(new(u.Baslik, u.Aciklama, Nokta: u.Onem == UyariOnemi.Onemli ? p.Hata : u.Onem == UyariOnemi.Dikkat ? p.Uyari : null,
+            liste.Add(new(u.Baslik, u.Kisa, Nokta: u.Onem == UyariOnemi.Onemli ? p.Hata : u.Onem == UyariOnemi.Dikkat ? p.Uyari : null,
                 Tiklaninca: () => Git(typeof(IslemlerSayfasi), u.IslemId is { } id ? $"islem:{id}" : "")));
         foreach (var b in butceler.Where(b => b.Durum == ButceDurumu.Asildi))
             liste.Add(new($"{b.Kategori} bütçesi aşıldı", $"{Bicim.TlKisa(-b.Kalan)} fazla harcandı", Nokta: p.Hata, Tiklaninca: () => Git(typeof(ButceSayfasi), "")));

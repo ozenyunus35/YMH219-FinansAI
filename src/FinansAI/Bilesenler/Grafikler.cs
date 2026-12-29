@@ -18,6 +18,20 @@ internal static class Grafikler
         grafik.CrosshairOptions.ShowArgumentLine = false;
         grafik.CrosshairOptions.GroupHeaderPattern = "{A:MMMM yyyy}";
         grafik.Padding.All = 0;
+        grafik.CustomDrawCrosshair += (_, e) =>
+        {
+            var yazi = new DXFont("FinansAI Metin", 9);
+            foreach (var grup in e.CrosshairElementGroups)
+            {
+                grup.HeaderElement.DXFont = yazi;
+                foreach (var oge in grup.CrosshairElements)
+                {
+                    oge.LabelElement.DXFont = yazi;
+                    // Tek serili grafikte renk kutusu bilgi vermez.
+                    oge.LabelElement.MarkerVisible = grafik.Series.Count > 1;
+                }
+            }
+        };
         return grafik;
     }
 

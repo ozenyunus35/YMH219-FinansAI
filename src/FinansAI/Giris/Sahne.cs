@@ -10,7 +10,7 @@ internal sealed class Sahne : Panel
     private static readonly (string Baslik, string Aciklama)[] _ozellikler =
     [
         ("Şifreli kayıt", "Veriler bu bilgisayarda"),
-        ("Akıllı kategori", "Harcama kendi ayrılır"),
+        ("Akıllı kategori", "Otomatik ayrılır"),
         ("Ay sonu tahmini", "Geçmişe bakarak")
     ];
 

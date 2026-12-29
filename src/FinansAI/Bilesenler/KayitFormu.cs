@@ -363,7 +363,8 @@ public sealed class KayitPenceresi : XtraForm
         base.OnLoad(e);
     }
 
-    private void Boyutla()
+    /// <summary>Formun alanları değişince pencereyi içeriğine göre yeniden boyutlar.</summary>
+    public void Boyutla()
     {
         var k = DeviceDpi / 96f;
         var en = (int)(392 * k);

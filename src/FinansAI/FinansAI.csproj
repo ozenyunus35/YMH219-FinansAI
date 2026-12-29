@@ -33,6 +33,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Simgeler\*.svg" LogicalName="simge.%(Filename)" />
     <EmbeddedResource Include="Yazilar\*.ttf" LogicalName="yazi.%(Filename)" />
+    <EmbeddedResource Include="Ornekler\ornek-ekstre.csv" LogicalName="ornek.ekstre" />
     <EmbeddedResource Include="Gorseller\amblem.png" LogicalName="gorsel.amblem" />
     <EmbeddedResource Include="Gorseller\finansai.ico" LogicalName="gorsel.ikon" />
   </ItemGroup>

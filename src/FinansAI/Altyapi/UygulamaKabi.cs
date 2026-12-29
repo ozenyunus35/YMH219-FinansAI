@@ -55,6 +55,7 @@ public static class UygulamaKabi
 
         servisler.AddSingleton<IKategoriTahminci, KategoriTahminci>();
         servisler.AddSingleton<HarcamaTahmincisi>();
+        servisler.AddSingleton<TasarrufOnericisi>();
         foreach (var kural in UyariServisi.TumKurallar()) servisler.AddSingleton(kural);
         servisler.AddSingleton<UyariServisi>();
 

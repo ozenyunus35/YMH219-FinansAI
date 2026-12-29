@@ -88,6 +88,11 @@ public sealed class IslemlerSayfasi : Modul
     public override void Istek(string ad)
     {
         if (ad == "yeni") YeniIslem();
+        else if (ad == "transfer")
+        {
+            YeniIslem();
+            _form.TransferSec();
+        }
         else if (ad.StartsWith("islem:") && int.TryParse(ad[6..], out var id))
         {
             // Aranan kayıt başka bir dönemde olabilir; bu yüzden süzgeçler açılır.
@@ -118,6 +123,7 @@ public sealed class IslemlerSayfasi : Modul
         _izgara.DataSource = satirlar;
         _gorunum.FocusedRowHandle = secili is { } id && satirlar.FindIndex(s => s.Id == id) is var i and >= 0 ? _gorunum.GetRowHandle(i) : GridControl.InvalidRowHandle;
         _gorunum.FocusedRowChanged += SatirDegisti;
+        _gorunum.SeciliyiVurgula(_form.DuzenlenenId is not null);
         Ust.Goster("İşlemler", satirlar.Count == 0 ? "Bu süzgeçle eşleşen kayıt yok." : $"{satirlar.Count} kayıt");
         if (_acilacak is null) return;
         _acilacak = null;
@@ -130,6 +136,7 @@ public sealed class IslemlerSayfasi : Modul
     private void SeciliyiDuzenle()
     {
         if (_gorunum.Secili<IslemSatiri>() is not { } satir || satir.Id == _form.DuzenlenenId) return;
+        _gorunum.SeciliyiVurgula(true);
         _form.Duzenle(satir);
         _formKarti.Baslik = "İşlemi düzenle";
         _formKarti.Not = satir.Kaynak switch { IslemKaynagi.Ekstre => "Ekstreden", IslemKaynagi.Abonelik => "Düzenli ödeme", IslemKaynagi.Taksit => "Taksit", _ => "" };
@@ -137,6 +144,7 @@ public sealed class IslemlerSayfasi : Modul
 
     private void YeniIslem()
     {
+        _gorunum.SeciliyiVurgula(false);
         _gorunum.FocusedRowHandle = GridControl.InvalidRowHandle;
         _formKarti.Baslik = "Yeni işlem";
         _formKarti.Not = "";

@@ -1,9 +1,11 @@
 using System.Diagnostics;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
+using DevExpress.XtraEditors;
 using FinansAI;
 using FinansAI.Altyapi;
 using FinansAI.Core.Arayuzler;
+using FinansAI.Core.Servisler;
 using FinansAI.Giris;
 using FinansAI.Moduller;
 using FinansAI.Veri;
@@ -26,7 +28,7 @@ internal static class ArayuzTesti
     private static int Main(string[] args)
     {
         _klasor = Directory.CreateDirectory(args.Length > 0 ? args[0] : "ekranlar").FullName;
-        EkraniBuyut(1920, 1200);
+        Cursor.Position = Point.Empty;
         FinansAI.Program.ArayuzuHazirla();
         Application.ThreadException += (_, e) => Kaydet("Beklenmeyen hata olmadı", false, e.Exception.ToString());
 
@@ -103,8 +105,9 @@ internal static class ArayuzTesti
     private static async Task SayfalarSenaryosu(IServiceProvider kap, FrmAna form)
     {
         await Task.Delay(2500);
-        form.ClientSize = new Size(1440, 1090);
+        _ = new SinirsizBoyut(form);
         form.Location = Point.Empty;
+        form.ClientSize = new Size(1440, 1010);
         await Bekle(() => form.AcikSayfa is OzetSayfasi, "Ana pencere Özet sayfasıyla açılır");
         await Task.Delay(1200);
         Yakala(form, "10-ozet-koyu");
@@ -121,6 +124,39 @@ internal static class ArayuzTesti
             Kaydet($"{sayfa.Ad} sayfası açılır", form.AcikSayfa?.GetType() == sayfa.Tur && form.AcikSayfa.Visible);
             Yakala(form, $"{sira++}-{sayfa.Tur.Name.Replace("Sayfasi", "").ToLowerInvariant()}");
         }
+        await IslemEklemeSenaryosu(kap, form);
+        await EkstreSenaryosu(kap, form);
+    }
+
+    /// <summary>Forma yazarak işlem ekler; kategoriyi yapay zekânın doldurmasını bekler.</summary>
+    private static async Task IslemEklemeSenaryosu(IServiceProvider kap, FrmAna form)
+    {
+        var islemler = kap.GetRequiredService<IslemServisi>();
+        var once = (await islemler.ListeleAsync(new IslemFiltresi())).Count;
+        form.Ac(typeof(IslemlerSayfasi), "yeni");
+        await Task.Delay(500);
+        var sayfa = form.AcikSayfa!;
+        ((BaseEdit)Bul(sayfa, "txtTutar")!).EditValue = 149.90m;
+        Yaz(sayfa, "txtAciklama", "Migros market alışverişi");
+        await Bekle(() => ((BaseEdit)Bul(sayfa, "lstKategori")!).EditValue is int, "Açıklama yazılınca kategori önerilir");
+        Yakala(form, "40-islem-ekle");
+        Tikla(sayfa);
+        await Bekle(() => islemler.ListeleAsync(new IslemFiltresi()).GetAwaiter().GetResult().Count == once + 1, "Formdan işlem eklenir");
+        await Task.Delay(700);
+        Yakala(form, "41-islem-eklendi");
+    }
+
+    private static async Task EkstreSenaryosu(IServiceProvider kap, FrmAna form)
+    {
+        form.Ac(typeof(EkstreSayfasi));
+        await Task.Delay(500);
+        var sayfa = form.AcikSayfa!;
+        ((IButtonControl)Bul(sayfa, "btnOrnekEkstre")!).PerformClick();
+        await Bekle(() => Bul(sayfa, "btnEkstreKaydet") is { Visible: true, Enabled: true }, "Örnek ekstre okunur ve önizlenir");
+        await Task.Delay(500);
+        Yakala(form, "42-ekstre-onizleme");
+        ((IButtonControl)Bul(sayfa, "btnEkstreKaydet")!).PerformClick();
+        await Bekle(() => Bul(sayfa, "btnEkstreKaydet") is { Visible: false }, "Ekstre satırları kaydedilir");
     }
 
     private static void Dene<T>(IServiceProvider kap, Func<IServiceProvider, T, Task> senaryo) where T : Form
@@ -171,47 +207,32 @@ internal static class ArayuzTesti
             Application.DoEvents();
             Thread.Sleep(40);
         }
-        var alan = DwmGetWindowAttribute(form.Handle, 9, out var r, Marshal.SizeOf<Dikdortgen>()) == 0
-            ? Rectangle.FromLTRB(r.Sol, r.Ust, r.Sag, r.Alt)
-            : form.Bounds;
-        using var resim = new Bitmap(alan.Width, alan.Height);
-        using (var g = Graphics.FromImage(resim)) g.CopyFromScreen(alan.Location, Point.Empty, alan.Size);
+        using var resim = new Bitmap(form.Width, form.Height);
+        using (var g = Graphics.FromImage(resim))
+        {
+            var hedef = g.GetHdc();
+            PrintWindow(form.Handle, hedef, 2);
+            g.ReleaseHdc(hedef);
+        }
         resim.Save(Path.Combine(_klasor, ad + ".png"), ImageFormat.Png);
     }
 
-    /// <summary>Test makinesinin ekranı küçük başlar; sayfaların tamamı görünsün diye çözünürlük artırılır.</summary>
-    private static void EkraniBuyut(int en, int boy)
+    /// <summary>Test makinesinin ekranı küçüktür; pencerenin ondan büyük olabilmesi için Windows'un boyut sınırını kaldırır.</summary>
+    private sealed class SinirsizBoyut : NativeWindow
     {
-        var mod = new EkranModu { Boyut = (short)Marshal.SizeOf<EkranModu>() };
-        if (!EnumDisplaySettings(null, -1, ref mod)) return;
-        (mod.En, mod.Boy, mod.Alanlar) = (en, boy, 0x80000 | 0x100000);
-        _sonuclar.Add($"BILGI  Ekran {en}x{boy}: {(ChangeDisplaySettings(ref mod, 0) == 0 ? "ayarlandı" : "ayarlanamadı")}");
+        public SinirsizBoyut(Form form) => AssignHandle(form.Handle);
+
+        protected override void WndProc(ref Message m)
+        {
+            base.WndProc(ref m);
+            if (m.Msg != 0x0024) return;
+            // MINMAXINFO: son nokta (ptMaxTrackSize) sürüklenebilen en büyük boyuttur.
+            Marshal.WriteInt32(m.LParam, 32, 4000);
+            Marshal.WriteInt32(m.LParam, 36, 4000);
+        }
     }
 
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct EkranModu
-    {
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Aygit;
-        public short Surum, SurucuSurumu, Boyut, EkBoyut;
-        public int Alanlar, X, Y, Yon, SabitCikis;
-        public short Renk, CiftYon, YCozunurluk, TtSecenek, Harmanla;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string FormAdi;
-        public short MantiksalPiksel;
-        public int BitDerinligi, En, Boy, Bayraklar, Tazeleme, A, B, C, D, E, F, G, H;
-    }
+    [DllImport("user32.dll")]
+    private static extern bool PrintWindow(IntPtr pencere, IntPtr hedef, int bayrak);
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern bool EnumDisplaySettings(string? aygit, int mod, ref EkranModu deger);
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern int ChangeDisplaySettings(ref EkranModu deger, int bayrak);
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct Dikdortgen
-    {
-        public int Sol, Ust, Sag, Alt;
-    }
-
-    [DllImport("dwmapi.dll")]
-    private static extern int DwmGetWindowAttribute(IntPtr pencere, int ozellik, out Dikdortgen deger, int boyut);
 }

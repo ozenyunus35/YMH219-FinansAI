@@ -29,6 +29,7 @@ internal static class Izgara
         gorunum.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
         izgara.HandleCreated += (_, _) => Boyutla();
         izgara.DpiChangedAfterParent += (_, _) => Boyutla();
+        gorunum.CustomDrawColumnHeader += BaslikCiz;
         Tema.Degisti += TemaDegisti;
         izgara.Disposed += (_, _) => Tema.Degisti -= TemaDegisti;
         Boya(gorunum);
@@ -41,6 +42,31 @@ internal static class Izgara
             gorunum.RowHeight = (int)(SatirBoyu * k);
             gorunum.ColumnPanelRowHeight = (int)(40 * k);
         }
+    }
+
+    /// <summary>Seçili satır vurgusunu açar ya da kapatır (hiçbir kayıt düzenlenmiyorken ilk satır seçili görünmesin diye).</summary>
+    public static void SeciliyiVurgula(this GridView gorunum, bool acik) => gorunum.OptionsSelection.EnableAppearanceFocusedRow = acik;
+
+    private static void BaslikCiz(object? gonderen, ColumnHeaderCustomDrawEventArgs e)
+    {
+        if (e.Column is null) return;
+        var g = e.Cache.Graphics;
+        var durum = g.Save();
+        Cizim.Hazirla(g);
+        var (p, k) = (Tema.Renkler, ((GridView)gonderen!).GridControl.DeviceDpi / 96f);
+        using (var zemin = new SolidBrush(Kart.DuzRenk)) g.FillRectangle(zemin, Rectangle.Inflate(e.Bounds, 1, 1));
+        Cizim.Cizgi(g, Cizim.Karistir(p.Kenar, Kart.DuzRenk), e.Bounds.X, e.Bounds.Bottom - 0.5f, e.Bounds.Right, e.Bounds.Bottom - 0.5f);
+        var font = YaziTipi.Orta(12.5f * k);
+        var saga = e.Column.AppearanceHeader.TextOptions.HAlignment == HorzAlignment.Far;
+        var alan = RectangleF.Inflate(e.Bounds, -8 * k, 0);
+        Cizim.Metin(g, e.Column.Caption, font, p.SilikMetin, alan, saga ? StringAlignment.Far : StringAlignment.Near);
+        if (e.Column.SortOrder != ColumnSortOrder.None)
+        {
+            var en = Cizim.Genislik(g, e.Column.Caption, font);
+            Cizim.Ucgen(g, e.Column.SortOrder == ColumnSortOrder.Ascending, p.SilikMetin, saga ? alan.Right - en - 14 * k : alan.X + en + 7 * k, e.Bounds.Y + e.Bounds.Height / 2f - 3 * k, 6 * k);
+        }
+        g.Restore(durum);
+        e.Handled = true;
     }
 
     public static GridColumn Sutun(this GridView gorunum, string alan, string baslik, int genislik, string? bicim = null, bool saga = false, bool sabit = false, bool soluk = false)
@@ -58,7 +84,11 @@ internal static class Izgara
             sutun.AppearanceCell.TextOptions.HAlignment = HorzAlignment.Far;
             sutun.AppearanceHeader.TextOptions.HAlignment = HorzAlignment.Far;
         }
-        if (soluk) sutun.Tag = "soluk";
+        if (soluk)
+        {
+            sutun.Tag = "soluk";
+            sutun.AppearanceCell.ForeColor = Tema.Renkler.SolukMetin;
+        }
         return sutun;
     }
 
