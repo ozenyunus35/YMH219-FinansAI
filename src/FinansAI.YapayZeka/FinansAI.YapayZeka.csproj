@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Yapay zekâ: ML.NET ile kategori tahmini, harcama tahmini, uyarılar ve sohbet asistanı. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.ML" Version="6.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FinansAI.Core\FinansAI.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Kategori\hazir-ornekler.txt" LogicalName="hazir-ornekler" />
+  </ItemGroup>
+
+</Project>

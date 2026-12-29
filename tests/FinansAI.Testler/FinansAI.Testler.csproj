@@ -20,6 +20,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\FinansAI.Core\FinansAI.Core.csproj" />
     <ProjectReference Include="..\..\src\FinansAI.Veri\FinansAI.Veri.csproj" />
+    <ProjectReference Include="..\..\src\FinansAI.YapayZeka\FinansAI.YapayZeka.csproj" />
   </ItemGroup>
 
 </Project>
