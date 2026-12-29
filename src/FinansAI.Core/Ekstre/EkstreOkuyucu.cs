@@ -96,7 +96,7 @@ public abstract class EkstreOkuyucu
             var s = new Sutunlar(Bul(adlar, _tarihAdlari), Bul(adlar, _aciklamaAdlari), Bul(adlar, _tutarAdlari), Bul(adlar, _borcAdlari), Bul(adlar, _alacakAdlari));
             if (s.Tarih >= 0 && s.Aciklama >= 0 && (s.Tutar >= 0 || (s.Borc >= 0 && s.Alacak >= 0))) return (i, s);
         }
-        throw new DogrulamaHatasi("Dosya", "Tarih, açıklama ve tutar sütunları bulunamadı. Bankanızın hesap hareketleri dökümünü seçin.");
+        throw new DogrulamaHatasi("Dosya", "Tarih, açıklama ve tutar sütunları bulunamadı. Bankanın hesap hareketleri dökümünü seç.");
     }
 
     /// <summary>Önce birebir eşleşen, yoksa o sözcükle başlayan sütunu bulur.</summary>

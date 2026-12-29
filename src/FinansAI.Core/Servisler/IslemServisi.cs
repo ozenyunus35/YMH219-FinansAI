@@ -145,10 +145,10 @@ public sealed class IslemServisi(ICalismaBirimiFabrikasi fabrika)
     private static async Task<TransferIslemi> TransferOlusturAsync(ICalismaBirimi birim, IslemGirdisi g, Hesap kaynakHesap, CancellationToken iptal)
     {
         if (g.KarsiHesapId is not { } karsiId)
-            throw new DogrulamaHatasi("KarsiHesapId", "Paranın gideceği hesabı seçin.");
+            throw new DogrulamaHatasi("KarsiHesapId", "Paranın gideceği hesabı seç.");
         var karsi = await HesapServisi.BulAsync(birim, karsiId, iptal);
         if (karsi.ParaBirimi != kaynakHesap.ParaBirimi && g.KarsiTutar is null)
-            throw new DogrulamaHatasi("KarsiTutar", "Hesapların para birimi farklı. Karşı hesaba geçen tutarı da yazın.");
+            throw new DogrulamaHatasi("KarsiTutar", "Hesapların para birimi farklı. Karşı hesaba geçen tutarı da yaz.");
         return new TransferIslemi(kaynakHesap.Id, karsi.Id, g.Tutar, g.Tarih, g.Aciklama,
             karsi.ParaBirimi == kaynakHesap.ParaBirimi ? g.Tutar : g.KarsiTutar);
     }
@@ -184,7 +184,7 @@ public sealed class IslemServisi(ICalismaBirimiFabrikasi fabrika)
     private static void TaksitIseEngelle(Islem islem)
     {
         if (islem.Kaynak == IslemKaynagi.Taksit)
-            throw new DogrulamaHatasi("Islem", "Bu işlem bir taksit ödemesi. Borçlar ekranından geri alabilirsiniz.");
+            throw new DogrulamaHatasi("Islem", "Bu işlem bir taksit ödemesi. Borç ve alacak sayfasından geri alabilirsin.");
     }
 
     private static async Task<Islem> BulAsync(ICalismaBirimi birim, int id, CancellationToken iptal) =>

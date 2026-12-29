@@ -52,7 +52,7 @@ public sealed class Abonelik : KullaniciyaAitVarlik
         Tutar = Dogrula.PozitifTutar(tutar, nameof(Tutar), "Tutar");
         HesapId = hesapId;
         if (kategori is { Tur: not KategoriTuru.Gider })
-            throw new DogrulamaHatasi(nameof(Kategori), "Abonelik için gider kategorisi seçin.");
+            throw new DogrulamaHatasi(nameof(Kategori), "Abonelik için gider kategorisi seç.");
         Kategori = kategori;
         KategoriId = kategori is null || kategori.Id == 0 ? null : kategori.Id;
     }

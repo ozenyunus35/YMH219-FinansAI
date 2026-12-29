@@ -21,7 +21,7 @@ internal static class SqliteHatalari
         SqliteException { SqliteExtendedErrorCode: Benzersizlik } => new DogrulamaHatasi("Ad", "Aynı adla bir kayıt zaten var."),
         SqliteException { SqliteExtendedErrorCode: YabanciAnahtar or SilmeEngeli } => new DogrulamaHatasi("Kayit", "Bu kayıt başka kayıtlarda kullanıldığı için silinemez."),
         SqliteException { SqliteErrorCode: DiskDolu } => new DepolamaHatasi("Diskte yer kalmadı, değişiklikler kaydedilemedi.", hata),
-        SqliteException { SqliteErrorCode: Mesgul } => new DepolamaHatasi("Veritabanı şu an meşgul. Birkaç saniye sonra yeniden deneyin.", hata),
+        SqliteException { SqliteErrorCode: Mesgul } => new DepolamaHatasi("Veritabanı şu an meşgul. Birkaç saniye sonra yeniden dene.", hata),
         _ => new DepolamaHatasi("Değişiklikler kaydedilemedi.", hata)
     };
 

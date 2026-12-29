@@ -39,7 +39,7 @@ public sealed class EkstreServisi(ICalismaBirimiFabrikasi fabrika, IEnumerable<E
     {
         var uzanti = Path.GetExtension(dosyaYolu).ToLowerInvariant();
         var okuyucu = Array.Find(_okuyucular, o => o.Uzantilar.Contains(uzanti))
-            ?? throw new DogrulamaHatasi("Dosya", $"\"{uzanti}\" dosyaları desteklenmiyor. Şunlardan birini seçin: {string.Join(", ", DesteklenenUzantilar)}");
+            ?? throw new DogrulamaHatasi("Dosya", $"\"{uzanti}\" dosyaları desteklenmiyor. Şunlardan birini seç: {string.Join(", ", DesteklenenUzantilar)}");
 
         EkstreSonucu ekstre;
         try
@@ -50,7 +50,7 @@ public sealed class EkstreServisi(ICalismaBirimiFabrikasi fabrika, IEnumerable<E
         }
         catch (Exception hata) when (hata is IOException or UnauthorizedAccessException)
         {
-            throw new DogrulamaHatasi("Dosya", "Dosya açılamadı. Başka bir programda açıksa kapatıp yeniden deneyin.");
+            throw new DogrulamaHatasi("Dosya", "Dosya açılamadı. Başka bir programda açıksa kapatıp yeniden dene.");
         }
 
         await using var birim = fabrika.Olustur();

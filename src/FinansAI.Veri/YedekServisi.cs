@@ -49,7 +49,7 @@ public sealed class YedekServisi(UygulamaYollari yollar, DosyadaAnahtarDeposu an
         }
         catch (Exception hata) when (hata is IOException or UnauthorizedAccessException)
         {
-            throw new DepolamaHatasi("Yedek yazılamadı. Klasöre yazma izniniz ve diskte yeterli yer olduğundan emin olun.", hata);
+            throw new DepolamaHatasi("Yedek yazılamadı. Klasöre yazma iznin ve diskte yeterli yer olduğundan emin ol.", hata);
         }
         finally
         {
@@ -91,7 +91,7 @@ public sealed class YedekServisi(UygulamaYollari yollar, DosyadaAnahtarDeposu an
         }
         catch (Exception hata) when (hata is IOException or UnauthorizedAccessException)
         {
-            throw new DepolamaHatasi("Yedek geri yüklenemedi. Verileriniz değişmedi.", hata);
+            throw new DepolamaHatasi("Yedek geri yüklenemedi. Verilerin değişmedi.", hata);
         }
         finally
         {

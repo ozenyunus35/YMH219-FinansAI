@@ -35,9 +35,9 @@ public static class ParolaKurallari
         if (kullaniciAdi.Length >= 3 && parola.Contains(kullaniciAdi, StringComparison.OrdinalIgnoreCase))
             throw Hata("Parola kullanıcı adınızı içeremez.");
         if (parola.Distinct().Count() < 5)
-            throw Hata("Parola çok tekrarlı. Daha farklı karakterler kullanın.");
+            throw Hata("Parola çok tekrarlı. Daha farklı karakterler kullan.");
         if (YayginMi(parola))
-            throw Hata("Bu parola çok yaygın ve kolay tahmin edilir. Başka bir parola seçin.");
+            throw Hata("Bu parola çok yaygın ve kolay tahmin edilir. Başka bir parola seç.");
     }
 
     public static ParolaGucu Gucu(string parola)

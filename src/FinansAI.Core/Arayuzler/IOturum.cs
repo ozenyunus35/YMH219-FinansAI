@@ -11,7 +11,7 @@ public interface IOturum
     OturumBilgisi? Aktif { get; }
 
     /// <summary>Oturum açık değilse <see cref="YetkiHatasi"/> fırlatır.</summary>
-    OturumBilgisi Zorunlu => Aktif ?? throw new YetkiHatasi("Bu işlem için giriş yapmalısınız.");
+    OturumBilgisi Zorunlu => Aktif ?? throw new YetkiHatasi("Bu işlem için giriş yapmalısın.");
 
     event EventHandler? Degisti;
 

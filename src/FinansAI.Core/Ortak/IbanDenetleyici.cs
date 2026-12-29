@@ -10,7 +10,7 @@ public static class IbanDenetleyici
     {
         var temiz = string.Concat(iban.Where(c => !char.IsWhiteSpace(c))).ToUpperInvariant();
         if (!GecerliMi(temiz))
-            throw new DogrulamaHatasi("Iban", "IBAN geçersiz. TR ile başlayan 26 haneyi kontrol edin.");
+            throw new DogrulamaHatasi("Iban", "IBAN geçersiz. TR ile başlayan 26 haneyi kontrol et.");
         return temiz;
     }
 

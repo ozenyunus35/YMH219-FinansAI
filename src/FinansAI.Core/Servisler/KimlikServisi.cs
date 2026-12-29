@@ -188,7 +188,7 @@ public sealed class KimlikServisi(
         if (kullanici.IkiAdimAcik)
             throw new DogrulamaHatasi("Kod", "İki adımlı doğrulama zaten açık.");
         if (TotpDogrulayici.Dogrula(base32Sir, kod.Trim(), saat.GetUtcNow()) is not { } adim)
-            throw new DogrulamaHatasi("Kod", "Kod hatalı. Telefonunuzdaki güncel kodu girin.");
+            throw new DogrulamaHatasi("Kod", "Kod hatalı. Telefonundaki güncel kodu yaz.");
 
         var kodlar = KurtarmaKodlari.Uret();
         kullanici.IkiAdimiAc(base32Sir, adim, kodlar.Select(KurtarmaKodlari.Ozetle));

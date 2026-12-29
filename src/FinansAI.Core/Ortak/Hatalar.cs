@@ -27,7 +27,7 @@ public sealed class KayitBulunamadiHatasi : FinansHatasi
 /// <summary>Oturum olmadan ya da başkasının verisi üzerinde işlem yapılmak istendiğinde fırlatılır.</summary>
 public sealed class YetkiHatasi : FinansHatasi
 {
-    public YetkiHatasi(string mesaj = "Bu işlem için yetkiniz yok.") : base(mesaj) { }
+    public YetkiHatasi(string mesaj = "Bu işlem için yetkin yok.") : base(mesaj) { }
 }
 
 /// <summary>Veritabanı açılamadığında ya da şifreleme anahtarı okunamadığında fırlatılır.</summary>

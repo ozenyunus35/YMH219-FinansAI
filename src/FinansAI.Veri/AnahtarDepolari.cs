@@ -56,7 +56,7 @@ public abstract class DosyadaAnahtarDeposu(UygulamaYollari yollar) : IAnahtarDep
     {
         // Veritabanı varken anahtar yoksa yenisini üretmek eski veriyi sonsuza dek erişilmez yapardı.
         if (File.Exists(yollar.Veritabani))
-            throw new DepolamaHatasi("Veritabanı var ama şifreleme anahtarı bulunamadı. Anahtar dosyasını yedekten geri yükleyin.");
+            throw new DepolamaHatasi("Veritabanı var ama şifreleme anahtarı bulunamadı. Anahtar dosyasını yedekten geri yükle.");
 
         var anahtar = RandomNumberGenerator.GetBytes(AnahtarUzunlugu);
         Yaz(anahtar);
