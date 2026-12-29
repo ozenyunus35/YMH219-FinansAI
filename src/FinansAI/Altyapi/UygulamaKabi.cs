@@ -48,6 +48,7 @@ public static class UygulamaKabi
         servisler.AddSingleton<HedefServisi>();
         servisler.AddSingleton<AbonelikServisi>();
         servisler.AddSingleton<BorcServisi>();
+        servisler.AddSingleton<RaporServisi>();
 
         servisler.AddSingleton<EkstreOkuyucu, CsvOkuyucu>();
         servisler.AddSingleton<EkstreOkuyucu, ExcelOkuyucu>();
