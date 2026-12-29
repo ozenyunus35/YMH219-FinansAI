@@ -28,6 +28,7 @@ public sealed class YerelAsistan : IAsistan
     private readonly BorcServisi _borclar;
     private readonly HarcamaTahmincisi _tahminci;
     private readonly UyariServisi _uyarilar;
+    private readonly TasarrufOnericisi _onerici;
     private readonly TimeProvider _saat;
 
     /// <summary>Sırayla denenir; ilk eşleşen konu yanıtlar. Özel konular genel olanlardan öncedir.</summary>
@@ -38,6 +39,7 @@ public sealed class YerelAsistan : IAsistan
     {
         (_hesaplar, _islemler, _analiz, _butceler, _hedefler) = (hesaplar, islemler, analiz, butceler, hedefler);
         (_abonelikler, _borclar, _tahminci, _uyarilar, _saat) = (abonelikler, borclar, tahminci, uyarilar, saat);
+        _onerici = new TasarrufOnericisi(analiz, saat);
         _konular =
         [
             (["tahmin", "ay sonu", "ay sonunda", "bu gidisle"], TahminAsync),
@@ -181,20 +183,11 @@ public sealed class YerelAsistan : IAsistan
 
     private async Task<string> OneriAsync(Soru soru, CancellationToken iptal)
     {
-        var bugun = _saat.Bugun();
-        var ayBasi = bugun.AyinIlkGunu();
-        var giderler = (await _analiz.HareketlerAsync(ayBasi.AddMonths(-3), ayBasi.AddDays(-1), iptal)).Where(h => !h.Gelir).ToList();
-        if (giderler.Count == 0) return "Öneri verebilmem için en az bir aylık harcama kaydı gerekiyor.";
-        var ayAdedi = giderler.Select(h => h.Tarih.AyinIlkGunu()).Distinct().Count();
-
-        // Kira ve fatura gibi kısılması zor kalemler değil, isteğe bağlı olanlar önerilir.
-        string[] esnek = ["Restoran ve kafe", "Eğlence", "Giyim", "Abonelikler", "Teknoloji"];
-        var kisilabilir = giderler.Where(h => esnek.Contains(h.Kategori)).GroupBy(h => h.Kategori)
-            .Select(g => (Ad: g.Key, Aylik: g.Sum(h => h.Tl) / ayAdedi)).OrderByDescending(g => g.Aylik).Take(3).ToList();
-        if (kisilabilir.Count == 0) return "Harcamalarının çoğu zorunlu kalemlerde görünüyor. Bütçe ekleyerek başlayabilirsin.";
+        if (await _onerici.BulAsync(iptal) is not { } oneriler) return "Öneri verebilmem için en az bir aylık harcama kaydı gerekiyor.";
+        if (oneriler.Count == 0) return "Harcamalarının çoğu zorunlu kalemlerde görünüyor. Bütçe ekleyerek başlayabilirsin.";
         return "Son aylara göre kısması en kolay kalemlerin:\n" +
-               string.Join('\n', kisilabilir.Select(k => $"- {k.Ad}: ayda ortalama {Tl(k.Aylik)}. %20 azaltırsan ayda {Tl(k.Aylik * 0.2m)} kalır.")) +
-               $"\nÜçünü birden yaparsan yılda yaklaşık {(kisilabilir.Sum(k => k.Aylik) * 0.2m * 12).ToString("N0", _tr)} TL biriktirirsin.";
+               string.Join('\n', oneriler.Select(o => $"- {o.Kategori}: ayda ortalama {Tl(o.AylikOrtalama)}. %{TasarrufOnericisi.AzaltmaOrani * 100:N0} azaltırsan ayda {Tl(o.AylikKazanc)} kalır.")) +
+               $"\nHepsini birden yaparsan yılda yaklaşık {(oneriler.Sum(o => o.AylikKazanc) * 12).ToString("N0", _tr)} TL biriktirirsin.";
     }
 
     /// <summary>Soruda geçen kategori ya da mağaza adını bulur. Türkçe ekler ("markete", "migrosta") için baş kısma bakılır.</summary>

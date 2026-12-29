@@ -13,7 +13,8 @@ public enum UyariOnemi
     Onemli = 2
 }
 
-public sealed record Uyari(UyariOnemi Onem, string Baslik, string Aciklama, int? IslemId = null);
+/// <param name="Kisa">Listelerde tek satıra sığan özet.</param>
+public sealed record Uyari(UyariOnemi Onem, string Baslik, string Aciklama, int? IslemId = null, string Kisa = "");
 
 /// <summary>
 /// Harcamalarda sıra dışı bir durumu arayan kural. Yeni bir uyarı türü eklemek için bu sınıftan
@@ -61,7 +62,7 @@ public sealed class SiraDisiTutarKurali : UyariKurali
 
             yield return new Uyari(UyariOnemi.Onemli, "Alışılmadık harcama", yeterli
                 ? $"{Gun(h.Tarih)} tarihli {h.Aciklama} harcaman {Tl(h.Tl)}. {h.Kategori} için alıştığın tutar {Tl((decimal)ortanca)} civarı."
-                : $"{Gun(h.Tarih)} tarihli {h.Aciklama} harcaman {Tl(h.Tl)}. Genelde yaptığın harcamaların çok üstünde.", h.Id);
+                : $"{Gun(h.Tarih)} tarihli {h.Aciklama} harcaman {Tl(h.Tl)}. Genelde yaptığın harcamaların çok üstünde.", h.Id, $"{h.Aciklama} · {Gun(h.Tarih)} · {Tl(h.Tl)}");
         }
     }
 }
@@ -73,7 +74,8 @@ public sealed class CiftKayitKurali : UyariKurali
         giderler.Where(g => Yeni(g, bugun))
             .GroupBy(g => (g.Tarih, g.Aciklama, g.Tl)).Where(g => g.Count() > 1)
             .Select(g => new Uyari(UyariOnemi.Dikkat, "Aynı işlem iki kez olabilir",
-                $"{Gun(g.Key.Tarih)} günü {g.Key.Aciklama} için {Tl(g.Key.Tl)} tutarında {g.Count()} kayıt var. Kartından iki kez çekilmiş olabilir.", g.Last().Id));
+                $"{Gun(g.Key.Tarih)} günü {g.Key.Aciklama} için {Tl(g.Key.Tl)} tutarında {g.Count()} kayıt var. Kartından iki kez çekilmiş olabilir.", g.Last().Id,
+                $"{g.Key.Aciklama} · {Gun(g.Key.Tarih)} · {Tl(g.Key.Tl)}"));
 }
 
 /// <summary>Her ay aynı tutarda gelen bir ödemenin zamlanması.</summary>
@@ -90,7 +92,7 @@ public sealed class ZamKurali : UyariKurali
             var once = odemeler[^2];
             if (!Yeni(son, bugun) || once.Tl != odemeler[^3].Tl || son.Tl <= once.Tl * 1.03m) continue;
             yield return new Uyari(UyariOnemi.Dikkat, "Düzenli ödemene zam gelmiş",
-                $"{son.Aciklama} {Tl(once.Tl)} iken {Tl(son.Tl)} oldu (%{(son.Tl / once.Tl - 1) * 100:N0} artış).", son.Id);
+                $"{son.Aciklama} {Tl(once.Tl)} iken {Tl(son.Tl)} oldu (%{(son.Tl / once.Tl - 1) * 100:N0} artış).", son.Id, $"{son.Aciklama} · {Tl(once.Tl)} yerine {Tl(son.Tl)}");
         }
     }
 }
@@ -111,7 +113,8 @@ public sealed class KategoriArtisiKurali : UyariKurali
             var once = oncekiAylar.Average(ay => grup.Where(g => g.Tarih.AyinIlkGunu() == ay && g.Tarih.Day <= bugun.Day).Sum(g => g.Tl));
             if (once <= 0 || simdi - once < EnAzFark || simdi < once * 1.5m) continue;
             yield return new Uyari(UyariOnemi.Bilgi, $"{grup.Key} harcaman arttı",
-                $"Bu ay {Tl(simdi)}. Önceki ayların bu gününde ortalama {Tl(once)} idi (%{(simdi / once - 1) * 100:N0} artış).");
+                $"Bu ay {Tl(simdi)}. Önceki ayların bu gününde ortalama {Tl(once)} idi (%{(simdi / once - 1) * 100:N0} artış).",
+                Kisa: $"Önceki aylardan %{(simdi / once - 1) * 100:N0} fazla");
         }
     }
 }
