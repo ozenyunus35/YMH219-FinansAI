@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors Condition="'$(MSBuildProjectName)' != 'FinansAI'">true</TreatWarningsAsErrors>
+    <Product>FinansAI</Product>
+    <Authors>Yunus Emre Özen</Authors>
+    <Version>0.1.0</Version>
+    <NeutralLanguage>tr-TR</NeutralLanguage>
+  </PropertyGroup>
+</Project>
