@@ -492,3 +492,7 @@ appsettings.Local.json
 secrets.json
 DevExpress_License*
 .DS_Store
+
+# Kurulum çıktıları
+yayin/
+kurulum/cikti/

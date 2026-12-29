@@ -1,0 +1,53 @@
+name: Kurulum dosyası
+
+# Elle başlatılır. Çıkan setup.exe DevExpress deneme sürümüyle derlendiği için yayımlanmaz, yalnızca ders teslimi içindir.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kurulum:
+    name: Kurulum (${{ matrix.mimari }})
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        mimari: [ x64, arm64 ]
+    env:
+      DevExpress_License: ${{ secrets.DEVEXPRESS_LICENSE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-kurulum-${{ matrix.mimari }}-${{ hashFiles('**/*.csproj') }}
+      - name: Uygulamayı derle
+        run: dotnet publish src/FinansAI -c Release -r win-${{ matrix.mimari }} --self-contained -p:PublishReadyToRun=true -p:DebugType=none -o yayin
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc /DMimari=${{ matrix.mimari }} "/DKaynak=..\yayin" kurulum\FinansAI.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Sessiz kur, aç, kaldır
+        if: matrix.mimari == 'x64'
+        shell: pwsh
+        run: |
+          $k = Start-Process kurulum\cikti\FinansAI-Kurulum-x64.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/CURRENTUSER','/DIR=C:\deneme' -Wait -PassThru
+          if ($k.ExitCode -ne 0) { Write-Error "Kurulum $($k.ExitCode) koduyla bitti" }
+          $p = Start-Process C:\deneme\FinansAI.exe -PassThru
+          Start-Sleep 20
+          if ($p.HasExited) { Write-Error "Uygulama açıldıktan sonra kapandı ($($p.ExitCode))" }
+          Stop-Process $p -Force
+          if (-not (Test-Path "$env:LOCALAPPDATA\FinansAI")) { Write-Error "Veri klasörü oluşmadı" }
+          Get-ChildItem "$env:LOCALAPPDATA\FinansAI" | Format-Table Name, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kurulum-${{ matrix.mimari }}
+          path: kurulum/cikti/*.exe
+          retention-days: 30
