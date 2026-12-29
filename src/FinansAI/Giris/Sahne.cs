@@ -10,7 +10,7 @@ internal sealed class Sahne : Panel
     private static readonly (string Baslik, string Aciklama)[] _ozellikler =
     [
         ("Şifreli kayıt", "Veriler bu bilgisayarda"),
-        ("Akıllı kategori", "Harcamalar kendi ayrılır"),
+        ("Akıllı kategori", "Harcama kendi ayrılır"),
         ("Ay sonu tahmini", "Geçmişe bakarak")
     ];
 
@@ -50,12 +50,12 @@ internal sealed class Sahne : Panel
         g.Clear(p.Zemin);
 
         // Amblem: karta kadar olan alanın sağında, altı zemine karışarak durur.
-        var boy = Height * 0.84f;
+        var boy = Math.Min(Height * 0.84f, KartSol * 0.56f * _amblem.Height / _amblem.Width);
         var en = boy * _amblem.Width / _amblem.Height;
         var kutu = new RectangleF(KartSol - en - 26 * k, Height * 0.035f, en, boy);
         g.InterpolationMode = InterpolationMode.HighQualityBicubic;
         g.DrawImage(_amblem, kutu);
-        var solma = new RectangleF(0, kutu.Bottom - boy * 0.42f, KartSol, boy * 0.42f + 2);
+        var solma = new RectangleF(0, kutu.Bottom - boy * 0.5f, KartSol, boy * 0.5f + 2);
         using (var perde = new LinearGradientBrush(RectangleF.Inflate(solma, 0, 1), Color.FromArgb(0, p.Zemin), p.Zemin, LinearGradientMode.Vertical)
                { InterpolationColors = new ColorBlend { Colors = [Color.FromArgb(0, p.Zemin), Color.FromArgb(200, p.Zemin), p.Zemin], Positions = [0, 0.7f, 1] } })
             g.FillRectangle(perde, solma);
@@ -82,7 +82,7 @@ internal sealed class Sahne : Panel
         {
             var sutun = x + alan * i / 3;
             if (i > 0) Cizim.Cizgi(g, p.Kenar, sutun, altY, sutun, Height);
-            var ic = i == 0 ? 0 : 18 * k;
+            var ic = i == 0 ? 0 : 14 * k;
             Cizim.Metin(g, _ozellikler[i].Baslik, YaziTipi.Baslik(16.5f * k), p.Metin, new RectangleF(sutun + ic, altY + 12 * k, alan / 3 - ic, 24 * k));
             Cizim.Metin(g, _ozellikler[i].Aciklama, YaziTipi.Metin(12.5f * k), p.SolukMetin, new RectangleF(sutun + ic, altY + 37 * k, alan / 3 - ic, 20 * k));
         }

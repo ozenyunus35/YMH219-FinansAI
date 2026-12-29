@@ -26,6 +26,7 @@ internal static class ArayuzTesti
     private static int Main(string[] args)
     {
         _klasor = Directory.CreateDirectory(args.Length > 0 ? args[0] : "ekranlar").FullName;
+        EkraniBuyut(1920, 1200);
         FinansAI.Program.ArayuzuHazirla();
         Application.ThreadException += (_, e) => Kaydet("Beklenmeyen hata olmadı", false, e.Exception.ToString());
 
@@ -177,6 +178,33 @@ internal static class ArayuzTesti
         using (var g = Graphics.FromImage(resim)) g.CopyFromScreen(alan.Location, Point.Empty, alan.Size);
         resim.Save(Path.Combine(_klasor, ad + ".png"), ImageFormat.Png);
     }
+
+    /// <summary>Test makinesinin ekranı küçük başlar; sayfaların tamamı görünsün diye çözünürlük artırılır.</summary>
+    private static void EkraniBuyut(int en, int boy)
+    {
+        var mod = new EkranModu { Boyut = (short)Marshal.SizeOf<EkranModu>() };
+        if (!EnumDisplaySettings(null, -1, ref mod)) return;
+        (mod.En, mod.Boy, mod.Alanlar) = (en, boy, 0x80000 | 0x100000);
+        _sonuclar.Add($"BILGI  Ekran {en}x{boy}: {(ChangeDisplaySettings(ref mod, 0) == 0 ? "ayarlandı" : "ayarlanamadı")}");
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct EkranModu
+    {
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Aygit;
+        public short Surum, SurucuSurumu, Boyut, EkBoyut;
+        public int Alanlar, X, Y, Yon, SabitCikis;
+        public short Renk, CiftYon, YCozunurluk, TtSecenek, Harmanla;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string FormAdi;
+        public short MantiksalPiksel;
+        public int BitDerinligi, En, Boy, Bayraklar, Tazeleme, A, B, C, D, E, F, G, H;
+    }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern bool EnumDisplaySettings(string? aygit, int mod, ref EkranModu deger);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int ChangeDisplaySettings(ref EkranModu deger, int bayrak);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct Dikdortgen

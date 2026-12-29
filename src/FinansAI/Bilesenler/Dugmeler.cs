@@ -18,7 +18,7 @@ public enum DugmeTuru
 }
 
 /// <summary>Uygulamanın hap biçimli düğmesi. Klavyeyle ve Enter/Esc ile de çalışır.</summary>
-public sealed class HapDugme : CizimKontrolu, IButtonControl
+public class HapDugme : CizimKontrolu, IButtonControl
 {
     private bool _basili;
 

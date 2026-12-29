@@ -142,6 +142,7 @@ public sealed class OzetSayfasi : Modul
 
         public NetVarlikKarti()
         {
+            Duz = true;
             _grafik.Dock = DockStyle.None;
             _donem.SecimDegisti += (_, _) => AyAdediDegisti?.Invoke(this, EventArgs.Empty);
             Controls.Add(_donem);
@@ -261,8 +262,10 @@ public sealed class OzetSayfasi : Modul
     }
 
     /// <summary>Başlığının karşısında renk açıklaması olan grafik kartı.</summary>
-    private sealed class GelirGiderKarti() : Kart("Gelir ve gider")
+    private sealed class GelirGiderKarti : Kart
     {
+        public GelirGiderKarti() : base("Gelir ve gider") => Duz = true;
+
         protected override void IcerigiCiz(Graphics g, RectangleF alan) => LejantCiz(g, Width - 20 * Olcek, 17 * Olcek, Olcek);
     }
 

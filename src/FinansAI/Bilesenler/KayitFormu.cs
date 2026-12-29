@@ -21,12 +21,13 @@ public abstract class KayitFormu : UserControl
     private readonly List<(Control? Etiket, Control Kutu, int Boy)> _alanlar = [];
     private readonly LabelControl _hata = new() { Name = "lblHata", AutoSizeMode = LabelAutoSizeMode.None, AccessibleRole = AccessibleRole.Alert };
     private readonly List<LabelControl> _etiketler = [];
+    private readonly HashSet<Control> _gizliler = [];
     private HapDugme? _kaydet;
     private HapDugme[] _yanDugmeler = [];
 
     protected KayitFormu()
     {
-        SetStyle(ControlStyles.SupportsTransparentBackColor | ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true);
+        SetStyle(ControlStyles.SupportsTransparentBackColor | ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.ResizeRedraw, true);
         AutoScaleMode = AutoScaleMode.None;
         BackColor = Color.Transparent;
         Tema.Degisti += TemaDegisti;
@@ -64,17 +65,21 @@ public abstract class KayitFormu : UserControl
     public override Size GetPreferredSize(Size onerilen)
     {
         var k = DeviceDpi / 96f;
-        return new Size(onerilen.Width, (int)((_alanlar.Where(a => a.Kutu.Visible || !IsHandleCreated).Sum(AlanBoyu) + 26 + 42) * k));
+        return new Size(onerilen.Width, (int)((_alanlar.Where(a => !_gizliler.Contains(a.Kutu)).Sum(AlanBoyu) + 26 + 42) * k));
     }
 
     /// <summary>Bir alanı etiketiyle birlikte gizler ya da gösterir.</summary>
     protected void Goster(Control kutu, bool gorunur)
     {
         var alan = _alanlar.First(a => a.Kutu == kutu);
+        if (gorunur) _gizliler.Remove(kutu);
+        else _gizliler.Add(kutu);
         kutu.Visible = gorunur;
         if (alan.Etiket is not null) alan.Etiket.Visible = gorunur;
         PerformLayout();
     }
+
+    protected bool Gorunur(Control kutu) => !_gizliler.Contains(kutu);
 
     protected void EtiketYaz(Control kutu, string metin)
     {
@@ -96,8 +101,12 @@ public abstract class KayitFormu : UserControl
         kutu.TabIndex = _alanlar.Count;
         if (kutu is BaseEdit duzenleyici)
         {
+            // Kutunun yuvarlak çerçevesini form kendisi çizer; DevExpress kutusu onun içinde kenarsız durur.
             duzenleyici.Properties.AutoHeight = false;
+            duzenleyici.Properties.BorderStyle = BorderStyles.NoBorder;
             duzenleyici.EditValueChanged += (_, _) => HatayiGizle();
+            duzenleyici.Enter += (_, _) => Invalidate();
+            duzenleyici.Leave += (_, _) => Invalidate();
         }
         Controls.Add(kutu);
         _alanlar.Add((yazi, kutu, yukseklik));
@@ -225,14 +234,15 @@ public abstract class KayitFormu : UserControl
         var y = 0f;
         foreach (var alan in _alanlar)
         {
-            if (!alan.Kutu.Visible && Visible && IsHandleCreated && alan.Etiket?.Visible != true) continue;
+            if (_gizliler.Contains(alan.Kutu)) continue;
             var kutuY = y;
             if (alan.Etiket is { } etiket)
             {
                 etiket.Bounds = Rectangle.Round(new RectangleF(1 * k, y, Width - 2 * k, 18 * k));
                 kutuY += 22 * k;
             }
-            alan.Kutu.Bounds = Rectangle.Round(new RectangleF(0, kutuY, Width, alan.Boy * k));
+            var kutu = new RectangleF(0, kutuY, Width, alan.Boy * k);
+            alan.Kutu.Bounds = Rectangle.Round(alan.Kutu is BaseEdit ? RectangleF.FromLTRB(kutu.X + 11 * k, kutu.Y + 5 * k, kutu.Right - 7 * k, kutu.Bottom - 5 * k) : kutu);
             y += AlanBoyu(alan) * k;
         }
         _hata.Bounds = Rectangle.Round(new RectangleF(1 * k, y - 8 * k, Width - 2 * k, 34 * k));
@@ -246,6 +256,19 @@ public abstract class KayitFormu : UserControl
             x -= (int)(8 * k);
         }
         _kaydet.Bounds = new Rectangle(0, (int)y, x, (int)(42 * k));
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        var (g, k, p) = (e.Graphics, DeviceDpi / 96f, Tema.Renkler);
+        Cizim.Hazirla(g);
+        foreach (var (_, kutu, boy) in _alanlar)
+        {
+            if (kutu is not BaseEdit || _gizliler.Contains(kutu)) continue;
+            var r = new RectangleF(0.5f, kutu.Top - 5 * k + 0.5f, Width - 1, boy * k - 1);
+            Cizim.Yuzey(g, r, 12 * k, p.Girdi, p.Girdi, kutu.ContainsFocus ? p.SolukMetin : p.GucluKenar);
+        }
     }
 
     private static int AlanBoyu((Control? Etiket, Control Kutu, int Boy) a) => a.Boy + (a.Etiket is null ? 0 : 22) + 13;
@@ -293,6 +316,12 @@ public abstract class KayitFormu : UserControl
     {
         foreach (var etiket in _etiketler) etiket.Appearance.ForeColor = Tema.Renkler.SolukMetin;
         _hata.Appearance.ForeColor = Tema.Renkler.Hata;
+        foreach (var kutu in _alanlar.Select(a => a.Kutu).OfType<BaseEdit>())
+        {
+            kutu.BackColor = Tema.Renkler.Girdi;
+            kutu.ForeColor = Tema.Renkler.Metin;
+        }
+        Invalidate();
     }
 
     protected override void Dispose(bool disposing)

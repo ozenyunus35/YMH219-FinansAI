@@ -43,7 +43,7 @@ public sealed class SoruKutusu : CizimKontrolu
 
     public void Odaklan() => _kutu.Focus();
 
-    public override Size GetPreferredSize(Size onerilen) => new((int)(Genislik * Olcek), (int)(Yukseklik * Olcek));
+    public override Size GetPreferredSize(Size onerilen) => new((int)Math.Min(Genislik * Olcek, (FindForm()?.ClientSize.Width ?? int.MaxValue) * 0.27f), (int)(Yukseklik * Olcek));
 
     protected override void OnLayout(LayoutEventArgs e)
     {

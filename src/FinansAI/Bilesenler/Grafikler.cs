@@ -1,3 +1,4 @@
+using DevExpress.Drawing;
 using DevExpress.Utils;
 using DevExpress.XtraCharts;
 using FinansAI.Altyapi;
@@ -27,6 +28,7 @@ internal static class Grafikler
         Series[] seriler = [Seri("Gelir", a => a.Gelir, p.VurguUst, p.VurguAlt), Seri("Gider", a => a.Gider, p.Gri, p.Gri)];
         grafik.Series.Clear();
         grafik.Series.AddRange(seriler);
+        ((SideBySideBarSeriesView)seriler[0].View).BarDistanceFixed = 3;
         EksenleriBoya(grafik);
 
         Series Seri(string ad, Func<AySonucu, decimal> deger, Color ust, Color alt)
@@ -36,7 +38,6 @@ internal static class Grafikler
             var gorunum = (SideBySideBarSeriesView)seri.View;
             gorunum.Color = ust;
             gorunum.BarWidth = 0.44;
-            gorunum.BarDistanceFixed = 3;
             gorunum.Border.Visibility = DefaultBoolean.False;
             gorunum.FillStyle.FillMode = FillMode.Gradient;
             var gecis = (RectangleGradientFillOptions)gorunum.FillStyle.Options;
@@ -80,7 +81,8 @@ internal static class Grafikler
     {
         var p = Tema.Renkler;
         var zemin = Kart.DuzRenk;
-        grafik.BackColor = Color.Transparent;
+        grafik.BackColor = zemin;
+        grafik.CrosshairOptions.CrosshairLabelBackColor = p.Girdi;
         if (grafik.Diagram is not XYDiagram d) return;
         d.DefaultPane.BackColor = Color.Transparent;
         d.DefaultPane.BorderVisible = false;
@@ -90,6 +92,7 @@ internal static class Grafikler
         d.AxisX.DateTimeScaleOptions.GridAlignment = DateTimeGridAlignment.Month;
         d.AxisX.Label.TextPattern = "{A:MMMM}";
         d.AxisX.Label.TextColor = p.SolukMetin;
+        d.AxisX.Label.DXFont = d.AxisY.Label.DXFont = new DXFont("FinansAI Metin", 9);
         d.AxisX.Color = Cizim.Karistir(p.Kenar, zemin);
         d.AxisX.Tickmarks.Visible = d.AxisX.Tickmarks.MinorVisible = false;
         d.AxisY.Label.TextPattern = "{V:N0}";
