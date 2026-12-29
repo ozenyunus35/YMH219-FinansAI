@@ -10,13 +10,45 @@ permissions:
 
 jobs:
   test:
+    name: İş mantığı ve veritabanı testleri
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Derle
-        run: dotnet build YMH219-FinansAI.sln -c Release
-      - name: Birim ve veritabanı testleri
-        run: dotnet test YMH219-FinansAI.sln -c Release --no-build --logger "console;verbosity=normal"
+      - name: Testler
+        run: dotnet test tests/FinansAI.Testler -c Release --logger "console;verbosity=normal"
+
+  arayuz:
+    name: Arayüz testleri ve ekran görüntüleri
+    runs-on: windows-latest
+    env:
+      # DevExpress lisans anahtarı repoda durmaz; GitHub'ın gizli deposundan gelir. Yoksa bu iş atlanır.
+      DevExpress_License: ${{ secrets.DEVEXPRESS_LICENSE }}
+    steps:
+      - name: Lisans anahtarı kontrolü
+        if: env.DevExpress_License == ''
+        run: echo "::notice::DEVEXPRESS_LICENSE tanımlı değil, arayüz testleri atlandı."
+      - uses: actions/checkout@v4
+        if: env.DevExpress_License != ''
+      - uses: actions/setup-dotnet@v4
+        if: env.DevExpress_License != ''
+        with:
+          dotnet-version: '10.0.x'
+      - name: Pencereleri aç ve dene
+        if: env.DevExpress_License != ''
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          dotnet build tests/FinansAI.ArayuzTestleri -c Release -o cikti
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $p = Start-Process cikti/FinansAI.ArayuzTestleri.exe -ArgumentList ekranlar -PassThru
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); Write-Error "Arayüz testi zaman aşımına uğradı" }
+          Get-Content ekranlar/sonuc.txt
+          exit $p.ExitCode
+      - uses: actions/upload-artifact@v4
+        if: always() && env.DevExpress_License != ''
+        with:
+          name: ekranlar
+          path: ekranlar
