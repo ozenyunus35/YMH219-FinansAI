@@ -136,6 +136,7 @@ public sealed class BorcFormu : KayitFormu
         _taksit = Sayi("taksit", "Kaç taksit?", 1, 1, 120);
         _vade = Tarih("vade", "İlk ödeme günü", bugun.AddMonths(1));
         _aciklama = Metin("txtAciklama", "Not (isteğe bağlı)", enFazla: 200);
+        YanYana(_taksit, _vade);
         Tamamla("Kaydı ekle");
         _yon.SecimDegisti += (_, _) => EtiketYaz(_kim, _yon.SeciliIndeks == 0 ? "Kime?" : "Kimden?");
     }

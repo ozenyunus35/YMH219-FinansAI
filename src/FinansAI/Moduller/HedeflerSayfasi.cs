@@ -31,9 +31,10 @@ public sealed class HedeflerSayfasi : Modul
         var hedefler = await _hedefler.ListeleAsync();
         Ust.Goster("Hedefler", hedefler.Count == 0 ? "Bir hedef koy, ayda ne kadar ayırman gerektiğini hesaplayalım."
             : $"{hedefler.Count} hedef için toplam {Bicim.TlKisa(hedefler.Sum(h => h.Biriken))} ayırdın.");
-        _kartlar.Doldur([
-            .. hedefler.OrderBy(h => h.Tamamlandi).ThenBy(h => h.SonTarih ?? DateOnly.MaxValue).Select(h => new HedefKarti(h, _saat.Bugun(), KatkiEkle, Duzenle, Sil)),
-            new EkleKarti("Hedef ekle", "Tatil, bilgisayar, acil durum…", HedefEkle)]);
+        List<Control> kartlar = [.. hedefler.OrderBy(h => h.Tamamlandi).ThenBy(h => h.SonTarih ?? DateOnly.MaxValue).Select(h => new HedefKarti(h, _saat.Bugun(), KatkiEkle, Duzenle, Sil))];
+        // Satır doluysa ekleme kartı tek başına yeni satır açmasın; üstteki düğme zaten var.
+        if (kartlar.Count % 3 != 0 || kartlar.Count == 0) kartlar.Add(new EkleKarti("Hedef ekle", "Tatil, bilgisayar, acil durum…", HedefEkle));
+        _kartlar.Doldur(kartlar);
         YuksekligiAyarla();
     }
 

@@ -37,6 +37,7 @@ public sealed class HesapFormu : KayitFormu
         _limit = Tutar("txtLimit", "Kart limiti", kart?.Limit);
         _kesim = Sayi("kesim", "Hesap kesim günü", kart?.HesapKesimGunu ?? 1, 1, 31);
         _sonOdeme = Sayi("sonOdeme", "Son ödeme günü", kart?.SonOdemeGunu ?? 10, 1, 31);
+        YanYana(_kesim, _sonOdeme);
         Tamamla(eski is null ? "Hesabı ekle" : "Kaydet");
 
         // Türü, para birimi ve açılış bakiyesi geçmiş kayıtları etkilediği için sonradan değiştirilemez.

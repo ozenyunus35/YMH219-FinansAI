@@ -82,7 +82,7 @@ public sealed class IslemlerSayfasi : Modul
 
         Sayfa.Satir(62, Ust);
         Sayfa.Satir(38, new AracSatiri([_tur, _donem, _hesap], [_ara]));
-        Sayfa.DolanSatir(610, liste, new Hucre(_formKarti, Genislik: 352));
+        Sayfa.DolanSatir(580, liste, new Hucre(_formKarti, Genislik: 352));
     }
 
     public override void Istek(string ad)

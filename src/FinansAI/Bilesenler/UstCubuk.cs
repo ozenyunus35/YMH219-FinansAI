@@ -18,7 +18,7 @@ public sealed class UstCubuk : CizimKontrolu
         SetStyle(ControlStyles.Selectable, false);
         Dock = DockStyle.Top;
         Menu = new Segment(bolumler) { Name = "ustMenu", Yukseklik = 42, YanBosluk = 17, YaziBoyu = 13.5f, AccessibleName = "Bölümler" };
-        _ara = new HapDugme("Ara", "search", DugmeTuru.Soluk, (_, _) => AraBasildi?.Invoke(this, EventArgs.Empty)) { Name = "btnAra", AccessibleDescription = "Ctrl K", Yukseklik = 38 };
+        _ara = new HapDugme("Ara", "search", DugmeTuru.Soluk, (_, _) => AraBasildi?.Invoke(this, EventArgs.Empty)) { Name = "btnAra", AccessibleDescription = "Ctrl K", Kisayol = "Ctrl K", Yukseklik = 38 };
         _tema = new HapDugme("Temayı değiştir", "sun", DugmeTuru.Yan, (_, _) => TemaBasildi?.Invoke(this, EventArgs.Empty)) { Name = "btnTema", YalnizSimge = true, Yukseklik = 38 };
         _profil = new HapDugme($"Profil: {kullanici}", "user", DugmeTuru.Yan, (_, _) => ProfilMenusunuAc()) { Name = "btnProfil", YalnizSimge = true, Yukseklik = 38 };
         _profilMenusu.Items.Add(new DXMenuItem(kullanici) { Enabled = false });

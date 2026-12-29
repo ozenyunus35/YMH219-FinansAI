@@ -8,6 +8,7 @@ using FinansAI.Bilesenler;
 using FinansAI.Core.Arayuzler;
 using FinansAI.Core.Guvenlik;
 using FinansAI.Core.Servisler;
+using FinansAI.Core.Varliklar;
 using FinansAI.Formlar;
 using FinansAI.Giris;
 using FinansAI.Moduller;
@@ -186,12 +187,25 @@ internal static class ArayuzTesti
     private static async Task PencereSenaryosu(IServiceProvider kap, FrmAna form)
     {
         var bugun = DateOnly.FromDateTime(DateTime.Now);
+        T Al<T>() where T : notnull => kap.GetRequiredService<T>();
+        ListeOgesi[] hesaplar = [.. (await Al<HesapServisi>().ListeleAsync()).Select(h => new ListeOgesi(h.Hesap.Id, h.Hesap.Ad))];
+        var kategoriler = await Al<KategoriServisi>().ListeleAsync();
+        ListeOgesi[] giderler = [.. kategoriler.Where(k => k.Tur == KategoriTuru.Gider).Select(k => new ListeOgesi(k.Id, k.Ad))];
+        var butce = (await Al<ButceServisi>().DurumAsync(bugun.Year, bugun.Month))[0];
+        var hedef = (await Al<HedefServisi>().ListeleAsync())[0];
+        var borc = (await Al<BorcServisi>().ListeleAsync()).First(b => !b.Kapandi);
         (string Ad, string Baslik, Func<KayitFormu> Olustur)[] pencereler =
         [
-            ("50-hesap-formu", "Hesap ekle", () => new HesapFormu(kap.GetRequiredService<HesapServisi>())),
-            ("51-hedef-formu", "Hedef ekle", () => new HedefFormu(kap.GetRequiredService<HedefServisi>())),
-            ("52-borc-formu", "Borç ya da alacak ekle", () => new BorcFormu(kap.GetRequiredService<BorcServisi>(), bugun)),
-            ("53-iki-adim-formu", "İki adımlı girişi aç", () => new IkiAdimKurulumFormu(kap.GetRequiredService<KimlikServisi>(), kap.GetRequiredService<IOturum>()))
+            ("50-hesap-formu", "Hesap ekle", () => new HesapFormu(Al<HesapServisi>())),
+            ("51-hedef-formu", "Hedef ekle", () => new HedefFormu(Al<HedefServisi>())),
+            ("52-borc-formu", "Borç ya da alacak ekle", () => new BorcFormu(Al<BorcServisi>(), bugun)),
+            ("53-iki-adim-formu", "İki adımlı girişi aç", () => new IkiAdimKurulumFormu(Al<KimlikServisi>(), Al<IOturum>())),
+            ("54-butce-formu", "Bütçeyi düzenle", () => new ButceFormu(Al<ButceServisi>(), new DateOnly(bugun.Year, bugun.Month, 1), giderler, butce)),
+            ("55-katki-formu", hedef.Ad, () => new KatkiFormu(Al<HedefServisi>(), hedef, hedef.GerekenAylikTutar(bugun))),
+            ("56-duzenli-odeme-formu", "Düzenli ödeme ekle", () => new DuzenliOdemeFormu(Al<AbonelikServisi>(), hesaplar, giderler, bugun)),
+            ("57-taksit-formu", $"{borc.KisiVeyaKurum}, sıradaki taksit", () => new TaksitFormu(Al<BorcServisi>(), borc, borc.SiradakiTaksit!, hesaplar)),
+            ("58-parola-formu", "Parolayı değiştir", () => new ParolaFormu(Al<KimlikServisi>())),
+            ("59-kategori-formu", "Kategori ekle", () => new KategoriFormu(Al<KategoriServisi>(), kategoriler))
         ];
         foreach (var (ad, baslik, olustur) in pencereler)
         {
@@ -201,6 +215,15 @@ internal static class ArayuzTesti
             Yakala(pencere, ad);
             Kaydet($"{baslik} penceresi açılır", pencere.Visible);
         }
+
+        using var arama = new HizliArama([.. Sayfalar.Tumu.Select(s => new AramaSonucu(s.Ad, "Sayfa", s.Simge, s.Aranan, () => { }))], _ => Task.FromResult<IReadOnlyList<AramaSonucu>>([]))
+        {
+            Size = new Size(600, 444)
+        };
+        arama.Show(form);
+        await Task.Delay(500);
+        Yakala(arama, "65-hizli-arama");
+        await Bekle(() => arama.Visible, "Hızlı arama açılır");
     }
 
     /// <summary>Hiç kaydı olmayan kullanıcı: boş ekranlar ve Ayarlar'ın bölümleri.</summary>

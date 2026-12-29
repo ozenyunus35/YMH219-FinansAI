@@ -22,6 +22,7 @@ public abstract class KayitFormu : UserControl
     private readonly LabelControl _hata = new() { Name = "lblHata", AutoSizeMode = LabelAutoSizeMode.None, AccessibleRole = AccessibleRole.Alert };
     private readonly List<LabelControl> _etiketler = [];
     private readonly HashSet<Control> _gizliler = [];
+    private readonly Dictionary<Control, Control> _yanindaki = [];
     private HapDugme? _kaydet;
     private HapDugme[] _yanDugmeler = [];
 
@@ -65,7 +66,7 @@ public abstract class KayitFormu : UserControl
     public override Size GetPreferredSize(Size onerilen)
     {
         var k = DeviceDpi / 96f;
-        return new Size(onerilen.Width, (int)((_alanlar.Where(a => !_gizliler.Contains(a.Kutu)).Sum(AlanBoyu) + 26 + 42) * k));
+        return new Size(onerilen.Width, (int)((_alanlar.Where(a => !_gizliler.Contains(a.Kutu) && !_yanindaki.ContainsValue(a.Kutu)).Sum(AlanBoyu) + 26 + 42) * k));
     }
 
     /// <summary>Bir alanı etiketiyle birlikte gizler ya da gösterir.</summary>
@@ -78,6 +79,9 @@ public abstract class KayitFormu : UserControl
         if (alan.Etiket is not null) alan.Etiket.Visible = gorunur;
         PerformLayout();
     }
+
+    /// <summary>İki kısa alanı aynı satıra koyar.</summary>
+    protected void YanYana(Control sol, Control sag) => _yanindaki[sol] = sag;
 
     protected bool Gorunur(Control kutu) => !_gizliler.Contains(kutu);
 
@@ -176,6 +180,7 @@ public abstract class KayitFormu : UserControl
     {
         var kutu = Alan(ad, etiket, new SpinEdit());
         kutu.Properties.IsFloatValue = false;
+        kutu.Properties.Appearance.TextOptions.HAlignment = HorzAlignment.Near;
         kutu.Properties.MinValue = enAz;
         kutu.Properties.MaxValue = enCok;
         kutu.EditValue = (decimal)deger;
@@ -234,15 +239,14 @@ public abstract class KayitFormu : UserControl
         var y = 0f;
         foreach (var alan in _alanlar)
         {
-            if (_gizliler.Contains(alan.Kutu)) continue;
-            var kutuY = y;
-            if (alan.Etiket is { } etiket)
+            if (_gizliler.Contains(alan.Kutu) || _yanindaki.ContainsValue(alan.Kutu)) continue;
+            if (_yanindaki.TryGetValue(alan.Kutu, out var sag))
             {
-                etiket.Bounds = Rectangle.Round(new RectangleF(1 * k, y, Width - 2 * k, 18 * k));
-                kutuY += 22 * k;
+                var en = (Width - 12 * k) / 2;
+                Yerlestir(alan, 0, y, en, k);
+                Yerlestir(_alanlar.First(a => a.Kutu == sag), en + 12 * k, y, en, k);
             }
-            var kutu = new RectangleF(0, kutuY, Width, alan.Boy * k);
-            alan.Kutu.Bounds = Rectangle.Round(alan.Kutu is BaseEdit ? RectangleF.FromLTRB(kutu.X + 11 * k, kutu.Y + 5 * k, kutu.Right - 7 * k, kutu.Bottom - 5 * k) : kutu);
+            else Yerlestir(alan, 0, y, Width, k);
             y += AlanBoyu(alan) * k;
         }
         _hata.Bounds = Rectangle.Round(new RectangleF(1 * k, y - 8 * k, Width - 2 * k, 34 * k));
@@ -258,6 +262,17 @@ public abstract class KayitFormu : UserControl
         _kaydet.Bounds = new Rectangle(0, (int)y, x, (int)(42 * k));
     }
 
+    private static void Yerlestir((Control? Etiket, Control Kutu, int Boy) alan, float x, float y, float en, float k)
+    {
+        if (alan.Etiket is { } etiket)
+        {
+            etiket.Bounds = Rectangle.Round(new RectangleF(x + 1 * k, y, en - 2 * k, 18 * k));
+            y += 22 * k;
+        }
+        var kutu = new RectangleF(x, y, en, alan.Boy * k);
+        alan.Kutu.Bounds = Rectangle.Round(alan.Kutu is BaseEdit ? RectangleF.FromLTRB(kutu.X + 11 * k, kutu.Y + 5 * k, kutu.Right - 7 * k, kutu.Bottom - 5 * k) : kutu);
+    }
+
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
@@ -266,7 +281,7 @@ public abstract class KayitFormu : UserControl
         foreach (var (_, kutu, boy) in _alanlar)
         {
             if (kutu is not BaseEdit || _gizliler.Contains(kutu)) continue;
-            var r = new RectangleF(0.5f, kutu.Top - 5 * k + 0.5f, Width - 1, boy * k - 1);
+            var r = new RectangleF(kutu.Left - 11 * k + 0.5f, kutu.Top - 5 * k + 0.5f, kutu.Width + 18 * k - 1, boy * k - 1);
             Cizim.Yuzey(g, r, 12 * k, p.Girdi, p.Girdi, kutu.ContainsFocus ? p.SolukMetin : p.GucluKenar);
         }
     }

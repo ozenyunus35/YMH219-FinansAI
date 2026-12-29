@@ -41,6 +41,9 @@ public class HapDugme : CizimKontrolu, IButtonControl
     /// <summary>Metnin sağında açılır liste oku çizer.</summary>
     public bool OkGoster { get; init; }
 
+    /// <summary>Düğmenin sağında küçük kutu içinde gösterilen klavye kısayolu.</summary>
+    public string Kisayol { get; init; } = "";
+
     /// <summary>96 DPI'daki yükseklik.</summary>
     public int Yukseklik { get; init; } = 36;
     public float YaziBoyu { get; init; } = 13.5f;
@@ -58,6 +61,7 @@ public class HapDugme : CizimKontrolu, IButtonControl
         var en = Cizim.Genislik(Text, YaziTipi.Orta(YaziBoyu * k)) + 32 * k;
         if (Simge.Length > 0) en += 24 * k;
         if (OkGoster) en += 18 * k;
+        en += KisayolEni(k);
         return new Size((int)Math.Ceiling(en), boy);
     }
 
@@ -116,7 +120,7 @@ public class HapDugme : CizimKontrolu, IButtonControl
         }
         var font = YaziTipi.Orta(YaziBoyu * k);
         var metinEni = Math.Min(Cizim.Genislik(g, Text, font), Width - 20 * k);
-        var toplam = metinEni + (Simge.Length > 0 ? 24 * k : 0) + (OkGoster ? 18 * k : 0);
+        var toplam = metinEni + (Simge.Length > 0 ? 24 * k : 0) + (OkGoster ? 18 * k : 0) + KisayolEni(k);
         var x = (Width - toplam) / 2;
         if (Simge.Length > 0)
         {
@@ -124,8 +128,17 @@ public class HapDugme : CizimKontrolu, IButtonControl
             x += 24 * k;
         }
         Cizim.Metin(g, Text, font, yazi, new RectangleF(x, 0, metinEni + 4 * k, Height));
+        if (Kisayol.Length > 0)
+        {
+            var kutu = new RectangleF(x + metinEni + 10 * k, Height / 2f - 9.5f * k, KisayolEni(k) - 12 * k, 19 * k);
+            using (var yol = Cizim.YuvarlakKose(kutu, 5 * k))
+            using (var kalem = new Pen(p.GucluKenar)) g.DrawPath(kalem, yol);
+            Cizim.Metin(g, Kisayol, YaziTipi.Orta(11 * k), p.SilikMetin, kutu, StringAlignment.Center);
+        }
         if (OkGoster) AsagiOk(g, Cizim.Seffaf(p.SilikMetin, saydam), x + metinEni + 9 * k, Height / 2f, k);
     }
+
+    private float KisayolEni(float k) => Kisayol.Length == 0 ? 0 : Cizim.Genislik(Kisayol, YaziTipi.Orta(11 * k)) + 24 * k;
 
     internal static void AsagiOk(Graphics g, Color renk, float x, float ortaY, float k)
     {

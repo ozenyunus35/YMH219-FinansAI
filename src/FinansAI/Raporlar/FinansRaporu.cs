@@ -80,6 +80,7 @@ public sealed class FinansRaporu : XtraReport
         foreach (var satir in tablo.Satirlar) Satir(satir, "Metin", 9, _metin, 0.6f);
         if (tablo.Satirlar.Count == 0) Satir([.. tablo.Sutunlar.Select((_, i) => i == 0 ? "Kayıt yok" : "")], "Metin", 9, _soluk, 0.6f);
         if (tablo.Toplam is { } toplam) Satir(toplam, "Orta", 9, _metin, 0);
+        xr.HeightF = xr.Rows.Count * 54;
         xr.EndInit();
         _govde.Controls.Add(xr);
         _y += xr.Rows.Count * 54 + 70;

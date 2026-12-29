@@ -42,15 +42,16 @@ public sealed class IslemFormu : KayitFormu
         (_islemler, _tahminci, _bugun) = (islemler, tahminci, bugun);
         _tur = SecimCubugu("tur", 0, "Gider", "Gelir", "Transfer");
         _tutar = Tutar("txtTutar", "Tutar");
+        _tarih = Tarih("tarih", "Tarih", bugun);
         _aciklama = Metin("txtAciklama", "Açıklama", ipucu: "Örneğin market alışverişi", enFazla: 200);
         _kategori = Liste("lstKategori", "Kategori", [], null, "Kategorisiz");
         _hesap = Liste("lstHesap", "Hesap", [], null);
         _karsi = Liste("lstKarsiHesap", "Paranın gideceği hesap", [], null);
         _karsiTutar = Tutar("txtKarsiTutar", "Karşı hesaba geçen tutar");
-        _tarih = Tarih("tarih", "Tarih", bugun);
         _etiketler = Metin("txtEtiketler", "Etiketler", ipucu: "Virgülle ayır", enFazla: 200);
         _sil = Dugmeler.SimgeDugmesi("Bu işlemi sil", "trash-2", (_, _) => SilIstendi?.Invoke(this, EventArgs.Empty), DugmeTuru.Tehlikeli);
         _sil.Name = "btnSil";
+        YanYana(_tutar, _tarih);
         Tamamla("Kaydet", _sil);
 
         _tur.SecimDegisti += (_, _) => TureGoreDuzenle();

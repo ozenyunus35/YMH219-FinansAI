@@ -37,6 +37,8 @@ public sealed class OzetSayfasi : Modul
     private readonly Kart _dagilimKarti = new("Harcama dağılımı");
     private readonly Kart _butceKarti = new("Bütçe");
     private readonly Kart _yaklasanKarti = new("Yaklaşan ödemeler");
+    private readonly SayfaSatiri _baslangicSatiri;
+    private readonly SayfaSatiri[] _doluSatirlar;
     private IReadOnlyList<AySonucu> _aylar = [];
 
     public OzetSayfasi(VeriOlaylari olaylar, IOturum oturum, HesapServisi hesaplar, AnalizServisi analiz, ButceServisi butceler,
@@ -59,9 +61,18 @@ public sealed class OzetSayfasi : Modul
         _net.AyAdediDegisti += (_, _) => Guvenli.Calistir(this, NetVarligiYukleAsync);
 
         Sayfa.Satir(62, Ust);
-        Sayfa.Satir(300, (_net, 1.9f), (_ay, 1f));
-        Sayfa.Satir(340, (gelirGiderKarti, 1.9f), (_ilgilenKarti, 1f));
-        Sayfa.Satir(296, _dagilimKarti, _butceKarti, _yaklasanKarti);
+        _baslangicSatiri = Sayfa.Satir(196,
+            Adim(1, "Hesaplarını ekle", "Banka, kart ve nakit bakiyeni gir.", "landmark", typeof(HesaplarSayfasi)),
+            Adim(2, "Ekstreni yükle", "Bankanın Excel dosyası yeter, kategorileri biz ayıralım.", "file-up", typeof(EkstreSayfasi)),
+            Adim(3, "İşlem yaz", "Elle eklemek istersen açıklama ve tutar yeterli.", "plus", typeof(IslemlerSayfasi), "yeni"),
+            Adim(4, "Bütçe koy", "Bir sınır belirle, yaklaşınca haber verelim.", "chart-pie", typeof(ButceSayfasi)));
+        _doluSatirlar =
+        [
+            Sayfa.Satir(300, (_net, 1.9f), (_ay, 1f)),
+            Sayfa.Satir(340, (gelirGiderKarti, 1.9f), (_ilgilenKarti, 1f)),
+            Sayfa.Satir(296, _dagilimKarti, _butceKarti, _yaklasanKarti)
+        ];
+        _baslangicSatiri.Gorunur = false;
     }
 
     protected override async Task YukleAsync()
@@ -78,6 +89,19 @@ public sealed class OzetSayfasi : Modul
         var kalanBorc = borclar.Where(b => b.Yon == BorcYonu.Borcum).Sum(b => b.Kalan);
 
         Ust.Goster($"{DurumCumlesi.Selam(_saat.GetLocalNow().Hour)}, {_oturum.Zorunlu.AdSoyad.Split(' ')[0]}", DurumCumlesi.Yaz(buAy, hareketler));
+        // Hiç kaydı olmayan kullanıcıya boş grafikler yerine nereden başlayacağı gösterilir.
+        var bos = net is { Varliklar: 0, Borclar: 0 } && _aylar.All(a => a is { Gelir: 0, Gider: 0 });
+        if (_baslangicSatiri.Gorunur != bos)
+        {
+            _baslangicSatiri.Gorunur = bos;
+            foreach (var satir in _doluSatirlar) satir.Gorunur = !bos;
+            Sayfa.Diz();
+        }
+        if (bos)
+        {
+            Ust.Goster(Ust.Text, "FinansAI'a hoş geldin. Şu adımlardan biriyle başla.");
+            return;
+        }
         await NetVarligiYukleAsync();
         _ay.Goster(Bicim.AyAdi(bugun), DateTime.DaysInMonth(bugun.Year, bugun.Month) - bugun.Day, buAy, gecenAy,
             await _tahminci.TahminEtAsync(), await _analiz.SaglikAsync(net, kalanBorc, butceler));
@@ -103,6 +127,39 @@ public sealed class OzetSayfasi : Modul
         if (_aylar.Count > 0) Grafikler.GelirGider(_gelirGider, _aylar);
         _net.GrafigiBoya();
         Yenile();
+    }
+
+    private Hucre Adim(int sira, string baslik, string aciklama, string simge, Type sayfa, string istek = "")
+    {
+        var kart = new BaslangicKarti(sira, baslik, aciklama, simge);
+        kart.Secildi += (_, _) => Git(sayfa, istek);
+        return kart;
+    }
+
+    /// <summary>Yeni kullanıcıya gösterilen, tıklanan adım.</summary>
+    private sealed class BaslangicKarti : SecilenKart
+    {
+        private readonly int _sira;
+        private readonly string _baslik;
+        private readonly string _aciklama;
+        private readonly string _simge;
+
+        public BaslangicKarti(int sira, string baslik, string aciklama, string simge)
+        {
+            (_sira, _baslik, _aciklama, _simge) = (sira, baslik, aciklama, simge);
+            AccessibleName = $"{sira}. {baslik}";
+            AccessibleDescription = aciklama;
+        }
+
+        protected override void IcerigiCiz(Graphics g, RectangleF alan)
+        {
+            var (k, p) = (Olcek, Tema.Renkler);
+            var x = 22 * k;
+            Cizim.Simge(g, _simge, p.Metin, x, 24 * k, 24 * k);
+            Cizim.Metin(g, _sira.ToString(), YaziTipi.Orta(13 * k), p.SilikMetin, new RectangleF(x, 22 * k, Width - 2 * x, 24 * k), StringAlignment.Far);
+            Cizim.Metin(g, _baslik, YaziTipi.Baslik(19 * k), p.Metin, new RectangleF(x, 78 * k, Width - 2 * x, 28 * k));
+            Cizim.Metin(g, _aciklama, YaziTipi.Metin(13.5f * k), p.SolukMetin, new RectangleF(x, 110 * k, Width - 2 * x, 60 * k), dikey: StringAlignment.Near, cokSatir: true);
+        }
     }
 
     internal static Color? DurumRengi(ButceDurumu durum) => durum switch

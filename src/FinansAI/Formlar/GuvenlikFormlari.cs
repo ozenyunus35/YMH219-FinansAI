@@ -1,3 +1,4 @@
+using DevExpress.Utils;
 using DevExpress.XtraEditors;
 using DevExpress.XtraPrinting.BarCode;
 using FinansAI.Altyapi;
@@ -76,6 +77,8 @@ public sealed class IkiAdimKurulumFormu : KayitFormu
             Text = TotpDogrulayici.KurulumAdresi(_sir, oturum.Zorunlu.KullaniciAdi),
             AutoModule = true,
             ShowText = false,
+            HorizontalAlignment = HorzAlignment.Center,
+            VerticalAlignment = VertAlignment.Center,
             BackColor = Color.White,
             ForeColor = Color.Black,
             Padding = new Padding(12)

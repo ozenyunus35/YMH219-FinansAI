@@ -32,7 +32,7 @@ public sealed class RaporlarSayfasi : Modul
     private readonly GrafikKarti _grafikKarti = new();
     private readonly OranListesi _dagilim = new() { Dock = DockStyle.Fill };
     private readonly Kart _dagilimKarti = new("Kategorilere göre gider");
-    private readonly DocumentViewer _onizleme = new() { Name = "raporOnizleme", Dock = DockStyle.Fill, IsMetric = true };
+    private readonly DocumentViewer _onizleme = new() { Name = "raporOnizleme", Dock = DockStyle.Fill, IsMetric = true, ShowPageMargins = false };
     private IReadOnlyList<AySonucu> _seri = [];
     private FinansRaporu? _rapor;
 
@@ -59,6 +59,7 @@ public sealed class RaporlarSayfasi : Modul
         _dagilimKarti.Controls.Add(_dagilim);
         var onizlemeKarti = new Kart { Duz = true, IcBosluk = 10 };
         onizlemeKarti.Controls.Add(_onizleme);
+        _onizleme.Resize += (_, _) => { if (_rapor is not null) _onizleme.ExecCommand(PrintingSystemCommand.ZoomToPageWidth); };
 
         Sayfa.Satir(62, Ust);
         Sayfa.Satir(38, _araclar);
@@ -92,7 +93,7 @@ public sealed class RaporlarSayfasi : Modul
         _rapor = new FinansRaporu(veri, _oturum.Zorunlu.AdSoyad, _saat.GetLocalNow().DateTime);
         _onizleme.DocumentSource = _rapor;
         _rapor.CreateDocument();
-        _onizleme.AutoZoom = true;
+        _onizleme.ExecCommand(PrintingSystemCommand.ZoomToPageWidth);
         eski?.Dispose();
 
         _seri = await _analiz.AylikSeriAsync(tur == Yillik ? 12 : 6, son > bugun ? bugun.AyinIlkGunu() : son);
