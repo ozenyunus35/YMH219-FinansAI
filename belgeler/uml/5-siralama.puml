@@ -1,0 +1,34 @@
+@startuml
+!include stil.iuml
+actor "Kullanıcı" as K
+participant "FrmGiris" as F
+participant "KimlikServisi" as S
+participant "ParolaOzetleyici" as P
+participant "Veritabanı\n(şifreli)" as V
+participant "DenetimServisi" as D
+K -> F : Kullanıcı adı ve parola
+F -> S : GirisYapAsync()
+S -> V : Kullanıcıyı bul
+V --> S : Kullanici
+alt Hesap geçici kilitli
+  S --> F : Kilitli(kalan süre)
+else Kilitli değil
+  S -> P : Dogrula(parola, özet)
+  P --> S : Sonuç
+  alt Parola hatalı
+    S -> V : HataliGirisiKaydet()
+    S -> D : GirisBasarisiz
+    S --> F : Basarisiz(mesaj)
+  else Parola doğru, iki adım açık
+    S --> F : IkiAdimGerekli
+    K -> F : Altı haneli kod
+    F -> S : IkiAdimiDogrulaAsync(kod)
+    S -> D : GirisYapildi
+    S --> F : Basarili(oturum)
+  else Parola doğru
+    S -> D : GirisYapildi
+    S --> F : Basarili(oturum)
+  end
+end
+F --> K : Ana pencere ya da uyarı
+@enduml

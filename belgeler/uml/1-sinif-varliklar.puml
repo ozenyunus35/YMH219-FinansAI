@@ -1,0 +1,94 @@
+@startuml
+!pragma layout smetana
+!include stil.iuml
+skinparam linetype polyline
+hide empty methods
+abstract class TemelVarlik {
+  +Id : int
+}
+abstract class KullaniciyaAitVarlik {
+  +KullaniciId : int
+}
+abstract class Hesap {
+  +Ad : string
+  +ParaBirimi : ParaBirimi
+  +AcilisBakiyesi : decimal
+  +{abstract} TurAdi : string
+  +{abstract} EnDusukBakiye : decimal
+  +KullanilabilirTutar(bakiye)
+  +BakiyeyiDenetle(yeniBakiye)
+  #{abstract} YetersizBakiyeMesaji(eksik)
+}
+class NakitHesap
+class BankaHesabi {
+  +Iban : string
+  +EkHesapLimiti : decimal
+}
+class KrediKarti {
+  +Limit : decimal
+  +HesapKesimGunu : int
+  +SonOdemeGunu : int
+}
+abstract class Islem {
+  +Tarih : DateOnly
+  +Tutar : decimal
+  +Aciklama : string
+  +{abstract} HesapEtkisi(hesapId) : decimal
+}
+abstract class KategoriliIslem {
+  +TahminGuveni : double
+  +TahminiUygula(kategori, guven)
+}
+class GelirIslemi
+class GiderIslemi
+class TransferIslemi {
+  +KarsiHesapId : int
+  +KarsiTutar : decimal
+}
+class Kategori {
+  +Ad : string
+  +Tur : KategoriTuru
+}
+class Butce {
+  +Limit : decimal
+  +Durum(harcanan) : ButceDurumu
+}
+class Hedef {
+  +HedefTutar : decimal
+  +Biriken : decimal
+  +GerekenAylikTutar(bugun)
+}
+class Abonelik {
+  +Periyot : OdemePeriyodu
+  +SonrakiOdeme : DateOnly
+}
+class Borc {
+  +Yon : BorcYonu
+  +Kalan : decimal
+  +TaksitOde(sira, tarih)
+}
+class Taksit
+class HedefKatkisi
+class Etiket
+TemelVarlik <|-- KullaniciyaAitVarlik
+KullaniciyaAitVarlik <|-- Hesap
+KullaniciyaAitVarlik <|-- Islem
+KullaniciyaAitVarlik <|-- Kategori
+KullaniciyaAitVarlik <|-- Butce
+KullaniciyaAitVarlik <|-- Hedef
+KullaniciyaAitVarlik <|-- Abonelik
+KullaniciyaAitVarlik <|-- Borc
+Hesap <|-- NakitHesap
+Hesap <|-- BankaHesabi
+Hesap <|-- KrediKarti
+Islem <|-- KategoriliIslem
+Islem <|-- TransferIslemi
+KategoriliIslem <|-- GelirIslemi
+KategoriliIslem <|-- GiderIslemi
+Islem "*" --> "1" Hesap
+KategoriliIslem "*" --> "0..1" Kategori
+Butce "*" --> "1" Kategori
+Hedef "1" *-- "*" HedefKatkisi
+Borc "1" *-- "1..*" Taksit
+Islem "*" -- "*" Etiket
+@enduml

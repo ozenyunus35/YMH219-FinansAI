@@ -1,0 +1,43 @@
+@startuml
+!include stil.iuml
+|Kullanıcı|
+start
+:Ekstre dosyasını bırakır;
+|FinansAI|
+if (Biçim destekleniyor mu?) then (hayır)
+  :Desteklenen biçimleri yaz;
+  stop
+else (evet)
+endif
+:Dosyayı oku\n(CSV ya da Excel okuyucu);
+:Tarih, açıklama ve tutar\nsütunlarını bul;
+if (Sütunlar bulundu mu?) then (hayır)
+  :Anlaşılır hata göster;
+  stop
+else (evet)
+endif
+repeat
+  :Satırı daha önceki kayıtlarla karşılaştır;
+  if (Zaten kayıtlı mı?) then (evet)
+    :İşaretini kaldır;
+  else (hayır)
+    :Kategoriyi tahmin et;
+    if (Model yeterince emin mi?) then (evet)
+      :Kategoriyi ve güveni yaz;
+    else (hayır)
+      :Boş bırak, kullanıcıya sor;
+    endif
+  endif
+repeat while (Başka satır var mı?) is (evet) not (hayır)
+:Önizlemeyi göster;
+|Kullanıcı|
+:Kategorileri düzeltir,\nistemediği satırı çıkarır;
+if (Onaylıyor mu?) then (hayır)
+  stop
+else (evet)
+endif
+|FinansAI|
+:İşlemleri tek seferde kaydet;
+:Bütün sayfalara haber ver;
+stop
+@enduml

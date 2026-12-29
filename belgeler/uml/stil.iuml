@@ -1,0 +1,42 @@
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam roundCorner 8
+skinparam ArrowColor #3A3F4A
+skinparam ArrowFontSize 12
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 45
+skinparam class {
+  BackgroundColor #F7F8FA
+  BorderColor #3A3F4A
+  HeaderBackgroundColor #E6E8EC
+}
+skinparam entity {
+  BackgroundColor #F7F8FA
+  BorderColor #3A3F4A
+  HeaderBackgroundColor #E6E8EC
+}
+skinparam participant {
+  BackgroundColor #F0F1F4
+  BorderColor #3A3F4A
+}
+skinparam sequence {
+  LifeLineBorderColor #8A909C
+  ArrowColor #3A3F4A
+  GroupBorderColor #8A909C
+}
+skinparam usecase {
+  BackgroundColor #F7F8FA
+  BorderColor #3A3F4A
+}
+skinparam activity {
+  BackgroundColor #F7F8FA
+  BorderColor #3A3F4A
+  DiamondBackgroundColor #E6E8EC
+  DiamondBorderColor #3A3F4A
+}
+skinparam actorBorderColor #3A3F4A
+skinparam actorBackgroundColor #E6E8EC
+hide circle

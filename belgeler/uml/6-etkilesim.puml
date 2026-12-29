@@ -1,0 +1,28 @@
+@startuml
+!include stil.iuml
+participant "IslemlerSayfasi" as SY
+participant "IslemFormu" as F
+participant "IKategoriTahminci" as T
+participant "IslemServisi" as S
+participant "ICalismaBirimi" as B
+participant "Hesap" as H
+participant "VeriOlaylari" as O
+participant "OzetSayfasi" as OZ
+SY -> F : Yeni()
+F -> T : TahminEt("Migros market")
+T --> F : Market, %100
+F -> S : EkleAsync(girdi)
+S -> B : Depo<Hesap>().BulAsync()
+B --> S : hesap
+S -> H : BakiyeyiDenetle(yeni bakiye)
+alt Bakiye yetersiz
+  H --> S : DogrulamaHatasi
+  S --> F : Hata formun içinde görünür
+else Uygun
+  S -> B : Ekle(işlem), KaydetAsync()
+  F --> SY : Kaydedildi
+  SY -> O : Bildir()
+  O -> OZ : Degisti
+  OZ -> OZ : Kartları yeniden yükle
+end
+@enduml

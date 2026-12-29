@@ -1,0 +1,44 @@
+@startuml
+!pragma layout smetana
+!include stil.iuml
+skinparam linetype polyline
+left to right direction
+actor "Kullanıcı" as K
+actor "Yönetici" as Y
+actor "Merkez Bankası\n(kur servisi)" as T
+actor "Claude API\n(isteğe bağlı)" as C
+Y --|> K
+rectangle FinansAI {
+  usecase "Hesap aç, giriş yap" as G
+  usecase "İki adımlı doğrulama" as G2
+  usecase "Gelir, gider ve\ntransfer yönet" as I
+  usecase "Kategori öner" as O
+  usecase "Banka ekstresi yükle" as E
+  usecase "Hesap ve kart yönet" as H
+  usecase "Bütçe koy ve izle" as B
+  usecase "Birikim hedefi izle" as HD
+  usecase "Düzenli ödeme ve\nborç takip et" as D
+  usecase "Özet, uyarı ve\ntahminleri gör" as OZ
+  usecase "Rapor al (PDF, Excel)" as R
+  usecase "Asistana soru sor" as A
+  usecase "Döviz kurlarını güncelle" as KU
+  usecase "Şifreli yedek al,\nyedekten dön" as YD
+}
+K --> G
+K --> I
+K --> E
+K --> H
+K --> B
+K --> HD
+K --> D
+K --> OZ
+K --> R
+K --> A
+K --> KU
+Y --> YD
+G2 ..> G : <<extend>>
+I ..> O : <<include>>
+E ..> O : <<include>>
+KU --> T
+A --> C
+@enduml

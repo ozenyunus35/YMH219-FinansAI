@@ -1,0 +1,88 @@
+@startuml
+!pragma layout smetana
+!include stil.iuml
+skinparam linetype polyline
+hide empty members
+interface ICalismaBirimiFabrikasi {
+  +Olustur() : ICalismaBirimi
+}
+interface ICalismaBirimi {
+  +Depo<T>() : IDepo<T>
+  +KaydetAsync()
+  +AtomikAsync(isler)
+}
+interface "IDepo<T>" as IDepo {
+  +BulAsync(kosul)
+  +ListeleAsync(kosul)
+  +Ekle(varlik)
+  +Sil(varlik)
+}
+class CalismaBirimi
+class IslemServisi {
+  +ListeleAsync(filtre)
+  +EkleAsync(girdi)
+  +GuncelleAsync(id, girdi)
+  +SilAsync(id)
+}
+class AnalizServisi {
+  +OzetAsync(ay)
+  +GiderDagilimiAsync(bas, son)
+  +SaglikAsync(...)
+}
+abstract class EkstreOkuyucu {
+  +Oku(dosya) : EkstreSonucu
+  +{abstract} Uzantilar
+  #{abstract} HucreleriOku(dosya)
+}
+class CsvOkuyucu
+class ExcelOkuyucu
+class EkstreServisi {
+  +OnizleAsync(dosya, hesap)
+  +KaydetAsync(hesap, satirlar)
+}
+interface IKategoriTahminci {
+  +EgitAsync(ornekler)
+  +TahminEt(aciklama, tur)
+}
+class KategoriTahminci
+abstract class UyariKurali {
+  +{abstract} Bul(giderler, bugun)
+}
+class SiraDisiTutarKurali
+class CiftKayitKurali
+class ZamKurali
+class KategoriArtisiKurali
+class UyariServisi
+interface IAsistan {
+  +SorAsync(soru)
+}
+class ClaudeAsistani
+class YerelAsistan
+class AsistanServisi {
+  +SorAsync(soru)
+}
+abstract class FinansAraci {
+  +{abstract} CalistirAsync(girdi)
+}
+ICalismaBirimiFabrikasi ..> ICalismaBirimi
+ICalismaBirimi ..> IDepo
+ICalismaBirimi <|.. CalismaBirimi
+IslemServisi --> ICalismaBirimiFabrikasi
+AnalizServisi --> ICalismaBirimiFabrikasi
+EkstreServisi --> ICalismaBirimiFabrikasi
+EkstreServisi o-- "*" EkstreOkuyucu
+EkstreServisi --> IKategoriTahminci
+EkstreOkuyucu <|-- CsvOkuyucu
+EkstreOkuyucu <|-- ExcelOkuyucu
+IKategoriTahminci <|.. KategoriTahminci
+UyariServisi --> AnalizServisi
+UyariServisi o-- "*" UyariKurali
+UyariKurali <|-- SiraDisiTutarKurali
+UyariKurali <|-- CiftKayitKurali
+UyariKurali <|-- ZamKurali
+UyariKurali <|-- KategoriArtisiKurali
+AsistanServisi --> IAsistan
+IAsistan <|.. ClaudeAsistani
+IAsistan <|.. YerelAsistan
+ClaudeAsistani o-- "*" FinansAraci
+@enduml
