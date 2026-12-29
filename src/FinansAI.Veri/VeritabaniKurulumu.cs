@@ -10,13 +10,16 @@ namespace FinansAI.Veri;
 /// <summary>Şifreli veritabanının bağlantı ayarları ve açılıştaki tablo güncellemeleri.</summary>
 public static class VeritabaniKurulumu
 {
-    public static DbContextOptions<FinansVeritabani> Secenekler(UygulamaYollari yollar, IAnahtarDeposu anahtarlar)
+    public static DbContextOptions<FinansVeritabani> Secenekler(UygulamaYollari yollar, IAnahtarDeposu anahtarlar) =>
+        Secenekler(yollar.Veritabani, anahtarlar.AnaAnahtar());
+
+    internal static DbContextOptions<FinansVeritabani> Secenekler(string dosya, byte[] anaAnahtar)
     {
         // "raw:" öneki, anahtarın zaten rastgele 32 bayt olduğunu ve yeniden türetilmesine gerek olmadığını söyler.
-        var anahtar = AnahtarTuretici.Turet(anahtarlar.AnaAnahtar(), AnahtarTuretici.Veritabani);
+        var anahtar = AnahtarTuretici.Turet(anaAnahtar, AnahtarTuretici.Veritabani);
         var baglanti = new SqliteConnectionStringBuilder
         {
-            DataSource = yollar.Veritabani,
+            DataSource = dosya,
             Password = "raw:" + Convert.ToHexString(anahtar),
             ForeignKeys = true
         };

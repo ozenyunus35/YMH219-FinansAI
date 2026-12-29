@@ -23,6 +23,17 @@ public abstract class DosyadaAnahtarDeposu(UygulamaYollari yollar) : IAnahtarDep
             return _anahtar ??= File.Exists(yollar.Anahtar) ? Oku() : Uret();
     }
 
+    /// <summary>Yedekten dönerken anahtarı değiştirir. Eski anahtar dosyası ".onceki" adıyla saklanır.</summary>
+    internal void Degistir(byte[] yeniAnahtar)
+    {
+        lock (_kilit)
+        {
+            if (File.Exists(yollar.Anahtar)) File.Move(yollar.Anahtar, yollar.Anahtar + ".onceki", overwrite: true);
+            Yaz(yeniAnahtar);
+            _anahtar = yeniAnahtar;
+        }
+    }
+
     protected abstract byte[] Koru(byte[] anahtar);
     protected abstract byte[] Coz(byte[] korunan);
 
@@ -48,10 +59,15 @@ public abstract class DosyadaAnahtarDeposu(UygulamaYollari yollar) : IAnahtarDep
             throw new DepolamaHatasi("Veritabanı var ama şifreleme anahtarı bulunamadı. Anahtar dosyasını yedekten geri yükleyin.");
 
         var anahtar = RandomNumberGenerator.GetBytes(AnahtarUzunlugu);
+        Yaz(anahtar);
+        return anahtar;
+    }
+
+    private void Yaz(byte[] anahtar)
+    {
         var gecici = yollar.Anahtar + ".gecici";
         File.WriteAllBytes(gecici, Koru(anahtar));
         File.Move(gecici, yollar.Anahtar);
-        return anahtar;
     }
 }
 
