@@ -129,7 +129,7 @@ internal sealed class IkiAdimFormu : KimlikFormu
     }
 
     public override string Baslik => "Doğrulama kodu";
-    public override string Aciklama => "Telefonundaki uygulamada görünen altı haneli kodu yaz.";
+    public override string Aciklama => "Doğrulama uygulamandaki altı haneli kodu yaz.";
     public override (string, string, Action)? Baglanti => ("Başka hesapla mı gireceksin?", "Geri dön", _girisAc);
 
     public override void Hazirla()

@@ -27,7 +27,6 @@ public static class Bicim
 
     public static string Tarih(DateOnly tarih) => tarih.ToString("d MMMM yyyy", Tr);
     public static string GunAy(DateOnly tarih) => tarih.ToString("d MMMM", Tr);
-    public static string UzunGun(DateOnly tarih) => tarih.ToString("d MMMM dddd", Tr);
     public static string AyAdi(DateOnly tarih) => tarih.ToString("MMMM", Tr);
     public static string Ay(DateOnly tarih) => tarih.ToString("MMMM yyyy", Tr);
 

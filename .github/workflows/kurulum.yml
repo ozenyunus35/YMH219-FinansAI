@@ -61,4 +61,4 @@ jobs:
         with:
           name: kurulum-${{ matrix.mimari }}
           path: kurulum/cikti/*.exe
-          retention-days: 30
+          retention-days: 1

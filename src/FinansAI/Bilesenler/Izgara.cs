@@ -110,12 +110,6 @@ internal static class Izgara
         };
     }
 
-    public static void AltToplam(this GridColumn sutun, string bicim = "{0:N2}")
-    {
-        sutun.Summary.Add(SummaryItemType.Sum, sutun.FieldName, bicim);
-        ((GridView)sutun.View).OptionsView.ShowFooter = true;
-    }
-
     /// <summary>Seçili satırın verisi; satır yoksa null.</summary>
     public static T? Secili<T>(this GridView gorunum) where T : class => gorunum.GetFocusedRow() as T;
 

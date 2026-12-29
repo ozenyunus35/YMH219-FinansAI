@@ -18,6 +18,9 @@ public sealed class FinansRaporu : XtraReport
     private const float Birim = 100f / 254f;
     private const float Genislik = 1740;
 
+    /// <summary>DevExpress'in deneme sürümü sayfanın üstüne kendi notunu yazar; başlık onun altından başlar.</summary>
+    private const float UstBosluk = 270;
+
     private static readonly Color _metin = Color.FromArgb(0x14, 0x16, 0x1A);
     private static readonly Color _soluk = Color.FromArgb(0x5A, 0x5F, 0x6A);
     private static readonly Color _cizgi = Color.FromArgb(0xDF, 0xE2, 0xE7);
@@ -28,7 +31,7 @@ public sealed class FinansRaporu : XtraReport
     public FinansRaporu(RaporVerisi veri, string kisi, DateTime hazirlanma)
     {
         PaperKind = DXPaperKind.A4;
-        Margins = new DXMargins(180 * Birim, 180 * Birim, 160 * Birim, 150 * Birim);
+        Margins = new DXMargins(180 * Birim, 180 * Birim, UstBosluk * Birim, 150 * Birim);
         DisplayName = $"{veri.Baslik}, {veri.Donem}";
         ShowPrintMarginsWarning = false;
         Font = Yazi("Metin", 9);
@@ -39,7 +42,7 @@ public sealed class FinansRaporu : XtraReport
         foreach (var tablo in veri.Tablolar) TabloKur(tablo);
         NotlariKur(veri.Notlar);
         _govde.HeightF = _y * Birim;
-        Bands.AddRange([new TopMarginBand { HeightF = 160 * Birim }, _govde, AltBilgi(hazirlanma)]);
+        Bands.AddRange([new TopMarginBand { HeightF = UstBosluk * Birim }, _govde, AltBilgi(hazirlanma)]);
     }
 
     private void BasligiKur(RaporVerisi veri, string kisi)
@@ -117,7 +120,7 @@ public sealed class FinansRaporu : XtraReport
         {
             var etiket = Ekle("•  " + not, "Metin", 9, _metin, 0, _y, Genislik, 48);
             etiket.Multiline = etiket.WordWrap = etiket.CanGrow = true;
-            _y += 54 + 40 * (not.Length / 115);
+            _y += 54 + 38 * (not.Length / 120);
         }
     }
 
