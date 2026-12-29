@@ -4,8 +4,8 @@ using FinansAI.Altyapi;
 namespace FinansAI.Bilesenler;
 
 /// <summary>
-/// Ana pencerenin ortasında açılan ekran. Yükleme, yenileme ve hata gösterme burada ortaktır;
-/// her ekran yalnızca kendi içeriğini ve <see cref="YukleAsync"/> işini tanımlar.
+/// Ana pencerede açılan sayfa. Yükleme, yenileme ve hata gösterme burada ortaktır;
+/// her sayfa yalnızca kendi içeriğini ve <see cref="YukleAsync"/> işini tanımlar.
 /// </summary>
 public abstract class Modul : XtraUserControl
 {
@@ -17,24 +17,34 @@ public abstract class Modul : XtraUserControl
     {
         _olaylar = olaylar;
         Dock = DockStyle.Fill;
-        Padding = new Padding(16, 8, 16, 16);
+        Controls.Add(Sayfa);
         olaylar.Degisti += VeriDegisti;
         Tema.Degisti += TemaDegisti;
         BackColor = Tema.Renkler.Zemin;
     }
 
-    public abstract string Baslik { get; }
+    /// <summary>Kartların dizildiği alan.</summary>
+    protected SayfaAlani Sayfa { get; } = new();
+
+    /// <summary>Sayfanın başlığı. Her sayfanın ilk satırı olarak eklenir.</summary>
+    protected SayfaBasligi Ust { get; } = new();
+
+    /// <summary>Başka bir sayfayı açar ve ona bir istek iletir (boş olabilir). Ana pencere bağlar.</summary>
+    public Action<Type, string> Git { get; set; } = (_, _) => { };
 
     protected abstract Task YukleAsync();
 
     /// <summary>Tema değişince DevExpress'in kendiliğinden boyamadığı bölümler için.</summary>
     protected virtual void RenkleriUygula() { }
 
-    /// <summary>Ekran öne gelince çağrılır; veri değişmediyse yeniden yüklemez.</summary>
+    /// <summary>Sayfa öne gelince çağrılır; veri değişmediyse yeniden yüklemez.</summary>
     public void Goster()
     {
         if (_bayat) Yenile();
     }
+
+    /// <summary>Üst menüdeki aramadan ya da başka bir sayfadan gelen istek (örneğin "yeni işlem").</summary>
+    public virtual void Istek(string ad) { }
 
     protected void Yenile() => Guvenli.Calistir(this, async () =>
     {
@@ -53,35 +63,22 @@ public abstract class Modul : XtraUserControl
         if (_bayat && Visible) Yenile();
     });
 
-    /// <summary>Bir işi yapar, ardından bütün ekranlara verinin değiştiğini bildirir.</summary>
-    protected void Degistir(Func<Task> isler) => Guvenli.Calistir(this, async () =>
+    /// <summary>Bir işi yapar, bütün sayfalara verinin değiştiğini bildirir ve kısa bir onay gösterir.</summary>
+    protected void Degistir(Func<Task> isler, string bildirim = "") => Guvenli.Calistir(this, async () =>
     {
         await isler();
         _olaylar.Bildir();
+        if (bildirim.Length > 0) Bildirim.Goster(this, bildirim);
     });
 
-    /// <summary>Kayıt penceresini açar; kaydedildiyse ekranları yeniler.</summary>
-    protected void Ac(Form pencere)
+    /// <summary>Kayıt formunu pencere içinde açar; kaydedildiyse sayfaları yeniler.</summary>
+    protected bool FormAc(string baslik, KayitFormu form, string bildirim = "Kaydedildi")
     {
-        using (pencere)
-            if (pencere.ShowDialog(FindForm()) == DialogResult.OK) _olaylar.Bildir();
-    }
-
-    protected static FlowLayoutPanel AracCubugu(params Control[] dugmeler)
-    {
-        var cubuk = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 48, Padding = new Padding(8, 4, 8, 4), WrapContents = false, BackColor = Color.Transparent };
-        cubuk.Controls.AddRange(dugmeler);
-        return cubuk;
-    }
-
-    /// <summary>Yüzde olarak bölünmüş satır ve sütunlar.</summary>
-    protected static TableLayoutPanel Tablo(float[] sutunlar, float[] satirlar, float ilkSatirSabit = 0)
-    {
-        var tablo = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = sutunlar.Length, RowCount = satirlar.Length, BackColor = Color.Transparent };
-        foreach (var s in sutunlar) tablo.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, s));
-        for (var i = 0; i < satirlar.Length; i++)
-            tablo.RowStyles.Add(i == 0 && ilkSatirSabit > 0 ? new RowStyle(SizeType.Absolute, ilkSatirSabit) : new RowStyle(SizeType.Percent, satirlar[i]));
-        return tablo;
+        using var pencere = new KayitPenceresi(baslik, form);
+        if (pencere.ShowDialog(FindForm()) != DialogResult.OK) return false;
+        _olaylar.Bildir();
+        Bildirim.Goster(this, bildirim);
+        return true;
     }
 
     private void VeriDegisti(object? gonderen, EventArgs e)
@@ -93,6 +90,7 @@ public abstract class Modul : XtraUserControl
     private void TemaDegisti(object? gonderen, EventArgs e)
     {
         BackColor = Tema.Renkler.Zemin;
+        Sayfa.Boya();
         RenkleriUygula();
     }
 

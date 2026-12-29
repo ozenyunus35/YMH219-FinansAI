@@ -17,6 +17,11 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-test-${{ hashFiles('**/*.csproj') }}
+          restore-keys: nuget-test-
       - name: Testler
         run: dotnet test tests/FinansAI.Testler -c Release --logger "console;verbosity=normal"
 
@@ -36,6 +41,12 @@ jobs:
         if: env.DevExpress_License != ''
         with:
           dotnet-version: '10.0.x'
+      - uses: actions/cache@v4
+        if: env.DevExpress_License != ''
+        with:
+          path: ~/.nuget/packages
+          key: nuget-arayuz-${{ hashFiles('**/*.csproj') }}
+          restore-keys: nuget-arayuz-
       - name: Pencereleri aç ve dene
         if: env.DevExpress_License != ''
         shell: pwsh

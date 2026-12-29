@@ -5,6 +5,7 @@ using FinansAI;
 using FinansAI.Altyapi;
 using FinansAI.Core.Arayuzler;
 using FinansAI.Giris;
+using FinansAI.Moduller;
 using FinansAI.Veri;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -37,34 +38,33 @@ internal static class ArayuzTesti
         using var kapatici = new System.Windows.Forms.Timer { Interval = 200, Enabled = true };
         kapatici.Tick += (_, _) => Application.OpenForms.Cast<Form>().Where(f => f.GetType().Namespace?.StartsWith("DevExpress") == true && f.Modal).ToList().ForEach(f => f.Close());
 
-        Tema.Uygula(TemaTuru.Acik);
-        Dene(kap, KayitSenaryosu);
-        Dene(kap, GirisSenaryosu);
+        Tema.Uygula(TemaTuru.Koyu);
+        Dene<FrmGiris>(kap, KayitSenaryosu);
+        Dene<FrmGiris>(kap, GirisSenaryosu);
         kap.GetRequiredService<IOturum>().Bitir();
-        Dene(kap, OrnekHesapSenaryosu);
+        Dene<FrmGiris>(kap, OrnekHesapSenaryosu);
+        Dene<FrmAna>(kap, SayfalarSenaryosu);
 
         File.WriteAllLines(Path.Combine(_klasor, "sonuc.txt"), _sonuclar);
+        if (File.Exists(HataGunlugu.Yol)) File.Copy(HataGunlugu.Yol, Path.Combine(_klasor, "hata-gunlugu.txt"), overwrite: true);
         return _hata;
     }
 
     private static async Task KayitSenaryosu(IServiceProvider kap, FrmGiris form)
     {
         await Bekle(() => Bul(form, "txtAdSoyad") is not null, "İlk açılışta kayıt ekranı gelir");
-        Yakala(form, "01-kayit-acik");
+        Yakala(form, "01-kayit-koyu");
 
         Yaz(form, "txtAdSoyad", "Yunus Emre Özen");
         Yaz(form, "txtYeniKullanici", "yunus");
         Yaz(form, "txtYeniParola", "123");
         Yaz(form, "txtParolaTekrar", "123");
         Tikla(form);
-        await Bekle(() => Bul(form, "lblHata")!.Visible, "Kısa parola uyarı verir");
+        await Bekle(() => Bul(form, "lblHata")!.Text.Length > 0, "Kısa parola uyarı verir");
         Yakala(form, "02-kayit-uyari");
 
         Yaz(form, "txtYeniParola", Parola);
         Yaz(form, "txtParolaTekrar", Parola);
-        Tema.Uygula(TemaTuru.Koyu);
-        Yakala(form, "03-kayit-koyu");
-        Tema.Uygula(TemaTuru.Acik);
         Tikla(form);
         await Bekle(() => form.DialogResult == DialogResult.OK, "Geçerli bilgilerle hesap açılır");
         Kaydet("Oturum başladı", kap.GetRequiredService<IOturum>().Aktif?.KullaniciAdi == "yunus");
@@ -75,14 +75,15 @@ internal static class ArayuzTesti
     {
         await Bekle(() => Bul(form, "txtParola") is not null, "Kullanıcı varken giriş ekranı gelir");
         Kaydet("Son kullanıcı hatırlanır", Bul(form, "txtKullaniciAdi")!.Text == "yunus");
+        Yakala(form, "03-giris-koyu");
+        Tema.Uygula(TemaTuru.Acik);
         Yakala(form, "04-giris-acik");
         Tema.Uygula(TemaTuru.Koyu);
-        Yakala(form, "05-giris-koyu");
 
         Yaz(form, "txtParola", "yanlis-parola");
         Tikla(form);
-        await Bekle(() => Bul(form, "lblHata")!.Visible, "Yanlış parola uyarı verir");
-        Yakala(form, "06-giris-hatali");
+        await Bekle(() => Bul(form, "lblHata")!.Text.Length > 0, "Yanlış parola uyarı verir");
+        Yakala(form, "05-giris-hatali");
 
         Yaz(form, "txtParola", Parola);
         Tikla(form);
@@ -98,14 +99,38 @@ internal static class ArayuzTesti
         Kaydet("Son kullanıcı adı örnek hesapla değişmez", kap.GetRequiredService<AyarDosyasi>().Ayarlar.SonKullanici == "yunus");
     }
 
-    private static void Dene(IServiceProvider kap, Func<IServiceProvider, FrmGiris, Task> senaryo)
+    private static async Task SayfalarSenaryosu(IServiceProvider kap, FrmAna form)
     {
-        using var form = kap.GetRequiredService<FrmGiris>();
+        await Task.Delay(2500);
+        form.ClientSize = new Size(1440, 1090);
+        form.Location = Point.Empty;
+        await Bekle(() => form.AcikSayfa is OzetSayfasi, "Ana pencere Özet sayfasıyla açılır");
+        await Task.Delay(1200);
+        Yakala(form, "10-ozet-koyu");
+        Tema.Uygula(TemaTuru.Acik);
+        await Task.Delay(1200);
+        Yakala(form, "11-ozet-acik");
+        Tema.Uygula(TemaTuru.Koyu);
+
+        var sira = 20;
+        foreach (var sayfa in Sayfalar.Tumu.Skip(1))
+        {
+            form.Ac(sayfa.Tur);
+            await Task.Delay(1500);
+            Kaydet($"{sayfa.Ad} sayfası açılır", form.AcikSayfa?.GetType() == sayfa.Tur && form.AcikSayfa.Visible);
+            Yakala(form, $"{sira++}-{sayfa.Tur.Name.Replace("Sayfasi", "").ToLowerInvariant()}");
+        }
+    }
+
+    private static void Dene<T>(IServiceProvider kap, Func<IServiceProvider, T, Task> senaryo) where T : Form
+    {
+        using var kapsam = kap.CreateScope();
+        using var form = kapsam.ServiceProvider.GetRequiredService<T>();
         form.Shown += async (_, _) =>
         {
             try
             {
-                await senaryo(kap, form);
+                await senaryo(kapsam.ServiceProvider, form);
             }
             catch (Exception hata)
             {
@@ -121,7 +146,7 @@ internal static class ArayuzTesti
 
     private static Control? Bul(Control kok, string ad) => kok.Controls.Find(ad, searchAllChildren: true).FirstOrDefault();
     private static void Yaz(Control kok, string ad, string metin) => Bul(kok, ad)!.Text = metin;
-    private static void Tikla(Control kok) => ((IButtonControl)Bul(kok, "btnAna")!).PerformClick();
+    private static void Tikla(Control kok) => ((IButtonControl)Bul(kok, "btnKaydet")!).PerformClick();
 
     private static async Task Bekle(Func<bool> kosul, string ad)
     {

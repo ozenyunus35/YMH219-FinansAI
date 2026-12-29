@@ -1,31 +1,228 @@
-using DevExpress.Utils;
 using DevExpress.XtraEditors;
 using FinansAI.Altyapi;
+using FinansAI.Bilesenler;
 using FinansAI.Core.Arayuzler;
+using FinansAI.Core.Ortak;
+using FinansAI.Core.Servisler;
+using FinansAI.Moduller;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FinansAI;
 
-/// <summary>Ana pencere. Şimdilik yalnızca karşılama; ekranlar bir sonraki aşamada eklenecek.</summary>
+/// <summary>Ana pencere: üst menü, alt sekmeler ve açık sayfa. Sayfalar ilk açıldıklarında oluşturulur, sonra bellekte kalır.</summary>
 public sealed class FrmAna : XtraForm
 {
-    public FrmAna(IOturum oturum)
-    {
-        AutoScaleDimensions = new SizeF(96, 96);
-        AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(1180, 700);
-        StartPosition = FormStartPosition.CenterScreen;
-        Text = "FinansAI";
-        IconOptions.SvgImage = SimgeDeposu.Al("wallet", Tema.Renkler.Vurgu);
+    private readonly IServiceProvider _kap;
+    private readonly IOturum _oturum;
+    private readonly AyarDosyasi _cihaz;
+    private readonly VeriOlaylari _olaylar;
+    private readonly UstCubuk _ust;
+    private readonly SekmeSatiri _sekmeler = new();
+    private readonly Panel _icerik = new() { Dock = DockStyle.Fill };
+    private readonly Dictionary<Type, Modul> _sayfalar = [];
+    private readonly OtomatikKilit _kilit;
+    private SayfaTanimi _acik = Sayfalar.Tumu[0];
 
-        var karsilama = new LabelControl
+    public FrmAna(IServiceProvider kap, IOturum oturum, AyarDosyasi cihaz, VeriOlaylari olaylar, TimeProvider saat)
+    {
+        (_kap, _oturum, _cihaz, _olaylar) = (kap, oturum, cihaz, olaylar);
+        AutoScaleMode = AutoScaleMode.None;
+        StartPosition = FormStartPosition.Manual;
+        KeyPreview = true;
+        Text = "FinansAI";
+        IconOptions.Icon = UygulamaSimgesi.Al();
+
+        _ust = new UstCubuk(Sayfalar.Bolumler, oturum.Zorunlu.AdSoyad);
+        _ust.Menu.SecimDegisti += (_, _) => BolumAc(Sayfalar.Bolumler[_ust.Menu.SeciliIndeks]);
+        _ust.AraBasildi += (_, _) => Ara();
+        _ust.TemaBasildi += (_, _) => TemaDegistir();
+        _ust.ProfileEkle("Ayarlar", () => Ac(typeof(AyarlarSayfasi)), ayrac: true);
+        _ust.ProfileEkle("Güvenlik günlüğü", () => Ac(typeof(AyarlarSayfasi), "guvenlik"));
+        _ust.ProfileEkle("Kilitle", OturumuKapat, ayrac: true);
+        _ust.ProfileEkle("Çıkış yap", OturumuKapat);
+        _sekmeler.Secildi += (_, tur) => Ac(tur);
+
+        Controls.Add(_icerik);
+        Controls.Add(_sekmeler);
+        Controls.Add(_ust);
+        _kilit = new OtomatikKilit(saat, OturumuKapat);
+        Tema.Degisti += TemaDegisti;
+        TemaDegisti(null, EventArgs.Empty);
+    }
+
+    /// <summary>Şu an görünen sayfa.</summary>
+    public Modul? AcikSayfa => _sayfalar.GetValueOrDefault(_acik.Tur);
+
+    public void Ac(Type tur, string istek = "")
+    {
+        var eski = AcikSayfa;
+        _acik = Sayfalar.Bul(tur);
+        if (!_sayfalar.TryGetValue(tur, out var sayfa))
         {
-            Name = "lblKarsilama",
-            Dock = DockStyle.Fill,
-            AutoSizeMode = LabelAutoSizeMode.None,
-            Text = $"Hoş geldin, {oturum.Zorunlu.AdSoyad}"
-        };
-        karsilama.Appearance.Font = new Font("Segoe UI Semibold", 22);
-        karsilama.Appearance.TextOptions.HAlignment = HorzAlignment.Center;
-        Controls.Add(karsilama);
+            sayfa = (Modul)_kap.GetRequiredService(tur);
+            sayfa.Git = Ac;
+            _sayfalar[tur] = sayfa;
+            _icerik.Controls.Add(sayfa);
+        }
+        _ust.Menu.SeciliIndeks = Array.IndexOf(Sayfalar.Bolumler, _acik.Bolum);
+        _sekmeler.Goster(Sayfalar.BolumSayfalari(_acik.Bolum), tur);
+        sayfa.Visible = true;
+        sayfa.BringToFront();
+        if (eski is not null && eski != sayfa) eski.Visible = false;
+        sayfa.Goster();
+        if (istek.Length > 0) sayfa.Istek(istek);
+    }
+
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        var k = DeviceDpi / 96f;
+        var ekran = Screen.FromControl(this).WorkingArea;
+        ClientSize = new Size((int)Math.Min(1440 * k, ekran.Width * 0.96f), (int)Math.Min(900 * k, ekran.Height * 0.92f));
+        MinimumSize = new Size((int)Math.Min(1080 * k, ekran.Width), (int)Math.Min(640 * k, ekran.Height));
+        Location = new Point(ekran.X + (ekran.Width - Width) / 2, ekran.Y + (ekran.Height - Height) / 2);
+        _ust.Boyutla();
+        _sekmeler.Boyutla();
+        Ac(typeof(OzetSayfasi));
+        Guvenli.Calistir(this, AcilisIsleriAsync);
+    }
+
+    protected override void OnDpiChanged(DpiChangedEventArgs e)
+    {
+        base.OnDpiChanged(e);
+        _ust.Boyutla();
+        _sekmeler.Boyutla();
+    }
+
+    protected override bool ProcessCmdKey(ref Message msg, Keys tus)
+    {
+        switch (tus)
+        {
+            case Keys.Control | Keys.K: Ara(); return true;
+            case Keys.Control | Keys.N: Ac(typeof(IslemlerSayfasi), "yeni"); return true;
+            case Keys.Control | Keys.L: OturumuKapat(); return true;
+        }
+        var sira = (int)(tus & Keys.KeyCode) - (int)Keys.D1;
+        if ((tus & Keys.Modifiers) == Keys.Control && sira >= 0 && sira < Sayfalar.Bolumler.Length)
+        {
+            BolumAc(Sayfalar.Bolumler[sira]);
+            return true;
+        }
+        return base.ProcessCmdKey(ref msg, tus);
+    }
+
+    private void BolumAc(string bolum) => Ac(Sayfalar.BolumSayfalari(bolum)[0].Tur);
+
+    /// <summary>
+    /// Pencere açıldıktan sonra arkada yapılanlar: günü gelen düzenli ödemeler işlenir, kategori modeli
+    /// kullanıcının kendi kayıtlarıyla eğitilir, döviz kurları günde bir kez yenilenir.
+    /// </summary>
+    private async Task AcilisIsleriAsync()
+    {
+        _kilit.Dakika = _oturum.Zorunlu.Tanitim ? 0
+            : int.TryParse(await _kap.GetRequiredService<AyarServisi>().OkuAsync(AyarAdlari.OtomatikKilitDakikasi), out var dakika) ? dakika : OtomatikKilit.VarsayilanDakika;
+
+        var islenen = await _kap.GetRequiredService<AbonelikServisi>().VadesiGelenleriIsleAsync();
+        if (islenen.Islenen > 0)
+        {
+            _olaylar.Bildir();
+            Bildirim.Goster(this, $"{islenen.Islenen} düzenli ödeme işlendi");
+        }
+        foreach (var uyari in islenen.Uyarilar.Take(1)) Bildirim.Goster(this, uyari);
+
+        var ornekler = await _kap.GetRequiredService<IslemServisi>().EgitimOrnekleriAsync();
+        var tahminci = _kap.GetRequiredService<IKategoriTahminci>();
+        await Task.Run(() => tahminci.EgitAsync(ornekler));
+
+        var kurlar = _kap.GetRequiredService<KurServisi>();
+        if (await kurlar.SonGuncellemeAsync() is { } son && son >= _kap.GetRequiredService<TimeProvider>().Bugun()) return;
+        try
+        {
+            await kurlar.GuncelleAsync();
+            if (!IsDisposed) _olaylar.Bildir();
+        }
+        catch (FinansHatasi)
+        {
+            // İnternet yoksa eldeki son kurlar kullanılmaya devam eder; kullanıcı Ayarlar'dan elle yenileyebilir.
+        }
+    }
+
+    /// <summary>Otomatik kilit süresi Ayarlar sayfasından değişince.</summary>
+    public void KilitSuresiniDegistir(int dakika) => _kilit.Dakika = dakika;
+
+    private void Ara()
+    {
+        List<AramaSonucu> sabitler =
+        [
+            new("Yeni işlem ekle", "İş", "plus", "gelir gider harcama kaydet", () => Ac(typeof(IslemlerSayfasi), "yeni")),
+            .. Sayfalar.Tumu.Select(s => new AramaSonucu(s.Ad, "Sayfa", s.Simge, $"{s.Bolum} {s.Aranan}", () => Ac(s.Tur))),
+            new("Temayı değiştir", "İş", "sun", "koyu açık görünüm", TemaDegistir),
+            new("Kilitle", "İş", "lock", "çıkış oturum", OturumuKapat)
+        ];
+        HizliArama.Ac(this, sabitler, async metin =>
+        {
+            var satirlar = await _kap.GetRequiredService<IslemServisi>().ListeleAsync(new IslemFiltresi(Arama: metin));
+            return [.. satirlar.Take(6).Select(i => new AramaSonucu($"{i.Aciklama}, {Bicim.Para(i.Tutar, i.ParaBirimi)}", Bicim.Tarih(i.Tarih), "receipt-text", "",
+                () => Ac(typeof(IslemlerSayfasi), $"islem:{i.Id}")))];
+        });
+    }
+
+    private void TemaDegistir()
+    {
+        Tema.Degistir();
+        _cihaz.Kaydet(_cihaz.Ayarlar with { Tema = Tema.Aktif });
+    }
+
+    private void OturumuKapat() => Guvenli.Calistir(this, async () =>
+    {
+        await _kap.GetRequiredService<KimlikServisi>().CikisYapAsync();
+        Close();
+    });
+
+    private void TemaDegisti(object? gonderen, EventArgs e) => BackColor = _icerik.BackColor = Tema.Renkler.Zemin;
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _kilit.Dispose();
+            Tema.Degisti -= TemaDegisti;
+        }
+        base.Dispose(disposing);
+    }
+
+    /// <summary>Bölümün alt sayfaları. Tek sayfalı bölümlerde görünmez.</summary>
+    private sealed class SekmeSatiri : Panel
+    {
+        private readonly AltSekmeler _serit = new() { Name = "altSekmeler" };
+        private SayfaTanimi[] _sayfalar = [];
+
+        public SekmeSatiri()
+        {
+            SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            Dock = DockStyle.Top;
+            Visible = false;
+            Controls.Add(_serit);
+            _serit.SecimDegisti += (_, _) => Secildi?.Invoke(this, _sayfalar[_serit.SeciliIndeks].Tur);
+        }
+
+        public event EventHandler<Type>? Secildi;
+
+        public void Goster(SayfaTanimi[] sayfalar, Type acik)
+        {
+            _sayfalar = sayfalar;
+            Visible = sayfalar.Length > 1;
+            _serit.SecenekleriDegistir([.. sayfalar.Select(s => s.Ad)], Array.FindIndex(sayfalar, s => s.Tur == acik));
+        }
+
+        public void Boyutla() => Height = (int)(56 * DeviceDpi / 96f);
+
+        protected override void OnLayout(LayoutEventArgs e)
+        {
+            base.OnLayout(e);
+            var k = DeviceDpi / 96f;
+            var en = (int)Math.Min(Width - 2 * SayfaAlani.Kenar * k, 1400 * k);
+            _serit.Bounds = new Rectangle((Width - en) / 2, Height - (int)(46 * k), en, (int)(46 * k));
+        }
     }
 }

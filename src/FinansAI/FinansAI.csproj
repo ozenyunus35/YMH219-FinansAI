@@ -5,6 +5,7 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>Gorseller\finansai.ico</ApplicationIcon>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <SatelliteResourceLanguages>tr</SatelliteResourceLanguages>
@@ -31,6 +32,9 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Simgeler\*.svg" LogicalName="simge.%(Filename)" />
+    <EmbeddedResource Include="Yazilar\*.ttf" LogicalName="yazi.%(Filename)" />
+    <EmbeddedResource Include="Gorseller\amblem.png" LogicalName="gorsel.amblem" />
+    <EmbeddedResource Include="Gorseller\finansai.ico" LogicalName="gorsel.ikon" />
   </ItemGroup>
 
 </Project>

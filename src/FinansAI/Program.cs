@@ -45,7 +45,9 @@ public static class Program
         ApplicationConfiguration.Initialize();
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
         CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("tr-TR");
-        WindowsFormsSettings.DefaultFont = new Font("Segoe UI", 9.75f);
+        YaziTipi.Yukle();
+        WindowsFormsSettings.DefaultFont = YaziTipi.Punto("Metin", 9.75f);
+        WindowsFormsSettings.ScrollUIMode = ScrollUIMode.Fluent;
     }
 
     /// <summary>Giriş penceresi, ardından ana pencere. Çıkış yapılınca yeniden girişe dönülür.</summary>
@@ -54,9 +56,11 @@ public static class Program
         var oturum = kap.GetRequiredService<IOturum>();
         do
         {
-            using (var giris = kap.GetRequiredService<FrmGiris>())
+            // Her oturumun pencere ve sayfaları kendi kapsamında yaşar; çıkışta hepsi bellekten silinir.
+            using var kapsam = kap.CreateScope();
+            using (var giris = kapsam.ServiceProvider.GetRequiredService<FrmGiris>())
                 if (giris.ShowDialog() != DialogResult.OK) return;
-            using var ana = kap.GetRequiredService<FrmAna>();
+            using var ana = kapsam.ServiceProvider.GetRequiredService<FrmAna>();
             Application.Run(ana);
         } while (oturum.Aktif is null);
     }
@@ -70,7 +74,7 @@ public static class Program
         }
         HataGunlugu.Yaz(hata);
         XtraMessageBox.Show(
-            $"Beklenmeyen bir hata oluştu. Verileriniz güvende.\n\nTeknik ayrıntı şuraya kaydedildi:\n{HataGunlugu.Yol}",
+            $"Beklenmeyen bir hata oluştu. Verilerin güvende.\n\nTeknik ayrıntı şuraya kaydedildi:\n{HataGunlugu.Yol}",
             "FinansAI", MessageBoxButtons.OK, MessageBoxIcon.Error);
     }
 }

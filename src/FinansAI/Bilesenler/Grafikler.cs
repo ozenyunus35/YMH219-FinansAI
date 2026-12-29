@@ -1,0 +1,103 @@
+using DevExpress.Utils;
+using DevExpress.XtraCharts;
+using FinansAI.Altyapi;
+using FinansAI.Core.Servisler;
+
+namespace FinansAI.Bilesenler;
+
+/// <summary>DevExpress grafiklerini uygulamanın çizgileri ve renkleriyle kurar.</summary>
+internal static class Grafikler
+{
+    public static ChartControl Olustur(string ad)
+    {
+        var grafik = new ChartControl { Name = ad, Dock = DockStyle.Fill, RuntimeHitTesting = true };
+        grafik.BorderOptions.Visibility = DefaultBoolean.False;
+        grafik.Legend.Visibility = DefaultBoolean.False;
+        grafik.CrosshairEnabled = DefaultBoolean.True;
+        grafik.CrosshairOptions.ShowArgumentLine = false;
+        grafik.CrosshairOptions.GroupHeaderPattern = "{A:MMMM yyyy}";
+        grafik.Padding.All = 0;
+        return grafik;
+    }
+
+    /// <summary>Aylara göre yan yana gelir ve gider sütunları.</summary>
+    public static void GelirGider(ChartControl grafik, IReadOnlyList<AySonucu> aylar)
+    {
+        var p = Tema.Renkler;
+        Series[] seriler = [Seri("Gelir", a => a.Gelir, p.VurguUst, p.VurguAlt), Seri("Gider", a => a.Gider, p.Gri, p.Gri)];
+        grafik.Series.Clear();
+        grafik.Series.AddRange(seriler);
+        EksenleriBoya(grafik);
+
+        Series Seri(string ad, Func<AySonucu, decimal> deger, Color ust, Color alt)
+        {
+            var seri = new Series(ad, ViewType.Bar) { ArgumentScaleType = ScaleType.DateTime, CrosshairLabelPattern = "{S}: {V:N2} TL" };
+            foreach (var a in aylar) seri.Points.Add(new SeriesPoint(a.Ay.Zaman(), (double)deger(a)));
+            var gorunum = (SideBySideBarSeriesView)seri.View;
+            gorunum.Color = ust;
+            gorunum.BarWidth = 0.44;
+            gorunum.BarDistanceFixed = 3;
+            gorunum.Border.Visibility = DefaultBoolean.False;
+            gorunum.FillStyle.FillMode = FillMode.Gradient;
+            var gecis = (RectangleGradientFillOptions)gorunum.FillStyle.Options;
+            gecis.GradientMode = RectangleGradientMode.TopToBottom;
+            gecis.Color2 = alt;
+            return seri;
+        }
+    }
+
+    /// <summary>Tek serili, altı hafif dolgulu eğri (net varlık).</summary>
+    public static void Egri(ChartControl grafik, IReadOnlyList<(DateOnly Ay, decimal Net)> noktalar)
+    {
+        var p = Tema.Renkler;
+        var seri = new Series("Net varlık", ViewType.SplineArea) { ArgumentScaleType = ScaleType.DateTime, CrosshairLabelPattern = "{V:N2} TL" };
+        foreach (var (ay, net) in noktalar) seri.Points.Add(new SeriesPoint(ay.Zaman(), (double)net));
+        var gorunum = (SplineAreaSeriesView)seri.View;
+        gorunum.Color = p.VurguUst;
+        gorunum.LineTensionPercent = 60;
+        gorunum.Transparency = 0;
+        gorunum.Border.Visibility = DefaultBoolean.True;
+        gorunum.Border.Color = p.Metin;
+        gorunum.Border.Thickness = 2;
+        gorunum.MarkerVisibility = DefaultBoolean.False;
+        gorunum.FillStyle.FillMode = FillMode.Gradient;
+        var gecis = (PolygonGradientFillOptions)gorunum.FillStyle.Options;
+        gecis.GradientMode = PolygonGradientMode.TopToBottom;
+        gorunum.Color = Cizim.Seffaf(p.VurguUst, 52);
+        gecis.Color2 = Cizim.Seffaf(p.VurguUst, 0);
+        grafik.Series.Clear();
+        grafik.Series.Add(seri);
+        EksenleriBoya(grafik);
+        var diyagram = (XYDiagram)grafik.Diagram;
+        diyagram.AxisY.Visibility = DefaultBoolean.False;
+        diyagram.AxisY.GridLines.Visible = false;
+        diyagram.AxisY.WholeRange.AlwaysShowZeroLevel = false;
+        diyagram.AxisX.WholeRange.AutoSideMargins = false;
+        diyagram.AxisX.WholeRange.SideMarginsValue = 0.15;
+    }
+
+    private static void EksenleriBoya(ChartControl grafik)
+    {
+        var p = Tema.Renkler;
+        var zemin = Kart.DuzRenk;
+        grafik.BackColor = Color.Transparent;
+        if (grafik.Diagram is not XYDiagram d) return;
+        d.DefaultPane.BackColor = Color.Transparent;
+        d.DefaultPane.BorderVisible = false;
+        d.DefaultPane.FillStyle.FillMode = FillMode.Empty;
+        d.Margins.All = 0;
+        d.AxisX.DateTimeScaleOptions.MeasureUnit = DateTimeMeasureUnit.Month;
+        d.AxisX.DateTimeScaleOptions.GridAlignment = DateTimeGridAlignment.Month;
+        d.AxisX.Label.TextPattern = "{A:MMMM}";
+        d.AxisX.Label.TextColor = p.SolukMetin;
+        d.AxisX.Color = Cizim.Karistir(p.Kenar, zemin);
+        d.AxisX.Tickmarks.Visible = d.AxisX.Tickmarks.MinorVisible = false;
+        d.AxisY.Label.TextPattern = "{V:N0}";
+        d.AxisY.Label.TextColor = p.SilikMetin;
+        d.AxisY.Color = Color.Transparent;
+        d.AxisY.Tickmarks.Visible = d.AxisY.Tickmarks.MinorVisible = false;
+        d.AxisY.GridLines.Color = Cizim.Karistir(p.Kenar, zemin);
+        d.AxisY.Interlaced = false;
+        d.AxisX.GridLines.Visible = false;
+    }
+}

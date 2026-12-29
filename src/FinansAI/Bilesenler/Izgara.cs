@@ -3,16 +3,19 @@ using DevExpress.Utils;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Grid;
+using FinansAI.Altyapi;
 
 namespace FinansAI.Bilesenler;
 
-/// <summary>DevExpress GridControl'ü uygulamanın ortak ayarlarıyla kurar.</summary>
+/// <summary>DevExpress GridControl'ü uygulamanın ortak ayarları ve renkleriyle kurar.</summary>
 internal static class Izgara
 {
+    private const int SatirBoyu = 42;
+
     public static (GridControl Izgara, GridView Gorunum) Olustur(string ad)
     {
         var izgara = new GridControl { Name = ad, Dock = DockStyle.Fill };
-        var gorunum = new GridView(izgara) { Name = ad + "Gorunum", RowHeight = 34 };
+        var gorunum = new GridView(izgara) { Name = ad + "Gorunum" };
         izgara.MainView = gorunum;
         izgara.ViewCollection.Add(gorunum);
         gorunum.OptionsBehavior.Editable = false;
@@ -22,12 +25,25 @@ internal static class Izgara
         gorunum.OptionsView.ShowVerticalLines = DefaultBoolean.False;
         gorunum.OptionsSelection.EnableAppearanceFocusedCell = false;
         gorunum.OptionsMenu.EnableColumnMenu = true;
-        gorunum.FocusRectStyle = DrawFocusRectStyle.RowFocus;
+        gorunum.FocusRectStyle = DrawFocusRectStyle.None;
         gorunum.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
+        izgara.HandleCreated += (_, _) => Boyutla();
+        izgara.DpiChangedAfterParent += (_, _) => Boyutla();
+        Tema.Degisti += TemaDegisti;
+        izgara.Disposed += (_, _) => Tema.Degisti -= TemaDegisti;
+        Boya(gorunum);
         return (izgara, gorunum);
+
+        void TemaDegisti(object? gonderen, EventArgs e) => Boya(gorunum);
+        void Boyutla()
+        {
+            var k = izgara.DeviceDpi / 96f;
+            gorunum.RowHeight = (int)(SatirBoyu * k);
+            gorunum.ColumnPanelRowHeight = (int)(40 * k);
+        }
     }
 
-    public static GridColumn Sutun(this GridView gorunum, string alan, string baslik, int genislik, string? bicim = null, bool saga = false, bool sabit = false)
+    public static GridColumn Sutun(this GridView gorunum, string alan, string baslik, int genislik, string? bicim = null, bool saga = false, bool sabit = false, bool soluk = false)
     {
         var sutun = gorunum.Columns.AddVisible(alan, baslik);
         sutun.Width = genislik;
@@ -42,7 +58,26 @@ internal static class Izgara
             sutun.AppearanceCell.TextOptions.HAlignment = HorzAlignment.Far;
             sutun.AppearanceHeader.TextOptions.HAlignment = HorzAlignment.Far;
         }
+        if (soluk) sutun.Tag = "soluk";
         return sutun;
+    }
+
+    /// <summary>Hücreyi renk noktalı bir etiket olarak çizer (kategori gibi).</summary>
+    public static void EtiketYap(this GridColumn sutun, string renkAlani)
+    {
+        var gorunum = (GridView)sutun.View;
+        gorunum.CustomDrawCell += (_, e) =>
+        {
+            if (e.Column != sutun || e.DisplayText.Length == 0) return;
+            e.Appearance.DrawBackground(e.Cache, e.Bounds);
+            var k = gorunum.GridControl.DeviceDpi / 96f;
+            var renk = gorunum.GetRowCellValue(e.RowHandle, renkAlani) as string ?? "#94A3B8";
+            var g = e.Cache.Graphics;
+            var durum = g.Save();
+            EtiketCiz(g, e.DisplayText, Cizim.Renk(renk), e.Bounds, k);
+            g.Restore(durum);
+            e.Handled = true;
+        };
     }
 
     public static void AltToplam(this GridColumn sutun, string bicim = "{0:N2}")
@@ -53,4 +88,42 @@ internal static class Izgara
 
     /// <summary>Seçili satırın verisi; satır yoksa null.</summary>
     public static T? Secili<T>(this GridView gorunum) where T : class => gorunum.GetFocusedRow() as T;
+
+    internal static void EtiketCiz(Graphics g, string metin, Color renk, RectangleF hucre, float k)
+    {
+        Cizim.Hazirla(g);
+        var p = Tema.Renkler;
+        var font = YaziTipi.Orta(12.5f * k);
+        var en = Math.Min(hucre.Width - 6 * k, Cizim.Genislik(g, metin, font) + 32 * k);
+        var r = new RectangleF(hucre.X + 1 * k, hucre.Y + (hucre.Height - 24 * k) / 2, en, 24 * k);
+        using (var yol = Cizim.YuvarlakKose(r, r.Height / 2))
+        using (var kalem = new Pen(Cizim.Karistir(Cizim.Seffaf(p.Metin, 34), Kart.DuzRenk))) g.DrawPath(kalem, yol);
+        Cizim.Nokta(g, renk, r.X + 10 * k, r.Y + r.Height / 2 - 3.5f * k, 7 * k);
+        Cizim.Metin(g, metin, font, p.Metin, new RectangleF(r.X + 23 * k, r.Y, r.Width - 28 * k, r.Height));
+    }
+
+    private static void Boya(GridView v)
+    {
+        var (p, zemin) = (Tema.Renkler, Kart.DuzRenk);
+        var secili = Cizim.Karistir(p.SatirSecili, zemin);
+        v.Appearance.Empty.BackColor = zemin;
+        v.Appearance.Empty.Options.UseBackColor = true;
+        foreach (var satir in new[] { v.Appearance.Row, v.Appearance.HeaderPanel, v.Appearance.FooterPanel, v.Appearance.GroupRow })
+        {
+            satir.BackColor = zemin;
+            satir.Options.UseBackColor = true;
+        }
+        v.Appearance.Row.ForeColor = v.Appearance.FooterPanel.ForeColor = v.Appearance.GroupRow.ForeColor = p.Metin;
+        v.Appearance.HeaderPanel.ForeColor = p.SilikMetin;
+        foreach (var satir in new[] { v.Appearance.FocusedRow, v.Appearance.SelectedRow, v.Appearance.HideSelectionRow })
+        {
+            satir.BackColor = secili;
+            satir.ForeColor = p.Metin;
+            satir.Options.UseBackColor = satir.Options.UseForeColor = true;
+        }
+        v.Appearance.HorzLine.BackColor = Cizim.Karistir(p.Kenar, zemin);
+        v.Appearance.HorzLine.Options.UseBackColor = true;
+        foreach (GridColumn s in v.Columns)
+            if (s.Tag is "soluk") s.AppearanceCell.ForeColor = p.SolukMetin;
+    }
 }

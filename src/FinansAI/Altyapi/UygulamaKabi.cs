@@ -4,6 +4,7 @@ using FinansAI.Core.Ekstre;
 using FinansAI.Core.Guvenlik;
 using FinansAI.Core.Servisler;
 using FinansAI.Giris;
+using FinansAI.Moduller;
 using FinansAI.Veri;
 using FinansAI.YapayZeka;
 using FinansAI.YapayZeka.Asistan;
@@ -72,6 +73,7 @@ public static class UygulamaKabi
 
         servisler.AddTransient<FrmGiris>();
         servisler.AddTransient<FrmAna>();
+        foreach (var sayfa in Sayfalar.Tumu) servisler.AddTransient(sayfa.Tur);
 
         return servisler.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
     }

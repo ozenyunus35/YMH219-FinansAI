@@ -1,4 +1,6 @@
 using DevExpress.LookAndFeel;
+using DevExpress.Skins;
+using DevExpress.Utils.Svg;
 
 namespace FinansAI.Altyapi;
 
@@ -8,55 +10,84 @@ public enum TemaTuru
     Acik = 1
 }
 
-/// <summary>Uygulamanın renkleri. DevExpress teması ile elle çizilen bölümler aynı paleti kullanır.</summary>
+/// <summary>
+/// Uygulamanın renkleri: siyah-beyaz zemin, krom düğmeler. Yeşil, sarı ve kırmızı yalnızca durum
+/// anlatmak için kullanılır. DevExpress teması ile elle çizilen bölümler aynı paleti paylaşır.
+/// </summary>
 public sealed record Palet
 {
-    /// <summary>Panellerin arkasındaki alan.</summary>
+    /// <summary>Kartların arkasındaki alan.</summary>
     public required Color Zemin { get; init; }
-    public required Color Yuzey { get; init; }
 
-    /// <summary>Tablo başlığı ve toplam satırı.</summary>
-    public required Color BaslikYuzeyi { get; init; }
-    public required Color Secili { get; init; }
+    /// <summary>Kart yüzeyi yukarıdan aşağı bu iki renk arasında geçer.</summary>
+    public required Color KartUst { get; init; }
+    public required Color KartAlt { get; init; }
+
+    /// <summary>Kartların üst kenarındaki ince ışık.</summary>
+    public required Color KenarIsigi { get; init; }
+
+    /// <summary>İnce ayraçlar ve kart kenarı.</summary>
     public required Color Kenar { get; init; }
-    public required Color InceKenar { get; init; }
+
+    /// <summary>Düğme ve giriş kutusu kenarı.</summary>
+    public required Color GucluKenar { get; init; }
+    public required Color Girdi { get; init; }
+
     public required Color Metin { get; init; }
     public required Color SolukMetin { get; init; }
+    public required Color SilikMetin { get; init; }
 
-    /// <summary>Üst çubuk ve ana düğmeler.</summary>
-    public required Color UstCubuk { get; init; }
-    public required Color AnaDugme { get; init; }
-    public required Color Vurgu { get; init; }
-    public Color Altin { get; } = Color.FromArgb(0xB9, 0x82, 0x2A);
+    /// <summary>Menüde ve seçim çubuklarında açık olan bölüm.</summary>
+    public required Color SeciliUst { get; init; }
+    public required Color SeciliAlt { get; init; }
+    public Color SeciliMetin { get; } = Color.White;
 
-    /// <summary>Grafiklerde gelir ve gider. Renk körlüğü denetiminden geçirilmiş bir çifttir.</summary>
-    public required Color Gelir { get; init; }
-    public required Color Gider { get; init; }
+    /// <summary>Üzerine gelinen ya da seçilen satır.</summary>
+    public required Color SatirSecili { get; init; }
+
+    /// <summary>Ana (krom) düğme.</summary>
+    public required Color AnaUst { get; init; }
+    public required Color AnaAlt { get; init; }
+    public required Color AnaMetin { get; init; }
+
+    /// <summary>Grafiklerde öne çıkan seri ve ona eşlik eden gri.</summary>
+    public required Color VurguUst { get; init; }
+    public required Color VurguAlt { get; init; }
+    public required Color Gri { get; init; }
+
+    /// <summary>İlerleme çubuklarının boş kısmı.</summary>
+    public required Color Iz { get; init; }
 
     public required Color Iyi { get; init; }
-    public required Color Hata { get; init; }
     public required Color Uyari { get; init; }
+    public required Color Hata { get; init; }
 }
 
 public static class Tema
 {
-    private static readonly Palet _acik = new()
-    {
-        Zemin = Kod(0xEEF1F5), Yuzey = Color.White, BaslikYuzeyi = Kod(0xF6F8FA), Secili = Kod(0xE9EFF8),
-        Kenar = Kod(0xD5DBE4), InceKenar = Kod(0xE6EAF0), Metin = Kod(0x14202F), SolukMetin = Kod(0x56657A),
-        UstCubuk = Kod(0x0E2340), AnaDugme = Kod(0x0E2340), Vurgu = Kod(0x2459A3), Gelir = Kod(0x2459A3), Gider = Kod(0xB9822A),
-        Iyi = Kod(0x1B7A4B), Hata = Kod(0xB3261E), Uyari = Kod(0x8F5B00)
-    };
-
     private static readonly Palet _koyu = new()
     {
-        Zemin = Kod(0x0C131E), Yuzey = Kod(0x141D2B), BaslikYuzeyi = Kod(0x192434), Secili = Kod(0x1D2B40),
-        Kenar = Kod(0x2A374A), InceKenar = Kod(0x1F2A3A), Metin = Kod(0xE6EBF2), SolukMetin = Kod(0x93A1B5),
-        UstCubuk = Kod(0x0A1524), AnaDugme = Kod(0x2459A3), Vurgu = Kod(0x7FAEE8), Gelir = Kod(0x4F86CF), Gider = Kod(0xBD8B36),
-        Iyi = Kod(0x5CC08D), Hata = Kod(0xF08A80), Uyari = Kod(0xE0B04D)
+        Zemin = Kod(0x050506), KartUst = Kod(0x121317), KartAlt = Kod(0x0A0B0D), KenarIsigi = Kod(0xFFFFFF, 14),
+        Kenar = Kod(0xFFFFFF, 20), GucluKenar = Kod(0x2C2F37), Girdi = Kod(0x0C0D10),
+        Metin = Kod(0xF3F4F6), SolukMetin = Kod(0xA0A4AE), SilikMetin = Kod(0x767B86),
+        SeciliUst = Kod(0x2B2E36), SeciliAlt = Kod(0x1A1C21), SatirSecili = Kod(0xFFFFFF, 16),
+        AnaUst = Kod(0xFFFFFF), AnaAlt = Kod(0xD5D8DE), AnaMetin = Kod(0x08090B),
+        VurguUst = Kod(0xFFFFFF), VurguAlt = Kod(0xB9BEC8), Gri = Kod(0x676E7C), Iz = Kod(0x1D1F25),
+        Iyi = Kod(0x6FCF97), Uyari = Kod(0xF2C94C), Hata = Kod(0xFF7B7B)
     };
 
-    public static TemaTuru Aktif { get; private set; } = TemaTuru.Acik;
+    private static readonly Palet _acik = new()
+    {
+        Zemin = Kod(0xF3F4F6), KartUst = Kod(0xFFFFFF), KartAlt = Kod(0xFCFCFD), KenarIsigi = Kod(0xFFFFFF),
+        Kenar = Kod(0x0B0C0E, 22), GucluKenar = Kod(0xD3D6DC), Girdi = Kod(0xFFFFFF),
+        Metin = Kod(0x0D0E11), SolukMetin = Kod(0x5A5F6A), SilikMetin = Kod(0x767B86),
+        SeciliUst = Kod(0x2B2E36), SeciliAlt = Kod(0x0E0F12), SatirSecili = Kod(0x0B0C0E, 13),
+        AnaUst = Kod(0x2F323A), AnaAlt = Kod(0x0B0C0E), AnaMetin = Kod(0xFFFFFF),
+        VurguUst = Kod(0x2B2E36), VurguAlt = Kod(0x0B0C0E), Gri = Kod(0x959BA7), Iz = Kod(0xE6E8EC),
+        Iyi = Kod(0x157A43), Uyari = Kod(0x8A6100), Hata = Kod(0xC22F2F)
+    };
+
+    public static TemaTuru Aktif { get; private set; } = TemaTuru.Koyu;
     public static Palet Renkler => Aktif == TemaTuru.Koyu ? _koyu : _acik;
 
     /// <summary>Tema değişince elle renklendirilen bölümler kendini yeniler.</summary>
@@ -65,11 +96,51 @@ public static class Tema
     public static void Uygula(TemaTuru tema)
     {
         Aktif = tema;
-        UserLookAndFeel.Default.SetSkinStyle(tema == TemaTuru.Koyu ? SkinStyle.Office2019Black : SkinStyle.Office2019White);
+        UserLookAndFeel.Default.SetSkinStyle(tema == TemaTuru.Koyu ? SkinSvgPalette.WXI.Darkness : SkinSvgPalette.WXI.Default);
+        DevExpressPaletiniBoya();
         Degisti?.Invoke(null, EventArgs.Empty);
     }
 
     public static void Degistir() => Uygula(Aktif == TemaTuru.Koyu ? TemaTuru.Acik : TemaTuru.Koyu);
 
-    private static Color Kod(int rgb) => Color.FromArgb(255, Color.FromArgb(rgb));
+    /// <summary>Hazır temanın mavi ve gri tonlarını uygulamanın siyah-krom tonlarına çevirir.</summary>
+    private static void DevExpressPaletiniBoya()
+    {
+        var tema = CommonSkins.GetSkin(UserLookAndFeel.Default);
+        if (tema.SvgPalettes[Skin.DefaultSkinPaletteName] is not { } asil) return;
+        var ozel = new SvgPalette();
+        foreach (var renk in asil.Colors) ozel.Colors.Add(new SvgColor(renk.Name, Cevir(renk.Name, renk.Value)));
+        asil.CustomPalette = ozel;
+        LookAndFeelHelper.ForceDefaultLookAndFeelChanged();
+    }
+
+    private static Color Cevir(string ad, Color renk)
+    {
+        var p = Renkler;
+        switch (ad)
+        {
+            case "Red": return p.Hata;
+            case "Green": return p.Iyi;
+            case "Yellow": return p.Uyari;
+        }
+        if (renk.GetSaturation() > 0.3f && renk.GetBrightness() is > 0.15f and < 0.92f) return p.SolukMetin;
+
+        // Gri tonlar aynı açıklıkta kalır, yalnızca koyu temada zemin bizim siyahımıza yaklaştırılır.
+        var isik = renk.GetBrightness();
+        if (Aktif == TemaTuru.Koyu) isik = Aradeger(isik, [(0, 0.02f), (0.13f, 0.045f), (0.2f, 0.07f), (0.3f, 0.16f), (0.55f, 0.5f), (1, 0.96f)]);
+        var ton = (int)Math.Round(isik * 255);
+        return Color.FromArgb(renk.A, ton, ton, Math.Min(255, ton + (Aktif == TemaTuru.Koyu ? 3 : 1)));
+    }
+
+    private static float Aradeger(float x, (float X, float Y)[] noktalar)
+    {
+        for (var i = 1; i < noktalar.Length; i++)
+        {
+            var (a, b) = (noktalar[i - 1], noktalar[i]);
+            if (x <= b.X) return a.Y + (b.Y - a.Y) * (x - a.X) / (b.X - a.X);
+        }
+        return noktalar[^1].Y;
+    }
+
+    private static Color Kod(int rgb, int saydamlik = 255) => Color.FromArgb(saydamlik, Color.FromArgb(rgb));
 }
