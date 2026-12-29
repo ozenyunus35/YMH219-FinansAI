@@ -179,6 +179,14 @@ public class UyariTestleri : OrtamliTest
     }
 
     [Fact]
+    public void Her_ay_odenen_kira_alisilmadik_sayilmaz()
+    {
+        var giderler = Olagan();
+        for (var i = 3; i >= 0; i--) giderler.Add(G(200 + i, _bugun.AddMonths(-i), 17_500, "KIRA ODEMESI", 7));
+        Assert.Empty(new SiraDisiTutarKurali().Bul(giderler, _bugun));
+    }
+
+    [Fact]
     public void Cift_kayit_yalnizca_birebir_ayniysa_uyarir()
     {
         var kural = new CiftKayitKurali();
@@ -202,6 +210,7 @@ public class UyariTestleri : OrtamliTest
         var uyarilar = await new UyariServisi(O.Analiz, UyariServisi.TumKurallar(), O.Saat).BulAsync();
         Assert.Contains(uyarilar, u => u.Baslik == "Alışılmadık harcama" && u.Aciklama.Contains("TEKNOSA"));
         Assert.Contains(uyarilar, u => u.Baslik.StartsWith("Aynı işlem") && u.Aciklama.Contains("MIGROS"));
+        Assert.DoesNotContain(uyarilar, u => u.Aciklama.Contains("KIRA"));
         Assert.True(uyarilar.Count <= 8, string.Join('\n', uyarilar.Select(u => u.Baslik + ": " + u.Aciklama)));
         Assert.Equal(uyarilar.OrderByDescending(u => u.Onem).Select(u => u.Onem), uyarilar.Select(u => u.Onem));
     }

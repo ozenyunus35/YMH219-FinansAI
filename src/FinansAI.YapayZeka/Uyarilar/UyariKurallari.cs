@@ -1,3 +1,4 @@
+using System.Globalization;
 using FinansAI.Core.Ortak;
 using FinansAI.Core.Servisler;
 using FinansAI.Core.Varliklar;
@@ -20,6 +21,8 @@ public sealed record Uyari(UyariOnemi Onem, string Baslik, string Aciklama, int?
 /// </summary>
 public abstract class UyariKurali
 {
+    private static readonly CultureInfo _tr = CultureInfo.GetCultureInfo("tr-TR");
+
     /// <param name="giderler">Son altı ayın giderleri, eskiden yeniye.</param>
     /// <param name="bugun">Bugünün tarihi.</param>
     public abstract IEnumerable<Uyari> Bul(IReadOnlyList<Hareket> giderler, DateOnly bugun);
@@ -27,7 +30,8 @@ public abstract class UyariKurali
     /// <summary>Yalnızca son 30 günün kayıtları için uyarı verilir; eski olaylar tekrar tekrar gösterilmez.</summary>
     protected static bool Yeni(Hareket h, DateOnly bugun) => h.Tarih > bugun.AddDays(-30);
 
-    protected static string Tl(decimal tutar) => $"{tutar:N2} TL";
+    protected static string Tl(decimal tutar) => tutar.ToString("N2", _tr) + " TL";
+    protected static string Gun(DateOnly tarih) => tarih.ToString("d MMMM", _tr);
 }
 
 /// <summary>Kategorinin alışılmış tutarlarının çok üstündeki harcamalar.</summary>
@@ -40,6 +44,10 @@ public sealed class SiraDisiTutarKurali : UyariKurali
     {
         foreach (var h in giderler.Where(g => Yeni(g, bugun) && g.Tl >= EnAzTutar && g.Kaynak is not (IslemKaynagi.Abonelik or IslemKaynagi.Taksit)))
         {
+            // Her ay ödenen kira gibi, daha önce de benzer tutarla görülen bir ödeme alışılmadık değildir.
+            var ad = MetinTemizleyici.Temizle(h.Aciklama);
+            if (giderler.Count(g => g.Id != h.Id && g.Tarih < h.Tarih && g.Tl >= h.Tl * 0.7m && MetinTemizleyici.Temizle(g.Aciklama) == ad) >= 2) continue;
+
             var ayniKategori = giderler.Where(g => g.Id != h.Id && g.KategoriId == h.KategoriId).Select(g => (double)g.Tl).ToList();
             var yeterli = ayniKategori.Count >= EnAzGecmis;
             var olcu = yeterli ? ayniKategori : [.. giderler.Where(g => g.Id != h.Id).Select(g => (double)g.Tl)];
@@ -52,8 +60,8 @@ public sealed class SiraDisiTutarKurali : UyariKurali
             if ((double)h.Tl <= ortanca * kat || (double)h.Tl <= ortanca + esik * sapma) continue;
 
             yield return new Uyari(UyariOnemi.Onemli, "Alışılmadık harcama", yeterli
-                ? $"{h.Tarih:d MMMM} tarihli {h.Aciklama} harcaman {Tl(h.Tl)}. {h.Kategori} için alıştığın tutar {Tl((decimal)ortanca)} civarı."
-                : $"{h.Tarih:d MMMM} tarihli {h.Aciklama} harcaman {Tl(h.Tl)}. Genelde yaptığın harcamaların çok üstünde.", h.Id);
+                ? $"{Gun(h.Tarih)} tarihli {h.Aciklama} harcaman {Tl(h.Tl)}. {h.Kategori} için alıştığın tutar {Tl((decimal)ortanca)} civarı."
+                : $"{Gun(h.Tarih)} tarihli {h.Aciklama} harcaman {Tl(h.Tl)}. Genelde yaptığın harcamaların çok üstünde.", h.Id);
         }
     }
 }
@@ -65,7 +73,7 @@ public sealed class CiftKayitKurali : UyariKurali
         giderler.Where(g => Yeni(g, bugun))
             .GroupBy(g => (g.Tarih, g.Aciklama, g.Tl)).Where(g => g.Count() > 1)
             .Select(g => new Uyari(UyariOnemi.Dikkat, "Aynı işlem iki kez olabilir",
-                $"{g.Key.Tarih:d MMMM} günü {g.Key.Aciklama} için {Tl(g.Key.Tl)} tutarında {g.Count()} kayıt var. Kartından iki kez çekilmiş olabilir.", g.Last().Id));
+                $"{Gun(g.Key.Tarih)} günü {g.Key.Aciklama} için {Tl(g.Key.Tl)} tutarında {g.Count()} kayıt var. Kartından iki kez çekilmiş olabilir.", g.Last().Id));
 }
 
 /// <summary>Her ay aynı tutarda gelen bir ödemenin zamlanması.</summary>
