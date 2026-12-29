@@ -1,28 +1,29 @@
 @startuml
+!pragma layout smetana
 !include stil.iuml
-participant "IslemlerSayfasi" as SY
-participant "IslemFormu" as F
-participant "IKategoriTahminci" as T
-participant "IslemServisi" as S
-participant "ICalismaBirimi" as B
-participant "Hesap" as H
-participant "VeriOlaylari" as O
-participant "OzetSayfasi" as OZ
-SY -> F : Yeni()
-F -> T : TahminEt("Migros market")
-T --> F : Market, %100
-F -> S : EkleAsync(girdi)
-S -> B : Depo<Hesap>().BulAsync()
-B --> S : hesap
-S -> H : BakiyeyiDenetle(yeni bakiye)
-alt Bakiye yetersiz
-  H --> S : DogrulamaHatasi
-  S --> F : Hata formun içinde görünür
-else Uygun
-  S -> B : Ekle(işlem), KaydetAsync()
-  F --> SY : Kaydedildi
-  SY -> O : Bildir()
-  O -> OZ : Degisti
-  OZ -> OZ : Kartları yeniden yükle
-end
+skinparam linetype polyline
+skinparam nodesep 90
+skinparam ranksep 80
+skinparam rectangle {
+  BackgroundColor #F7F8FA
+  BorderColor #3A3F4A
+}
+actor "Kullanıcı" as K
+rectangle ":IslemlerSayfasi" as SY
+rectangle ":IslemFormu" as F
+rectangle ":KategoriTahminci" as T
+rectangle ":IslemServisi" as S
+rectangle ":CalismaBirimi" as B
+rectangle ":Hesap" as H
+rectangle ":VeriOlaylari" as O
+rectangle ":OzetSayfasi" as OZ
+K --> SY : 1: İşlem ekle
+SY --> F : 1.1: Yeni()
+K --> F : 2: tutar ve açıklama yazar
+F --> T : 2.1: TahminEt(açıklama)
+F --> S : 3: EkleAsync(girdi)
+S --> B : 3.1: hesabı bul\n3.3: Ekle, KaydetAsync()
+S --> H : 3.2: BakiyeyiDenetle()
+SY --> O : 4: Bildir()
+O --> OZ : 4.1: Degisti
 @enduml

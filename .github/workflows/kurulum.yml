@@ -26,7 +26,7 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-kurulum-${{ matrix.mimari }}-${{ hashFiles('**/*.csproj') }}
       - name: Uygulamayı derle
-        run: dotnet publish src/FinansAI -c Release -r win-${{ matrix.mimari }} --self-contained -p:PublishReadyToRun=true -p:DebugType=none -o yayin
+        run: dotnet publish src/FinansAI -c Release -r win-${{ matrix.mimari }} --self-contained -p:DebugType=none -o yayin
       - name: Inno Setup
         shell: pwsh
         run: |
@@ -46,6 +46,17 @@ jobs:
           Stop-Process $p -Force
           if (-not (Test-Path "$env:LOCALAPPDATA\FinansAI")) { Write-Error "Veri klasörü oluşmadı" }
           Get-ChildItem "$env:LOCALAPPDATA\FinansAI" | Format-Table Name, Length
+      - name: Kurulum adımlarının görüntüleri
+        if: matrix.mimari == 'x64'
+        shell: pwsh
+        run: |
+          Start-Process C:\deneme\unins000.exe -ArgumentList '/VERYSILENT' -Wait
+          kurulum\adimlari-goruntule.ps1 -Kurulum kurulum\cikti\FinansAI-Kurulum-x64.exe
+      - uses: actions/upload-artifact@v4
+        if: matrix.mimari == 'x64'
+        with:
+          name: kurulum-adimlari
+          path: kurulum-adimlari
       - uses: actions/upload-artifact@v4
         with:
           name: kurulum-${{ matrix.mimari }}

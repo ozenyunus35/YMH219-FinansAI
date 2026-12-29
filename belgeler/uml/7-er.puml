@@ -1,0 +1,189 @@
+@startuml
+!pragma layout smetana
+!include stil.iuml
+skinparam linetype polyline
+hide methods
+hide stereotype
+entity Abonelikler {
+  <b>PK</b> Id : INTEGER
+  <i>FK</i> HesapId : INTEGER
+  <i>FK</i> KategoriId : INTEGER
+  <i>FK</i> KullaniciId : INTEGER
+  Ad : TEXT
+  Aktif : INTEGER
+  GuncellenmeUtc : TEXT
+  IlkOdeme : TEXT
+  OdenenSayisi : INTEGER
+  OlusturulmaUtc : TEXT
+  Periyot : INTEGER
+  Tutar : INTEGER
+}
+entity Ayarlar {
+  <b>PK</b> Id : INTEGER
+  <i>FK</i> KullaniciId : INTEGER
+  Ad : TEXT
+  Deger : TEXT
+  GuncellenmeUtc : TEXT
+  OlusturulmaUtc : TEXT
+}
+entity Borclar {
+  <b>PK</b> Id : INTEGER
+  <i>FK</i> KullaniciId : INTEGER
+  Aciklama : TEXT
+  GuncellenmeUtc : TEXT
+  KisiVeyaKurum : TEXT
+  OlusturulmaUtc : TEXT
+  Toplam : INTEGER
+  Yon : INTEGER
+}
+entity Butceler {
+  <b>PK</b> Id : INTEGER
+  <i>FK</i> KategoriId : INTEGER
+  <i>FK</i> KullaniciId : INTEGER
+  Ay : INTEGER
+  GuncellenmeUtc : TEXT
+  Limit : INTEGER
+  OlusturulmaUtc : TEXT
+  UyariYuzdesi : INTEGER
+  Yil : INTEGER
+}
+entity DenetimKayitlari {
+  <b>PK</b> Id : INTEGER
+  Ayrinti : TEXT
+  KullaniciAdi : TEXT
+  Olay : INTEGER
+  OncekiOzet : TEXT
+  Ozet : TEXT
+  ZamanUtc : TEXT
+}
+entity Etiketler {
+  <b>PK</b> Id : INTEGER
+  <i>FK</i> KullaniciId : INTEGER
+  Ad : TEXT
+  GuncellenmeUtc : TEXT
+  OlusturulmaUtc : TEXT
+}
+entity HedefKatkilari {
+  <b>PK</b> Id : INTEGER
+  <i>FK</i> HedefId : INTEGER
+  Tarih : TEXT
+  Tutar : INTEGER
+}
+entity Hedefler {
+  <b>PK</b> Id : INTEGER
+  <i>FK</i> KullaniciId : INTEGER
+  Ad : TEXT
+  GuncellenmeUtc : TEXT
+  HedefTutar : INTEGER
+  OlusturulmaUtc : TEXT
+  Renk : TEXT
+  SonTarih : TEXT
+}
+entity Hesaplar {
+  <b>PK</b> Id : INTEGER
+  <i>FK</i> KullaniciId : INTEGER
+  AcilisBakiyesi : INTEGER
+  Ad : TEXT
+  Arsivlendi : INTEGER
+  EkHesapLimiti : INTEGER
+  GuncellenmeUtc : TEXT
+  HesapKesimGunu : INTEGER
+  Iban : TEXT
+  Limit : INTEGER
+  OlusturulmaUtc : TEXT
+  ParaBirimi : TEXT
+  Renk : TEXT
+  SonOdemeGunu : INTEGER
+  Tur : TEXT
+}
+entity IslemEtiketleri {
+  <b>PK</b> EtiketlerId : INTEGER
+  <b>PK</b> IslemId : INTEGER
+}
+entity Islemler {
+  <b>PK</b> Id : INTEGER
+  <i>FK</i> HesapId : INTEGER
+  <i>FK</i> KarsiHesapId : INTEGER
+  <i>FK</i> KategoriId : INTEGER
+  <i>FK</i> KullaniciId : INTEGER
+  Aciklama : TEXT
+  GuncellenmeUtc : TEXT
+  KarsiTutar : INTEGER
+  Kaynak : INTEGER
+  Not : TEXT
+  OlusturulmaUtc : TEXT
+  TahminGuveni : REAL
+  Tarih : TEXT
+  Tur : TEXT
+  Tutar : INTEGER
+}
+entity Kategoriler {
+  <b>PK</b> Id : INTEGER
+  <i>FK</i> KullaniciId : INTEGER
+  <i>FK</i> UstKategoriId : INTEGER
+  Ad : TEXT
+  GuncellenmeUtc : TEXT
+  OlusturulmaUtc : TEXT
+  Renk : TEXT
+  Simge : TEXT
+  Tur : INTEGER
+}
+entity Kullanicilar {
+  <b>PK</b> Id : INTEGER
+  AdSoyad : TEXT
+  GuncellenmeUtc : TEXT
+  HataliGirisSayisi : INTEGER
+  IkiAdimSirri : TEXT
+  KilitBitisUtc : TEXT
+  KullaniciAdi : TEXT
+  OlusturulmaUtc : TEXT
+  ParolaOzeti : TEXT
+  Rol : INTEGER
+  SonGirisUtc : TEXT
+  SonIkiAdimZamani : INTEGER
+  Tanitim : INTEGER
+}
+entity Kurlar {
+  <b>PK</b> Id : INTEGER
+  GuncellenmeUtc : TEXT
+  OlusturulmaUtc : TEXT
+  ParaBirimi : TEXT
+  Tarih : TEXT
+  TlKarsiligi : INTEGER
+}
+entity KurtarmaKodlari {
+  <b>PK</b> Id : INTEGER
+  <i>FK</i> KullaniciId : INTEGER
+  Ozet : TEXT
+}
+entity Taksitler {
+  <b>PK</b> Id : INTEGER
+  <i>FK</i> BorcId : INTEGER
+  IslemId : INTEGER
+  OdemeTarihi : TEXT
+  Sira : INTEGER
+  Tutar : INTEGER
+  Vade : TEXT
+}
+Hesaplar ||--o{ Abonelikler
+Kategoriler |o--o{ Abonelikler
+Kullanicilar ||--o{ Abonelikler
+Kullanicilar ||--o{ Ayarlar
+Kullanicilar ||--o{ Borclar
+Kategoriler ||--o{ Butceler
+Kullanicilar ||--o{ Butceler
+Kullanicilar ||--o{ Etiketler
+Hedefler ||--o{ HedefKatkilari
+Kullanicilar ||--o{ Hedefler
+Kullanicilar ||--o{ Hesaplar
+Etiketler ||--o{ IslemEtiketleri
+Islemler ||--o{ IslemEtiketleri
+Hesaplar ||--o{ Islemler
+Hesaplar |o--o{ Islemler
+Kategoriler |o--o{ Islemler
+Kullanicilar ||--o{ Islemler
+Kategoriler |o--o{ Kategoriler
+Kullanicilar ||--o{ Kategoriler
+Kullanicilar ||--o{ KurtarmaKodlari
+Borclar ||--o{ Taksitler
+@enduml

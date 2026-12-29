@@ -54,6 +54,7 @@ internal static class ArayuzTesti
         kap.GetRequiredService<KimlikServisi>().CikisYapAsync().GetAwaiter().GetResult();
         kap.GetRequiredService<KimlikServisi>().GirisYapAsync("yunus", Parola).GetAwaiter().GetResult();
         Dene<FrmAna>(kap, YeniKullaniciSenaryosu);
+        Dene<FrmGiris>(kap, IkiAdimliGirisSenaryosu);
 
         File.WriteAllLines(Path.Combine(_klasor, "sonuc.txt"), _sonuclar);
         if (File.Exists(HataGunlugu.Yol)) File.Copy(HataGunlugu.Yol, Path.Combine(_klasor, "hata-gunlugu.txt"), overwrite: true);
@@ -224,6 +225,29 @@ internal static class ArayuzTesti
         await Task.Delay(500);
         Yakala(arama, "65-hizli-arama");
         await Bekle(() => arama.Visible, "Hızlı arama açılır");
+    }
+
+    /// <summary>İki adımlı giriş açık bir hesapla: parola, ardından telefondaki uygulamanın üreteceği gerçek kod.</summary>
+    private static async Task IkiAdimliGirisSenaryosu(IServiceProvider kap, FrmGiris form)
+    {
+        var kimlik = kap.GetRequiredService<KimlikServisi>();
+        var sir = TotpDogrulayici.YeniSir();
+        await kimlik.IkiAdimiAcAsync(sir, Kod(0));
+        await kimlik.CikisYapAsync();
+        await Bekle(() => Bul(form, "txtParola") is not null, "İki adımlı hesapta giriş ekranı gelir");
+        Yaz(form, "txtParola", Parola);
+        Tikla(form);
+        await Bekle(() => Bul(form, "txtKod") is not null, "Paroladan sonra kod istenir");
+        Yaz(form, "txtKod", "000000");
+        Tikla(form);
+        await Bekle(() => Bul(form, "lblHata")!.Text.Length > 0, "Yanlış kod kabul edilmez");
+        Yakala(form, "06-giris-kod");
+        // Kurulumda kullanılan kod ikinci kez geçmez; bu yüzden bir sonraki adımın kodu yazılır.
+        Yaz(form, "txtKod", Kod(1));
+        Tikla(form);
+        await Bekle(() => form.DialogResult == DialogResult.OK, "Doğru kodla girilir");
+
+        string Kod(int ileri) => TotpDogrulayici.KodUret(sir, TotpDogrulayici.ZamanAdimi(DateTimeOffset.UtcNow) + ileri);
     }
 
     /// <summary>Hiç kaydı olmayan kullanıcı: boş ekranlar ve Ayarlar'ın bölümleri.</summary>

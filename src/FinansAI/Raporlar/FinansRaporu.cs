@@ -14,6 +14,8 @@ namespace FinansAI.Raporlar;
 /// </summary>
 public sealed class FinansRaporu : XtraReport
 {
+    /// <summary>Ölçüler milimetrenin onda biri olarak yazılır, rapora inçin yüzde biri olarak verilir.</summary>
+    private const float Birim = 100f / 254f;
     private const float Genislik = 1740;
 
     private static readonly Color _metin = Color.FromArgb(0x14, 0x16, 0x1A);
@@ -25,9 +27,8 @@ public sealed class FinansRaporu : XtraReport
 
     public FinansRaporu(RaporVerisi veri, string kisi, DateTime hazirlanma)
     {
-        ReportUnit = ReportUnit.TenthsOfAMillimeter;
         PaperKind = DXPaperKind.A4;
-        Margins = new DXMargins(180, 180, 160, 150);
+        Margins = new DXMargins(180 * Birim, 180 * Birim, 160 * Birim, 150 * Birim);
         DisplayName = $"{veri.Baslik}, {veri.Donem}";
         ShowPrintMarginsWarning = false;
         Font = Yazi("Metin", 9);
@@ -37,8 +38,8 @@ public sealed class FinansRaporu : XtraReport
         OzetiKur(veri.Ozet);
         foreach (var tablo in veri.Tablolar) TabloKur(tablo);
         NotlariKur(veri.Notlar);
-        _govde.HeightF = _y;
-        Bands.AddRange([new TopMarginBand { HeightF = 160 }, _govde, AltBilgi(hazirlanma)]);
+        _govde.HeightF = _y * Birim;
+        Bands.AddRange([new TopMarginBand { HeightF = 160 * Birim }, _govde, AltBilgi(hazirlanma)]);
     }
 
     private void BasligiKur(RaporVerisi veri, string kisi)
@@ -48,7 +49,7 @@ public sealed class FinansRaporu : XtraReport
         {
             ImageSource = new ImageSource(new Bitmap(simge)),
             Sizing = ImageSizeMode.ZoomImage,
-            BoundsF = new RectangleF(Genislik - 90, 0, 90, 90)
+            BoundsF = Alan(Genislik - 90, 0, 90, 90)
         });
         Ekle(veri.Baslik, "Baslik", 20, _metin, 0, 0, Genislik - 200, 90);
         Ekle($"{veri.Donem}   ·   {kisi}", "Metin", 10, _soluk, 0, 92, Genislik - 200, 50);
@@ -74,20 +75,20 @@ public sealed class FinansRaporu : XtraReport
     {
         Ekle(tablo.Baslik, "Orta", 11, _metin, 0, _y, Genislik, 56);
         _y += 64;
-        var xr = new XRTable { LocationF = new PointF(0, _y), WidthF = Genislik };
+        var xr = new XRTable { LocationF = new PointF(0, _y * Birim), WidthF = Genislik * Birim };
         xr.BeginInit();
         Satir(tablo.Sutunlar, "Orta", 8.5f, _soluk, 1.4f);
         foreach (var satir in tablo.Satirlar) Satir(satir, "Metin", 9, _metin, 0.6f);
         if (tablo.Satirlar.Count == 0) Satir([.. tablo.Sutunlar.Select((_, i) => i == 0 ? "Kayıt yok" : "")], "Metin", 9, _soluk, 0.6f);
         if (tablo.Toplam is { } toplam) Satir(toplam, "Orta", 9, _metin, 0);
-        xr.HeightF = xr.Rows.Count * 54;
+        xr.HeightF = xr.Rows.Count * 54 * Birim;
         xr.EndInit();
         _govde.Controls.Add(xr);
         _y += xr.Rows.Count * 54 + 70;
 
         void Satir(IReadOnlyList<string> hucreler, string aile, float punto, Color renk, float cizgi)
         {
-            var satir = new XRTableRow { HeightF = 54 };
+            var satir = new XRTableRow { HeightF = 54 * Birim };
             for (var i = 0; i < hucreler.Count; i++)
                 satir.Cells.Add(new XRTableCell
                 {
@@ -122,13 +123,13 @@ public sealed class FinansRaporu : XtraReport
 
     private static BottomMarginBand AltBilgi(DateTime hazirlanma)
     {
-        var bant = new BottomMarginBand { HeightF = 150 };
+        var bant = new BottomMarginBand { HeightF = 150 * Birim };
         bant.Controls.Add(new XRLabel
         {
             Text = $"FinansAI ile {hazirlanma.ToString("d MMMM yyyy HH.mm", Bicim.Tr)} tarihinde hazırlandı.",
             Font = Yazi("Metin", 8),
             ForeColor = _soluk,
-            BoundsF = new RectangleF(0, 30, Genislik - 250, 44)
+            BoundsF = Alan(0, 30, Genislik - 250, 44)
         });
         bant.Controls.Add(new XRPageInfo
         {
@@ -137,7 +138,7 @@ public sealed class FinansRaporu : XtraReport
             Font = Yazi("Metin", 8),
             ForeColor = _soluk,
             TextAlignment = TextAlignment.TopRight,
-            BoundsF = new RectangleF(Genislik - 250, 30, 250, 44)
+            BoundsF = Alan(Genislik - 250, 30, 250, 44)
         });
         return bant;
     }
@@ -149,7 +150,7 @@ public sealed class FinansRaporu : XtraReport
             Text = metin,
             Font = Yazi(aile, punto),
             ForeColor = renk,
-            BoundsF = new RectangleF(x, y, en, boy),
+            BoundsF = Alan(x, y, en, boy),
             TextAlignment = TextAlignment.MiddleLeft,
             Padding = new PaddingInfo(0, 0, 0, 0, 254f),
             CanGrow = false
@@ -158,7 +159,9 @@ public sealed class FinansRaporu : XtraReport
         return etiket;
     }
 
-    private void Cizgi(float y) => _govde.Controls.Add(new XRLine { BoundsF = new RectangleF(0, y, Genislik, 6), LineWidth = 2, ForeColor = _cizgi });
+    private void Cizgi(float y) => _govde.Controls.Add(new XRLine { BoundsF = Alan(0, y, Genislik, 6), LineWidth = 1, ForeColor = _cizgi });
+
+    private static RectangleF Alan(float x, float y, float en, float boy) => new(x * Birim, y * Birim, en * Birim, boy * Birim);
 
     private static DXFont Yazi(string aile, float punto) => new("FinansAI " + aile, punto);
 }

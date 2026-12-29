@@ -254,6 +254,7 @@ public abstract class KayitFormu : UserControl
         var x = Width;
         foreach (var dugme in _yanDugmeler)
         {
+            if (!dugme.Visible && Visible) continue;
             var boyut = dugme.GetPreferredSize(Size.Empty);
             x -= boyut.Width;
             dugme.Bounds = new Rectangle(x, (int)(y + (42 * k - boyut.Height) / 2), boyut.Width, boyut.Height);
