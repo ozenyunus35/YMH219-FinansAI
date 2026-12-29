@@ -1,3 +1,4 @@
+using DevExpress.Utils;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
 using DevExpress.XtraEditors.Repository;
@@ -53,6 +54,7 @@ public sealed class EkstreSayfasi : Modul
         var kategori = _gorunum.Sutun(nameof(EkstreOnizleme.KategoriId), "Kategori", 230);
         var guven = _gorunum.Sutun(nameof(EkstreOnizleme.Guven), "Yapay zekâ", 150, soluk: true);
         Kilitle(guven);
+        kategori.AppearanceCell.TextOptions.HAlignment = guven.AppearanceCell.TextOptions.HAlignment = HorzAlignment.Near;
         var tutar = _gorunum.Sutun(nameof(EkstreOnizleme.Tutar), "Tutar", 140, saga: true, sabit: true);
         Kilitle(tutar);
         foreach (var secim in new[] { _giderSecimi, _gelirSecimi })

@@ -20,7 +20,7 @@ public sealed class ButceSayfasi : Modul
     private readonly ButceListesi _liste;
     private readonly Kart _listeKarti = new() { IcBosluk = 24 };
     private readonly ToplamKarti _toplam = new();
-    private readonly Kart _oneriKarti = new("Kısması en kolay kalemler");
+    private readonly Kart _oneriKarti = new("Nereden kısabilirsin?");
     private readonly Liste _oneriler = new() { Dock = DockStyle.Fill, BosMetin = "Öneri için bir aylık harcama kaydı gerekiyor." };
 
     public ButceSayfasi(VeriOlaylari olaylar, ButceServisi butceler, KategoriServisi kategoriler, AnalizServisi analiz, TasarrufOnericisi onerici, TimeProvider saat) : base(olaylar)
@@ -60,8 +60,8 @@ public sealed class ButceSayfasi : Modul
         var enBuyuk = (await _analiz.HareketlerAsync(ay, ay.AyinSonGunu())).Where(h => !h.Gelir && butceler.Any(b => b.KategoriId == h.KategoriId || b.KategoriId == h.UstKategoriId)).MaxBy(h => h.Tl);
         _toplam.Goster(butceler, enBuyuk);
         var oneriler = await _onerici.BulAsync() ?? [];
-        _oneriKarti.Not = oneriler.Count == 0 ? "" : $"yılda {Bicim.TlKisa(oneriler.Sum(o => o.AylikKazanc) * 12)}";
-        _oneriler.Goster([.. oneriler.Select(o => new ListeSatiri(o.Kategori, $"Ayda ortalama {Bicim.TlKisa(o.AylikOrtalama)}", $"%20 azalt, {Bicim.TlKisa(o.AylikKazanc)} kalsın"))]);
+        _oneriKarti.Not = oneriler.Count == 0 ? "" : $"yılda +{Bicim.TlKisa(oneriler.Sum(o => o.AylikKazanc) * 12)}";
+        _oneriler.Goster([.. oneriler.Select(o => new ListeSatiri(o.Kategori, $"Ayda {Bicim.TlKisa(o.AylikOrtalama)}, %20 azaltırsan", $"+{Bicim.TlKisa(o.AylikKazanc)}"))]);
     }
 
     private async Task FormuAcAsync(ButceSatiri? eski)

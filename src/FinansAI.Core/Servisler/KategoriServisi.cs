@@ -38,7 +38,7 @@ public sealed class KategoriServisi(ICalismaBirimiFabrikasi fabrika)
         await using var birim = fabrika.Olustur();
         var kategori = await BulAsync(birim, id, iptal);
         if (await birim.Depo<Kategori>().VarMiAsync(k => k.UstKategoriId == id, iptal))
-            throw new DogrulamaHatasi("Kategori", $"\"{kategori.Ad}\" altında başka kategoriler var. Önce onları silin.");
+            throw new DogrulamaHatasi("Kategori", $"\"{kategori.Ad}\" altında başka kategoriler var. Önce onları sil.");
         birim.Depo<Kategori>().Sil(kategori);
         await birim.KaydetAsync(iptal);
     }

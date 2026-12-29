@@ -4,8 +4,11 @@ using System.Runtime.InteropServices;
 using DevExpress.XtraEditors;
 using FinansAI;
 using FinansAI.Altyapi;
+using FinansAI.Bilesenler;
 using FinansAI.Core.Arayuzler;
+using FinansAI.Core.Guvenlik;
 using FinansAI.Core.Servisler;
+using FinansAI.Formlar;
 using FinansAI.Giris;
 using FinansAI.Moduller;
 using FinansAI.Veri;
@@ -47,6 +50,9 @@ internal static class ArayuzTesti
         kap.GetRequiredService<IOturum>().Bitir();
         Dene<FrmGiris>(kap, OrnekHesapSenaryosu);
         Dene<FrmAna>(kap, SayfalarSenaryosu);
+        kap.GetRequiredService<KimlikServisi>().CikisYapAsync().GetAwaiter().GetResult();
+        kap.GetRequiredService<KimlikServisi>().GirisYapAsync("yunus", Parola).GetAwaiter().GetResult();
+        Dene<FrmAna>(kap, YeniKullaniciSenaryosu);
 
         File.WriteAllLines(Path.Combine(_klasor, "sonuc.txt"), _sonuclar);
         if (File.Exists(HataGunlugu.Yol)) File.Copy(HataGunlugu.Yol, Path.Combine(_klasor, "hata-gunlugu.txt"), overwrite: true);
@@ -105,9 +111,7 @@ internal static class ArayuzTesti
     private static async Task SayfalarSenaryosu(IServiceProvider kap, FrmAna form)
     {
         await Task.Delay(2500);
-        _ = new SinirsizBoyut(form);
-        form.Location = Point.Empty;
-        form.ClientSize = new Size(1440, 1010);
+        Boyutla(form, 1440, 940);
         await Bekle(() => form.AcikSayfa is OzetSayfasi, "Ana pencere Özet sayfasıyla açılır");
         await Task.Delay(1200);
         Yakala(form, "10-ozet-koyu");
@@ -126,6 +130,8 @@ internal static class ArayuzTesti
         }
         await IslemEklemeSenaryosu(kap, form);
         await EkstreSenaryosu(kap, form);
+        await AsistanVeRaporSenaryosu(form);
+        await PencereSenaryosu(kap, form);
     }
 
     /// <summary>Forma yazarak işlem ekler; kategoriyi yapay zekânın doldurmasını bekler.</summary>
@@ -157,6 +163,74 @@ internal static class ArayuzTesti
         Yakala(form, "42-ekstre-onizleme");
         ((IButtonControl)Bul(sayfa, "btnEkstreKaydet")!).PerformClick();
         await Bekle(() => Bul(sayfa, "btnEkstreKaydet") is { Visible: false }, "Ekstre satırları kaydedilir");
+    }
+
+    private static async Task AsistanVeRaporSenaryosu(FrmAna form)
+    {
+        form.Ac(typeof(AsistanSayfasi), "Bu ay neden çok harcadım?");
+        await Task.Delay(1500);
+        form.AcikSayfa!.Istek("Nasıl tasarruf edebilirim?");
+        await Task.Delay(1500);
+        Yakala(form, "43-asistan-sohbet");
+
+        form.Ac(typeof(RaporlarSayfasi));
+        await Task.Delay(1500);
+        var rapor = ((RaporlarSayfasi)form.AcikSayfa!).Rapor;
+        var (pdf, excel) = (Path.Combine(_klasor, "ornek-rapor.pdf"), Path.Combine(_klasor, "ornek-rapor.xlsx"));
+        rapor?.ExportToPdf(pdf);
+        rapor?.ExportToXlsx(excel);
+        Kaydet("Rapor PDF ve Excel olarak kaydedilir", File.Exists(pdf) && new FileInfo(pdf).Length > 5000 && File.Exists(excel));
+    }
+
+    /// <summary>Kayıt pencerelerinin görüntüsü.</summary>
+    private static async Task PencereSenaryosu(IServiceProvider kap, FrmAna form)
+    {
+        var bugun = DateOnly.FromDateTime(DateTime.Now);
+        (string Ad, string Baslik, Func<KayitFormu> Olustur)[] pencereler =
+        [
+            ("50-hesap-formu", "Hesap ekle", () => new HesapFormu(kap.GetRequiredService<HesapServisi>())),
+            ("51-hedef-formu", "Hedef ekle", () => new HedefFormu(kap.GetRequiredService<HedefServisi>())),
+            ("52-borc-formu", "Borç ya da alacak ekle", () => new BorcFormu(kap.GetRequiredService<BorcServisi>(), bugun)),
+            ("53-iki-adim-formu", "İki adımlı girişi aç", () => new IkiAdimKurulumFormu(kap.GetRequiredService<KimlikServisi>(), kap.GetRequiredService<IOturum>()))
+        ];
+        foreach (var (ad, baslik, olustur) in pencereler)
+        {
+            using var pencere = new KayitPenceresi(baslik, olustur());
+            pencere.Show(form);
+            await Task.Delay(500);
+            Yakala(pencere, ad);
+            Kaydet($"{baslik} penceresi açılır", pencere.Visible);
+        }
+    }
+
+    /// <summary>Hiç kaydı olmayan kullanıcı: boş ekranlar ve Ayarlar'ın bölümleri.</summary>
+    private static async Task YeniKullaniciSenaryosu(IServiceProvider kap, FrmAna form)
+    {
+        Boyutla(form, 1440, 940);
+        await Task.Delay(1500);
+        Yakala(form, "60-bos-ozet");
+        form.Ac(typeof(HesaplarSayfasi));
+        await Task.Delay(700);
+        Yakala(form, "61-bos-hesaplar");
+        form.Ac(typeof(AyarlarSayfasi));
+        await Task.Delay(900);
+        var menu = (YanMenu)Bul(form, "ayarMenusu")!;
+        foreach (var (bolum, ad) in new[] { "guvenlik", "gorunum", "kategoriler", "yapay-zeka", "kurlar", "yedekleme", "hakkinda" }.Index())
+        {
+            menu.SeciliIndeks = bolum;
+            await Task.Delay(700);
+            Yakala(form, $"70-ayar-{bolum + 1}-{ad}");
+        }
+
+        // İki adımlı giriş gerçek bir kodla açılır, sonra parolayla kapatılır.
+        var kimlik = kap.GetRequiredService<KimlikServisi>();
+        var sir = TotpDogrulayici.YeniSir();
+        await kimlik.IkiAdimiAcAsync(sir, TotpDogrulayici.KodUret(sir, TotpDogrulayici.ZamanAdimi(DateTimeOffset.UtcNow)));
+        menu.SeciliIndeks = 1;
+        menu.SeciliIndeks = 0;
+        await Task.Delay(700);
+        Kaydet("İki adımlı giriş açılınca anahtar açık görünür", ((Anahtar)Bul(form, "anahtarIkiAdim")!).Acik);
+        await kimlik.IkiAdimiKapatAsync(Parola);
     }
 
     private static void Dene<T>(IServiceProvider kap, Func<IServiceProvider, T, Task> senaryo) where T : Form
@@ -217,20 +291,15 @@ internal static class ArayuzTesti
         resim.Save(Path.Combine(_klasor, ad + ".png"), ImageFormat.Png);
     }
 
-    /// <summary>Test makinesinin ekranı küçüktür; pencerenin ondan büyük olabilmesi için Windows'un boyut sınırını kaldırır.</summary>
-    private sealed class SinirsizBoyut : NativeWindow
+    /// <summary>Test makinesinin ekranı küçüktür; pencere, Windows'un ekrana sığdırma sınırı atlanarak büyütülür.</summary>
+    private static void Boyutla(Form form, int en, int boy)
     {
-        public SinirsizBoyut(Form form) => AssignHandle(form.Handle);
-
-        protected override void WndProc(ref Message m)
-        {
-            base.WndProc(ref m);
-            if (m.Msg != 0x0024) return;
-            // MINMAXINFO: son nokta (ptMaxTrackSize) sürüklenebilen en büyük boyuttur.
-            Marshal.WriteInt32(m.LParam, 32, 4000);
-            Marshal.WriteInt32(m.LParam, 36, 4000);
-        }
+        const int siralamaDegismesin = 0x4, etkinlestirme = 0x10, sinirSorma = 0x400;
+        SetWindowPos(form.Handle, IntPtr.Zero, 0, 0, en, boy, siralamaDegismesin | etkinlestirme | sinirSorma);
     }
+
+    [DllImport("user32.dll")]
+    private static extern bool SetWindowPos(IntPtr pencere, IntPtr sonra, int x, int y, int en, int boy, int bayrak);
 
     [DllImport("user32.dll")]
     private static extern bool PrintWindow(IntPtr pencere, IntPtr hedef, int bayrak);

@@ -163,6 +163,14 @@ public sealed class KimlikServisi(
         return false;
     }
 
+    /// <summary>İki adımlı girişin açık olup olmadığı ve kaç kurtarma kodunun kaldığı.</summary>
+    public async Task<(bool Acik, int KalanKod)> IkiAdimDurumuAsync(CancellationToken iptal = default)
+    {
+        await using var birim = fabrika.Olustur();
+        var kullanici = await AktifKullaniciAsync(birim, iptal);
+        return (kullanici.IkiAdimAcik, kullanici.KurtarmaKodlari.Count);
+    }
+
     public async Task ParolaDegistirAsync(string eskiParola, string yeniParola, CancellationToken iptal = default)
     {
         await ParolayiZorunluKilAsync(eskiParola, iptal);

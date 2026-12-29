@@ -15,7 +15,8 @@ public static class Program
     [STAThread]
     private static void Main()
     {
-        using var tekKopya = new Mutex(true, @"Local\FinansAI-YMH219", out var ilk);
+        using var tekKopya = new Mutex(false, @"Local\FinansAI-YMH219");
+        var ilk = KilidiAl(tekKopya);
         ArayuzuHazirla();
         if (!ilk)
         {
@@ -37,6 +38,19 @@ public static class Program
         catch (Exception hata)
         {
             HatayiGoster(hata);
+        }
+    }
+
+    /// <summary>Uygulamanın tek kopyası çalışır. Yeniden başlatmada eski kopyanın kapanması için kısa süre beklenir.</summary>
+    private static bool KilidiAl(Mutex kilit)
+    {
+        try
+        {
+            return kilit.WaitOne(TimeSpan.FromSeconds(4));
+        }
+        catch (AbandonedMutexException)
+        {
+            return true;
         }
     }
 

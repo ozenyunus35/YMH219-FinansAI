@@ -55,7 +55,7 @@ jobs:
           dotnet build tests/FinansAI.ArayuzTestleri -c Release -o cikti
           if ($LASTEXITCODE -ne 0) { exit 1 }
           $p = Start-Process cikti/FinansAI.ArayuzTestleri.exe -ArgumentList ekranlar -PassThru
-          if (-not $p.WaitForExit(180000)) { $p.Kill(); Write-Error "Arayüz testi zaman aşımına uğradı" }
+          if (-not $p.WaitForExit(300000)) { $p.Kill(); Write-Error "Arayüz testi zaman aşımına uğradı" }
           Get-Content ekranlar/sonuc.txt
           exit $p.ExitCode
       - uses: actions/upload-artifact@v4
