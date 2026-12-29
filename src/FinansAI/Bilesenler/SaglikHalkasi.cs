@@ -32,7 +32,7 @@ public sealed class SaglikHalkasi : Kart
 
         var cap = Math.Min(116 * k, Height - 70 * k);
         var halka = new RectangleF(20 * k, 52 * k, cap, cap);
-        var renk = _saglik.Puan >= 60 ? Tema.Renkler.Vurgu : _saglik.Puan >= 40 ? Tema.Renkler.Uyari : Tema.Renkler.Hata;
+        var renk = _saglik.Puan >= 60 ? Tema.Renkler.Iyi : _saglik.Puan >= 40 ? Tema.Renkler.Uyari : Tema.Renkler.Hata;
         using (var arka = new Pen(Tema.Renkler.Kenar, 11 * k)) g.DrawArc(arka, halka, 0, 360);
         using (var on = new Pen(renk, 11 * k) { StartCap = LineCap.Round, EndCap = LineCap.Round })
             g.DrawArc(on, halka, -90, Math.Max(1, 3.6f * _saglik.Puan));

@@ -1,24 +1,27 @@
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
-using FinansAI.Altyapi;
+using FinansAI.Bilesenler;
 
 namespace FinansAI.Giris;
 
-/// <summary>Giriş penceresinin sol yarısı: logo, tanıtım cümlesi ve örnek bir harcama grafiği. Tamamı elle çizilir.</summary>
+/// <summary>Giriş penceresinin sol bölümü: amblem, tanıtım cümlesi ve örnek bir net varlık grafiği. Tamamı elle çizilir.</summary>
 internal sealed class MarkaPaneli : Control
 {
-    private static readonly Color _ust = Color.FromArgb(6, 78, 59);
-    private static readonly Color _alt = Color.FromArgb(10, 22, 38);
-    private static readonly Color _acikYesil = Color.FromArgb(110, 231, 183);
+    private static readonly Color _lacivert = Color.FromArgb(0x0E, 0x23, 0x40);
+    private static readonly Color _koyuLacivert = Color.FromArgb(0x09, 0x18, 0x2D);
+    private static readonly Color _altin = Color.FromArgb(0xC9, 0x99, 0x4A);
+    private static readonly Color _soluk = Color.FromArgb(0xA9, 0xB7, 0xCA);
+    private static readonly Color _cizgiRengi = Color.FromArgb(0x24, 0x3B, 0x5C);
 
-    private static readonly (string Simge, string Metin)[] _ozellikler =
+    private static readonly (string Baslik, string Aciklama)[] _ozellikler =
     [
-        ("sparkles", "Harcamalarını yapay zekâ sınıflandırır"),
-        ("trending-up", "Ay sonunu bugünden tahmin eder"),
-        ("shield-check", "Verilerin bu bilgisayarda, şifreli kalır")
+        ("Harcama analizi", "İşlemler yapay zekâ ile sınıflandırılır."),
+        ("Öngörü", "Ay sonu gideri geçmiş aylardan tahmin edilir."),
+        ("Gizlilik", "Veriler bu bilgisayarda, şifreli saklanır.")
     ];
 
-    private static readonly float[] _cizgi = [0.30f, 0.38f, 0.33f, 0.47f, 0.42f, 0.58f, 0.52f, 0.69f, 0.64f, 0.82f];
+    /// <summary>Örnek hesabın altı aylık net varlığı (bin TL).</summary>
+    private static readonly (string Ay, float Deger)[] _ornek = [("Tem", 105.3f), ("Ağu", 126.3f), ("Eyl", 142.0f), ("Eki", 163.1f), ("Kas", 178.5f), ("Ara", 174.8f)];
 
     public MarkaPaneli()
     {
@@ -34,101 +37,70 @@ internal sealed class MarkaPaneli : Control
         g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
         var k = DeviceDpi / 96f;
 
-        using (var zemin = new LinearGradientBrush(ClientRectangle, _ust, _alt, 65f))
-            g.FillRectangle(zemin, ClientRectangle);
-        Isik(g, Width * 0.95f, -Height * 0.05f, 320 * k);
-        Isik(g, -40 * k, Height * 0.95f, 260 * k);
+        using (var zemin = new LinearGradientBrush(ClientRectangle, _lacivert, _koyuLacivert, 90f)) g.FillRectangle(zemin, ClientRectangle);
+        using (var serit = new SolidBrush(_altin)) g.FillRectangle(serit, Width - 3 * k, 0, 3 * k, Height);
 
-        var x = 48 * k;
-        LogoCiz(g, x, 46 * k, k);
+        var x = 44 * k;
+        AmblemCiz(g, x, 42 * k, k);
+        using var baslik = Cizim.Yazi("Segoe UI Semibold", 25, k);
+        using var govde = Cizim.Yazi("Segoe UI", 13.5f, k);
+        using var solukFirca = new SolidBrush(_soluk);
+        g.DrawString("Kişisel finans yönetimi\nve harcama analizi", baslik, Brushes.White, x - 3 * k, 112 * k);
 
-        using var baslik = Yazi("Segoe UI Semibold", 30, k);
-        using var govde = Yazi("Segoe UI", 15, k);
-        g.DrawString("Paranın nereye\ngittiğini bil.", baslik, Brushes.White, x - 4 * k, 118 * k);
+        GrafikCiz(g, new RectangleF(x, 208 * k, Width - 2 * x, 180 * k), k);
 
-        GrafikCiz(g, new RectangleF(x, 228 * k, Width - 2 * x, 176 * k), k);
-
-        using var acikMetin = new SolidBrush(Color.FromArgb(214, 226, 236));
-        var y = 436 * k;
-        foreach (var (simge, metin) in _ozellikler)
+        using var kalin = Cizim.Yazi("Segoe UI Semibold", 13.5f, k);
+        using var ince = new Pen(_cizgiRengi, k);
+        var y = 420 * k;
+        foreach (var (ad, aciklama) in _ozellikler)
         {
-            SimgeCiz(g, simge, _acikYesil, x, y, 20 * k);
-            g.DrawString(metin, govde, acikMetin, x + 32 * k, y - 1 * k);
-            y += 38 * k;
-        }
-    }
-
-    private static void LogoCiz(Graphics g, float x, float y, float k)
-    {
-        var kutu = new RectangleF(x, y, 40 * k, 40 * k);
-        using (var yol = YuvarlakKose(kutu, 11 * k))
-        using (var dolgu = new LinearGradientBrush(kutu, Color.FromArgb(52, 211, 153), Color.FromArgb(5, 150, 105), 45f))
-            g.FillPath(dolgu, yol);
-        SimgeCiz(g, "wallet", Color.White, x + 9 * k, y + 9 * k, 22 * k);
-        using var ad = Yazi("Segoe UI Semibold", 21, k);
-        g.DrawString("FinansAI", ad, Brushes.White, x + 50 * k, y + 5 * k);
-    }
-
-    private static void GrafikCiz(Graphics g, RectangleF kart, float k)
-    {
-        using (var yol = YuvarlakKose(kart, 16 * k))
-        using (var dolgu = new SolidBrush(Color.FromArgb(26, 255, 255, 255)))
-        using (var kenar = new Pen(Color.FromArgb(38, 255, 255, 255), k))
-        {
-            g.FillPath(dolgu, yol);
-            g.DrawPath(kenar, yol);
+            g.DrawLine(ince, x, y - 12 * k, Width - x, y - 12 * k);
+            g.DrawString(ad, kalin, Brushes.White, x - 2 * k, y);
+            g.DrawString(aciklama, govde, solukFirca, x + 124 * k, y);
+            y += 43 * k;
         }
 
-        using var kucuk = Yazi("Segoe UI", 12.5f, k);
-        using var buyuk = Yazi("Segoe UI Semibold", 23, k);
-        using var soluk = new SolidBrush(Color.FromArgb(170, 196, 206));
-        using var yesil = new SolidBrush(_acikYesil);
-        g.DrawString("Birikim (örnek)", kucuk, soluk, kart.X + 18 * k, kart.Y + 14 * k);
-        g.DrawString("₺24.850", buyuk, Brushes.White, kart.X + 15 * k, kart.Y + 32 * k);
-        g.DrawString("+%12 bu ay", kucuk, yesil, kart.Right - 92 * k, kart.Y + 42 * k);
+        using var kucuk = Cizim.Yazi("Segoe UI", 11.5f, k);
+        g.DrawString("YMH219 Nesne Tabanlı Programlama · Dönem projesi", kucuk, solukFirca, x - 2 * k, Height - 40 * k);
+    }
 
-        var alan = RectangleF.FromLTRB(kart.X + 18 * k, kart.Y + 78 * k, kart.Right - 18 * k, kart.Bottom - 18 * k);
-        var noktalar = _cizgi.Select((d, i) =>
-            new PointF(alan.X + alan.Width * i / (_cizgi.Length - 1), alan.Bottom - alan.Height * d)).ToArray();
-        using (var dolguYolu = new GraphicsPath())
+    private static void AmblemCiz(Graphics g, float x, float y, float k)
+    {
+        using var kalem = new Pen(_altin, 1.6f * k);
+        var kutu = new RectangleF(x, y, 38 * k, 38 * k);
+        g.DrawRectangle(kalem, kutu.X, kutu.Y, kutu.Width, kutu.Height);
+        using var harf = Cizim.Yazi("Georgia", 17, k);
+        using var altin = new SolidBrush(Color.FromArgb(0xE3, 0xBE, 0x7E));
+        using var orta = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+        g.DrawString("FA", harf, altin, kutu with { Y = kutu.Y + k }, orta);
+        using var ad = Cizim.Yazi("Segoe UI Semibold", 20, k);
+        g.DrawString("FinansAI", ad, Brushes.White, x + 48 * k, y + 5 * k);
+    }
+
+    private static void GrafikCiz(Graphics g, RectangleF alan, float k)
+    {
+        using var kucuk = Cizim.Yazi("Segoe UI", 11.5f, k);
+        using var soluk = new SolidBrush(_soluk);
+        g.DrawString("Net varlık, bin TL (örnek veri)", kucuk, soluk, alan.X - 2 * k, alan.Y);
+
+        var cizim = RectangleF.FromLTRB(alan.X + 34 * k, alan.Y + 30 * k, alan.Right - 18 * k, alan.Bottom - 22 * k);
+        using var ince = new Pen(_cizgiRengi, k);
+        for (var deger = 100; deger <= 200; deger += 50)
         {
-            dolguYolu.AddCurve(noktalar, 0.4f);
-            dolguYolu.AddLine(noktalar[^1], new PointF(alan.Right, alan.Bottom));
-            dolguYolu.AddLine(new PointF(alan.Right, alan.Bottom), new PointF(alan.X, alan.Bottom));
-            using var gecis = new LinearGradientBrush(RectangleF.Inflate(alan, 2, 2), Color.FromArgb(110, 52, 211, 153), Color.FromArgb(0, 52, 211, 153), 90f);
-            g.FillPath(gecis, dolguYolu);
+            var y = Y(deger);
+            g.DrawLine(ince, cizim.X, y, alan.Right, y);
+            g.DrawString(deger.ToString(), kucuk, soluk, alan.X - 2 * k, y - 8 * k);
         }
-        using (var kalem = new Pen(_acikYesil, 2.4f * k) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-            g.DrawCurve(kalem, noktalar, 0.4f);
-        var son = noktalar[^1];
-        g.FillEllipse(Brushes.White, son.X - 4.5f * k, son.Y - 4.5f * k, 9 * k, 9 * k);
-    }
+        var noktalar = _ornek.Select((o, i) => new PointF(cizim.X + 12 * k + (cizim.Width - 12 * k) * i / (_ornek.Length - 1), Y(o.Deger))).ToArray();
+        using (var kalem = new Pen(_altin, 2 * k) { LineJoin = LineJoin.Round }) g.DrawLines(kalem, noktalar);
+        using var altin = new SolidBrush(_altin);
+        using var orta = new StringFormat { Alignment = StringAlignment.Center };
+        for (var i = 0; i < noktalar.Length; i++)
+        {
+            g.FillEllipse(altin, noktalar[i].X - 3 * k, noktalar[i].Y - 3 * k, 6 * k, 6 * k);
+            g.DrawString(_ornek[i].Ay, kucuk, soluk, noktalar[i].X, cizim.Bottom + 5 * k, orta);
+        }
 
-    private static void SimgeCiz(Graphics g, string ad, Color renk, float x, float y, float boyut)
-    {
-        using var resim = DevExpress.Utils.Svg.SvgBitmap.Create(SimgeDeposu.Al(ad, renk)).Render(new Size((int)boyut, (int)boyut), null);
-        g.DrawImage(resim, x, y);
-    }
-
-    private static void Isik(Graphics g, float x, float y, float yaricap)
-    {
-        using var yol = new GraphicsPath();
-        yol.AddEllipse(x - yaricap, y - yaricap, yaricap * 2, yaricap * 2);
-        using var firca = new PathGradientBrush(yol) { CenterColor = Color.FromArgb(70, 16, 185, 129), SurroundColors = [Color.Transparent] };
-        g.FillPath(firca, yol);
-    }
-
-    private static Font Yazi(string ad, float piksel, float k) => new(ad, piksel * k, FontStyle.Regular, GraphicsUnit.Pixel);
-
-    private static GraphicsPath YuvarlakKose(RectangleF r, float yaricap)
-    {
-        var cap = yaricap * 2;
-        var yol = new GraphicsPath();
-        yol.AddArc(r.X, r.Y, cap, cap, 180, 90);
-        yol.AddArc(r.Right - cap, r.Y, cap, cap, 270, 90);
-        yol.AddArc(r.Right - cap, r.Bottom - cap, cap, cap, 0, 90);
-        yol.AddArc(r.X, r.Bottom - cap, cap, cap, 90, 90);
-        yol.CloseFigure();
-        return yol;
+        float Y(float deger) => cizim.Bottom - (deger - 100) / 100 * cizim.Height;
     }
 }

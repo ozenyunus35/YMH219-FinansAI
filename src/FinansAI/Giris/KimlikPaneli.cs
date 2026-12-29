@@ -1,4 +1,3 @@
-using DevExpress.LookAndFeel;
 using DevExpress.Utils;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
@@ -17,6 +16,7 @@ internal abstract class KimlikPaneli : XtraUserControl
 
     private readonly LabelControl _hata;
     private readonly List<(LabelControl Etiket, bool Soluk)> _etiketler = [];
+    private SimpleButton? _ornek;
     private int _y;
 
     protected KimlikPaneli(string baslik, string aciklama)
@@ -84,19 +84,23 @@ internal abstract class KimlikPaneli : XtraUserControl
     }
 
     /// <summary>Hata satırını, ana düğmeyi ve altındaki bağlantıları ekleyip paneli tamamlar.</summary>
-    protected void Tamamla(string dugmeMetni, params (string Metin, Action Tiklaninca)[] baglantilar)
+    protected void Tamamla(string dugmeMetni, Func<Task> ornekHesapAc, params (string Metin, Action Tiklaninca)[] baglantilar)
     {
         _hata.Bounds = new Rectangle(0, _y - 4, IcGenislik, 40);
         _y += 40;
 
         AnaDugme = new SimpleButton { Name = "btnAna", Text = dugmeMetni, Bounds = new Rectangle(0, _y, IcGenislik, 42), TabIndex = 90 };
         AnaDugme.Appearance.Font = new Font("Segoe UI Semibold", 10.5f);
-        AnaDugme.Appearance.BackColor = DXSkinColors.FillColors.Success;
-        AnaDugme.Appearance.Options.UseBackColor = true;
-        AnaDugme.Appearance.Options.UseFont = true;
-        AnaDugme.Click += async (_, _) => await GuvenliCalistirAsync();
+        AnaDugme.Appearance.ForeColor = Color.White;
+        AnaDugme.Click += async (_, _) => await GuvenliCalistirAsync(CalistirAsync);
         Controls.Add(AnaDugme);
-        _y += 42 + 14;
+        _y += 42 + 10;
+
+        _ornek = new SimpleButton { Name = "btnOrnek", Text = "Örnek hesapla gez", Bounds = new Rectangle(0, _y, IcGenislik, 38), TabIndex = 91 };
+        _ornek.ToolTip = "Uydurma verilerle dolu bir hesap açar. Kendi verine karışmaz.";
+        _ornek.Click += async (_, _) => await GuvenliCalistirAsync(ornekHesapAc);
+        Controls.Add(_ornek);
+        _y += 38 + 14;
 
         foreach (var (metin, tiklaninca) in baglantilar)
         {
@@ -106,7 +110,7 @@ internal abstract class KimlikPaneli : XtraUserControl
                 AutoSizeMode = LabelAutoSizeMode.None,
                 Bounds = new Rectangle(0, _y, IcGenislik, 24),
                 TabStop = true,
-                TabIndex = 91
+                TabIndex = 92
             };
             baglanti.Appearance.Font = new Font("Segoe UI", 10f);
             baglanti.Appearance.TextOptions.HAlignment = HorzAlignment.Center;
@@ -127,16 +131,16 @@ internal abstract class KimlikPaneli : XtraUserControl
     private void HatayiGizle() => _hata.Visible = false;
 
     /// <summary>İş sürerken paneli kilitler. Beklenen hataları panelde gösterir, beklenmeyenleri üst katmana bırakır.</summary>
-    private async Task GuvenliCalistirAsync()
+    private async Task GuvenliCalistirAsync(Func<Task> isler)
     {
         if (!AnaDugme.Enabled) return;
         HatayiGizle();
         var metin = AnaDugme.Text;
-        AnaDugme.Enabled = false;
+        AnaDugme.Enabled = _ornek!.Enabled = false;
         AnaDugme.Text = "Lütfen bekleyin...";
         try
         {
-            await CalistirAsync();
+            await isler();
         }
         catch (FinansHatasi hata)
         {
@@ -147,7 +151,7 @@ internal abstract class KimlikPaneli : XtraUserControl
             if (!IsDisposed)
             {
                 AnaDugme.Text = metin;
-                AnaDugme.Enabled = true;
+                AnaDugme.Enabled = _ornek.Enabled = true;
             }
         }
     }
@@ -197,6 +201,7 @@ internal abstract class KimlikPaneli : XtraUserControl
         foreach (var (etiket, soluk) in _etiketler)
             etiket.Appearance.ForeColor = soluk ? Tema.Renkler.SolukMetin : Tema.Renkler.Metin;
         _hata.Appearance.ForeColor = Tema.Renkler.Hata;
+        AnaDugme.Appearance.BackColor = Tema.Renkler.AnaDugme;
         _hata.ImageOptions.SvgImage = SimgeDeposu.Al("circle-alert", Tema.Renkler.Hata);
     }
 

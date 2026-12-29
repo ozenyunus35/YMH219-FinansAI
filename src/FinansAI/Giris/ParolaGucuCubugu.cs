@@ -58,7 +58,7 @@ internal sealed class ParolaGucuCubugu : Control
     {
         ParolaGucu.CokZayif or ParolaGucu.Zayif => Tema.Renkler.Hata,
         ParolaGucu.Orta => Tema.Renkler.Uyari,
-        _ => Tema.Renkler.Vurgu
+        _ => Tema.Renkler.Iyi
     };
 
     private string Aciklama() => _bos ? "" : _guc switch

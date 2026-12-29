@@ -33,9 +33,15 @@ internal static class ArayuzTesti
         using var kap = UygulamaKabi.Olustur(yollar);
         VeritabaniKurulumu.HazirlaAsync(kap.GetRequiredService<DbContextOptions<FinansVeritabani>>()).GetAwaiter().GetResult();
 
-        Tema.Uygula(TemaTuru.Koyu);
+        // Deneme sürümü açılışta kendi tanıtım penceresini gösterir; test de kullanıcı gibi onu kapatıp devam eder.
+        using var kapatici = new System.Windows.Forms.Timer { Interval = 200, Enabled = true };
+        kapatici.Tick += (_, _) => Application.OpenForms.Cast<Form>().Where(f => f.GetType().Namespace?.StartsWith("DevExpress") == true && f.Modal).ToList().ForEach(f => f.Close());
+
+        Tema.Uygula(TemaTuru.Acik);
         Dene(kap, KayitSenaryosu);
         Dene(kap, GirisSenaryosu);
+        kap.GetRequiredService<IOturum>().Bitir();
+        Dene(kap, OrnekHesapSenaryosu);
 
         File.WriteAllLines(Path.Combine(_klasor, "sonuc.txt"), _sonuclar);
         return _hata;
@@ -44,7 +50,7 @@ internal static class ArayuzTesti
     private static async Task KayitSenaryosu(IServiceProvider kap, FrmGiris form)
     {
         await Bekle(() => Bul(form, "txtAdSoyad") is not null, "İlk açılışta kayıt ekranı gelir");
-        Yakala(form, "01-kayit-koyu");
+        Yakala(form, "01-kayit-acik");
 
         Yaz(form, "txtAdSoyad", "Yunus Emre Özen");
         Yaz(form, "txtYeniKullanici", "yunus");
@@ -56,8 +62,9 @@ internal static class ArayuzTesti
 
         Yaz(form, "txtYeniParola", Parola);
         Yaz(form, "txtParolaTekrar", Parola);
+        Tema.Uygula(TemaTuru.Koyu);
+        Yakala(form, "03-kayit-koyu");
         Tema.Uygula(TemaTuru.Acik);
-        Yakala(form, "03-kayit-acik");
         Tikla(form);
         await Bekle(() => form.DialogResult == DialogResult.OK, "Geçerli bilgilerle hesap açılır");
         Kaydet("Oturum başladı", kap.GetRequiredService<IOturum>().Aktif?.KullaniciAdi == "yunus");
@@ -80,6 +87,15 @@ internal static class ArayuzTesti
         Yaz(form, "txtParola", Parola);
         Tikla(form);
         await Bekle(() => form.DialogResult == DialogResult.OK, "Doğru parolayla girilir");
+    }
+
+    private static async Task OrnekHesapSenaryosu(IServiceProvider kap, FrmGiris form)
+    {
+        await Bekle(() => Bul(form, "btnOrnek") is not null, "Giriş ekranında örnek hesap düğmesi var");
+        ((IButtonControl)Bul(form, "btnOrnek")!).PerformClick();
+        await Bekle(() => form.DialogResult == DialogResult.OK, "Örnek hesap açılır");
+        Kaydet("Örnek hesap oturumu tanıtım olarak işaretli", kap.GetRequiredService<IOturum>().Aktif?.Tanitim == true);
+        Kaydet("Son kullanıcı adı örnek hesapla değişmez", kap.GetRequiredService<AyarDosyasi>().Ayarlar.SonKullanici == "yunus");
     }
 
     private static void Dene(IServiceProvider kap, Func<IServiceProvider, FrmGiris, Task> senaryo)
@@ -110,7 +126,7 @@ internal static class ArayuzTesti
     private static async Task Bekle(Func<bool> kosul, string ad)
     {
         var sure = Stopwatch.StartNew();
-        while (!kosul() && sure.Elapsed.TotalSeconds < 15) await Task.Delay(50);
+        while (!kosul() && sure.Elapsed.TotalSeconds < 10) await Task.Delay(50);
         Kaydet(ad, kosul());
     }
 

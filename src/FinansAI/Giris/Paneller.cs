@@ -14,15 +14,15 @@ internal sealed class GirisPaneli : KimlikPaneli
     private readonly ButtonEdit _kullaniciAdi;
     private readonly ButtonEdit _parola;
 
-    public GirisPaneli(KimlikServisi kimlik, string sonKullanici, Action<GirisSonucu> sonuclandi, Action kayitAc)
-        : base("Tekrar hoş geldin", "Devam etmek için hesabına giriş yap.")
+    public GirisPaneli(KimlikServisi kimlik, string sonKullanici, Action<GirisSonucu> sonuclandi, Func<Task> ornekAc, Action kayitAc)
+        : base("Oturum aç", "Devam etmek için hesabına giriş yap.")
     {
         _kimlik = kimlik;
         _sonuclandi = sonuclandi;
         _kullaniciAdi = Alan("txtKullaniciAdi", "Kullanıcı adı", "ornek.kullanici");
         _parola = Alan("txtParola", "Parola", "Parolanı yaz", parola: true);
         _kullaniciAdi.Text = sonKullanici;
-        Tamamla("Giriş yap", ("Hesabın yok mu? Yeni hesap oluştur", kayitAc));
+        Tamamla("Giriş yap", ornekAc, ("Hesabın yok mu? Yeni hesap oluştur", kayitAc));
     }
 
     protected override Control IlkAlan => _kullaniciAdi.Text.Length == 0 ? _kullaniciAdi : _parola;
@@ -63,9 +63,9 @@ internal sealed class KayitPaneli : KimlikPaneli
     private readonly ButtonEdit _parola;
     private readonly ButtonEdit _tekrar;
 
-    public KayitPaneli(KimlikServisi kimlik, bool ilkKullanici, Action<GirisSonucu> sonuclandi, Action girisAc)
+    public KayitPaneli(KimlikServisi kimlik, bool ilkKullanici, Action<GirisSonucu> sonuclandi, Func<Task> ornekAc, Action girisAc)
         : base("Hesap oluştur", ilkKullanici
-            ? "İlk hesap yönetici olur. Bir dakika sürmez."
+            ? "Bu bilgisayardaki ilk hesap yönetici olur."
             : "Verilerin diğer kullanıcılardan ayrı tutulur.")
     {
         _kimlik = kimlik;
@@ -77,7 +77,7 @@ internal sealed class KayitPaneli : KimlikPaneli
         Yerlestir(guc, 20);
         _parola.EditValueChanged += (_, _) => guc.Goster(_parola.Text);
         _tekrar = Alan("txtParolaTekrar", "Parola (tekrar)", "Aynı parolayı yaz", parola: true);
-        Tamamla("Hesabı oluştur", ilkKullanici ? [] : [("Zaten hesabın var mı? Giriş yap", girisAc)]);
+        Tamamla("Hesabı oluştur", ornekAc, ilkKullanici ? [] : [("Zaten hesabın var mı? Giriş yap", girisAc)]);
     }
 
     protected override Control IlkAlan => _adSoyad;
@@ -103,7 +103,7 @@ internal sealed class IkiAdimPaneli : KimlikPaneli
     private readonly Action<GirisSonucu> _sonuclandi;
     private readonly ButtonEdit _kod;
 
-    public IkiAdimPaneli(KimlikServisi kimlik, Action<GirisSonucu> sonuclandi, Action girisAc)
+    public IkiAdimPaneli(KimlikServisi kimlik, Action<GirisSonucu> sonuclandi, Func<Task> ornekAc, Action girisAc)
         : base("Doğrulama kodu", "Telefonundaki uygulamada görünen altı haneli kodu yaz.")
     {
         _kimlik = kimlik;
@@ -119,7 +119,7 @@ internal sealed class IkiAdimPaneli : KimlikPaneli
         };
         bilgi.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
         Yerlestir(bilgi, 36, 4);
-        Tamamla("Doğrula", ("Giriş ekranına dön", girisAc));
+        Tamamla("Doğrula", ornekAc, ("Giriş ekranına dön", girisAc));
     }
 
     protected override Control IlkAlan => _kod;

@@ -45,4 +45,4 @@ public sealed class AyarDosyasi
     }
 }
 
-public sealed record CihazAyarlari(TemaTuru Tema = TemaTuru.Koyu, string SonKullanici = "");
+public sealed record CihazAyarlari(TemaTuru Tema = TemaTuru.Acik, string SonKullanici = "");

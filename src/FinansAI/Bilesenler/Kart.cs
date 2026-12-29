@@ -116,7 +116,7 @@ public sealed class GostergeKarti : Kart
         TextRenderer.DrawText(g, _ad, kucuk, new Rectangle((int)(64 * k), (int)(16 * k), Width - (int)(80 * k), (int)(38 * k)), Tema.Renkler.SolukMetin, bicim);
         TextRenderer.DrawText(g, _deger, buyuk, new Rectangle(sol, (int)(62 * k), genislik, (int)(36 * k)), Tema.Renkler.Metin, bicim);
         TextRenderer.DrawText(g, _aciklama, kucuk, new Rectangle(sol, (int)(98 * k), genislik, (int)(22 * k)),
-            _iyi switch { true => Tema.Renkler.Vurgu, false => Tema.Renkler.Hata, null => Tema.Renkler.SolukMetin }, bicim);
+            _iyi switch { true => Tema.Renkler.Iyi, false => Tema.Renkler.Hata, null => Tema.Renkler.SolukMetin }, bicim);
     }
 }
 

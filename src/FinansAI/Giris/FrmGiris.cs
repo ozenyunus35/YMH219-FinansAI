@@ -12,19 +12,21 @@ public sealed class FrmGiris : XtraForm
     private const int MarkaGenisligi = 460;
 
     private readonly KimlikServisi _kimlik;
+    private readonly OrnekVeriServisi _ornek;
     private readonly AyarDosyasi _ayarlar;
     private readonly PanelControl _sag;
     private readonly SimpleButton _temaDugmesi;
     private KimlikPaneli? _panel;
 
-    public FrmGiris(KimlikServisi kimlik, AyarDosyasi ayarlar)
+    public FrmGiris(KimlikServisi kimlik, OrnekVeriServisi ornek, AyarDosyasi ayarlar)
     {
         _kimlik = kimlik;
+        _ornek = ornek;
         _ayarlar = ayarlar;
 
         AutoScaleDimensions = new SizeF(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(980, 620);
+        ClientSize = new Size(980, 650);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
@@ -65,18 +67,20 @@ public sealed class FrmGiris : XtraForm
         else KayitAc(ilkKullanici: true);
     }
 
-    private void GirisAc() => PaneliGoster(new GirisPaneli(_kimlik, _ayarlar.Ayarlar.SonKullanici, Sonuclandi, () => KayitAc(false)));
-    private void KayitAc(bool ilkKullanici) => PaneliGoster(new KayitPaneli(_kimlik, ilkKullanici, Sonuclandi, GirisAc));
+    private void GirisAc() => PaneliGoster(new GirisPaneli(_kimlik, _ayarlar.Ayarlar.SonKullanici, Sonuclandi, OrnekAcAsync, () => KayitAc(false)));
+    private void KayitAc(bool ilkKullanici) => PaneliGoster(new KayitPaneli(_kimlik, ilkKullanici, Sonuclandi, OrnekAcAsync, GirisAc));
+
+    private async Task OrnekAcAsync() => Sonuclandi(new GirisSonucu.Basarili(await _ornek.TanitimiAcAsync()));
 
     private void Sonuclandi(GirisSonucu sonuc)
     {
         switch (sonuc)
         {
             case GirisSonucu.IkiAdimGerekli:
-                PaneliGoster(new IkiAdimPaneli(_kimlik, Sonuclandi, GirisAc));
+                PaneliGoster(new IkiAdimPaneli(_kimlik, Sonuclandi, OrnekAcAsync, GirisAc));
                 break;
             case GirisSonucu.Basarili { Oturum: var oturum }:
-                _ayarlar.Kaydet(_ayarlar.Ayarlar with { SonKullanici = oturum.KullaniciAdi });
+                if (!oturum.Tanitim) _ayarlar.Kaydet(_ayarlar.Ayarlar with { SonKullanici = oturum.KullaniciAdi });
                 DialogResult = DialogResult.OK;
                 Close();
                 break;
