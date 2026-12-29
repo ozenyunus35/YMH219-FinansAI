@@ -1,0 +1,50 @@
+using FinansAI.Core.Arayuzler;
+using FinansAI.Core.Guvenlik;
+using FinansAI.Core.Ortak;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Design;
+
+namespace FinansAI.Veri;
+
+/// <summary>Şifreli veritabanının bağlantı ayarları ve açılıştaki tablo güncellemeleri.</summary>
+public static class VeritabaniKurulumu
+{
+    public static DbContextOptions<FinansVeritabani> Secenekler(UygulamaYollari yollar, IAnahtarDeposu anahtarlar)
+    {
+        // "raw:" öneki, anahtarın zaten rastgele 32 bayt olduğunu ve yeniden türetilmesine gerek olmadığını söyler.
+        var anahtar = AnahtarTuretici.Turet(anahtarlar.AnaAnahtar(), AnahtarTuretici.Veritabani);
+        var baglanti = new SqliteConnectionStringBuilder
+        {
+            DataSource = yollar.Veritabani,
+            Password = "raw:" + Convert.ToHexString(anahtar),
+            ForeignKeys = true
+        };
+        return new DbContextOptionsBuilder<FinansVeritabani>().UseSqlite(baglanti.ToString()).Options;
+    }
+
+    /// <summary>Veritabanını yoksa oluşturur, eskiyse son sürüme günceller.</summary>
+    public static async Task HazirlaAsync(DbContextOptions<FinansVeritabani> secenekler, CancellationToken iptal = default)
+    {
+        try
+        {
+            await using var veritabani = new FinansVeritabani(secenekler, TimeProvider.System);
+            await veritabani.Database.MigrateAsync(iptal);
+        }
+        catch (SqliteException hata) when (SqliteHatalari.SifreUyusmuyor(hata))
+        {
+            throw new DepolamaHatasi("Veritabanı açılamadı: şifreleme anahtarı uyuşmuyor ya da dosya bozuk.", hata);
+        }
+        catch (SqliteException hata)
+        {
+            throw new DepolamaHatasi("Veritabanı açılamadı.", hata);
+        }
+    }
+}
+
+/// <summary>Yalnızca "dotnet ef migrations" komutu kullanır; uygulama çalışırken çağrılmaz.</summary>
+internal sealed class TasarimZamaniFabrikasi : IDesignTimeDbContextFactory<FinansVeritabani>
+{
+    public FinansVeritabani CreateDbContext(string[] args) =>
+        new(new DbContextOptionsBuilder<FinansVeritabani>().UseSqlite("Data Source=:memory:").Options, TimeProvider.System);
+}
