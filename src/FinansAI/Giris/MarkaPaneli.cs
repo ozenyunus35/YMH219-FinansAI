@@ -16,7 +16,7 @@ internal sealed class MarkaPaneli : Control
     private static readonly (string Baslik, string Aciklama)[] _ozellikler =
     [
         ("Harcama analizi", "İşlemler yapay zekâ ile sınıflandırılır."),
-        ("Öngörü", "Ay sonu gideri geçmiş aylardan tahmin edilir."),
+        ("Öngörü", "Ay sonu gideri önceden tahmin edilir."),
         ("Gizlilik", "Veriler bu bilgisayarda, şifreli saklanır.")
     ];
 

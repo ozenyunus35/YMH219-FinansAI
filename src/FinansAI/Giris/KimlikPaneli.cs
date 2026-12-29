@@ -66,6 +66,7 @@ internal abstract class KimlikPaneli : XtraUserControl
         Etiket(etiket, "Segoe UI", 9.5f, false, 22);
         var kutu = new ButtonEdit { Name = ad, Bounds = new Rectangle(0, _y, IcGenislik, 38), TabIndex = Controls.Count, AccessibleName = etiket };
         kutu.Properties.AutoHeight = false;
+        kutu.Height = 38;
         kutu.Properties.NullValuePrompt = ipucu;
         kutu.Properties.Appearance.Font = new Font("Segoe UI", 10.5f);
         kutu.Properties.Buttons.Clear();
@@ -198,6 +199,7 @@ internal abstract class KimlikPaneli : XtraUserControl
 
     private void RenkleriUygula()
     {
+        BackColor = Tema.Renkler.Yuzey;
         foreach (var (etiket, soluk) in _etiketler)
             etiket.Appearance.ForeColor = soluk ? Tema.Renkler.SolukMetin : Tema.Renkler.Metin;
         _hata.Appearance.ForeColor = Tema.Renkler.Hata;

@@ -36,8 +36,7 @@ public sealed class FrmGiris : XtraForm
         _temaDugmesi = new SimpleButton
         {
             Name = "btnTema",
-            Bounds = new Rectangle(980 - MarkaGenisligi - 52, 14, 38, 38),
-            Anchor = AnchorStyles.Top | AnchorStyles.Right,
+            Size = new Size(38, 38),
             PaintStyle = PaintStyles.Light,
             ToolTip = "Açık / koyu tema",
             AccessibleName = "Temayı değiştir",
@@ -58,6 +57,7 @@ public sealed class FrmGiris : XtraForm
 
         Tema.Degisti += TemaDegisti;
         TemaDegisti(null, EventArgs.Empty);
+        _sag.Resize += (_, _) => _temaDugmesi.Location = new Point(_sag.ClientSize.Width - _temaDugmesi.Width - 14, 14);
     }
 
     protected override async void OnLoad(EventArgs e)
@@ -102,8 +102,11 @@ public sealed class FrmGiris : XtraForm
         BeginInvoke(eski.Dispose);
     }
 
-    private void TemaDegisti(object? gonderen, EventArgs e) =>
+    private void TemaDegisti(object? gonderen, EventArgs e)
+    {
         _temaDugmesi.ImageOptions.SvgImage = SimgeDeposu.Al(Tema.Aktif == TemaTuru.Koyu ? "sun" : "moon", Tema.Renkler.SolukMetin);
+        _sag.Appearance.BackColor = Tema.Renkler.Yuzey;
+    }
 
     protected override void Dispose(bool disposing)
     {
