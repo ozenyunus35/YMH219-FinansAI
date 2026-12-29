@@ -4,7 +4,7 @@ using FinansAI.Core.Varliklar;
 namespace FinansAI.Core.Arayuzler;
 
 /// <summary>Giriş yapmış kullanıcının kimliği.</summary>
-public sealed record OturumBilgisi(int KullaniciId, string KullaniciAdi, string AdSoyad, KullaniciRolu Rol);
+public sealed record OturumBilgisi(int KullaniciId, string KullaniciAdi, string AdSoyad, KullaniciRolu Rol, bool Tanitim = false);
 
 public interface IOturum
 {

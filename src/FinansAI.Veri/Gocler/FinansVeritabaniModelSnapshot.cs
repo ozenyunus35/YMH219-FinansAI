@@ -455,12 +455,46 @@ namespace FinansAI.Veri.Gocler
                     b.Property<long>("SonIkiAdimZamani")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("Tanitim")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("KullaniciAdi")
                         .IsUnique();
 
                     b.ToTable("Kullanicilar", (string)null);
+                });
+
+            modelBuilder.Entity("FinansAI.Core.Varliklar.Kur", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("GuncellenmeUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("OlusturulmaUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ParaBirimi")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("Tarih")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("TlKarsiligi")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParaBirimi", "Tarih")
+                        .IsUnique();
+
+                    b.ToTable("Kurlar", (string)null);
                 });
 
             modelBuilder.Entity("IslemEtiketleri", b =>
@@ -584,7 +618,7 @@ namespace FinansAI.Veri.Gocler
                     b.HasOne("FinansAI.Core.Varliklar.Hesap", null)
                         .WithMany()
                         .HasForeignKey("HesapId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
                     b.HasOne("FinansAI.Core.Varliklar.Kategori", "Kategori")
@@ -616,6 +650,9 @@ namespace FinansAI.Veri.Gocler
                                 .HasColumnType("INTEGER");
 
                             b1.Property<int>("BorcId")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<int?>("IslemId")
                                 .HasColumnType("INTEGER");
 
                             b1.Property<DateOnly?>("OdemeTarihi")
@@ -720,7 +757,7 @@ namespace FinansAI.Veri.Gocler
                     b.HasOne("FinansAI.Core.Varliklar.Hesap", null)
                         .WithMany()
                         .HasForeignKey("HesapId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
                     b.HasOne("FinansAI.Core.Varliklar.Kullanici", null)
@@ -741,7 +778,7 @@ namespace FinansAI.Veri.Gocler
                     b.HasOne("FinansAI.Core.Varliklar.Kategori", "UstKategori")
                         .WithMany()
                         .HasForeignKey("UstKategoriId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.Navigation("UstKategori");
                 });
@@ -805,7 +842,7 @@ namespace FinansAI.Veri.Gocler
                     b.HasOne("FinansAI.Core.Varliklar.Hesap", null)
                         .WithMany()
                         .HasForeignKey("KarsiHesapId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });
 #pragma warning restore 612, 618

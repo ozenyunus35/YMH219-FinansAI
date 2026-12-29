@@ -1,0 +1,255 @@
+using FinansAI.Core.Arayuzler;
+using FinansAI.Core.Ortak;
+using FinansAI.Core.Varliklar;
+
+namespace FinansAI.Core.Servisler;
+
+public sealed record ButceSatiri(int Id, int KategoriId, string Kategori, string Renk, decimal Limit, int UyariYuzdesi, decimal Harcanan, decimal Yuzde, ButceDurumu Durum)
+{
+    public decimal Kalan => Limit - Harcanan;
+}
+
+/// <summary>Aylık kategori bütçeleri. Üst kategorinin bütçesi alt kategorilerdeki harcamayı da sayar.</summary>
+public sealed class ButceServisi(ICalismaBirimiFabrikasi fabrika, AnalizServisi analiz)
+{
+    public async Task<List<ButceSatiri>> DurumAsync(int yil, int ay, CancellationToken iptal = default)
+    {
+        await using var birim = fabrika.Olustur();
+        var butceler = await birim.Depo<Butce>().ListeleAsync(b => b.Yil == yil && b.Ay == ay, iptal);
+        if (butceler.Count == 0) return [];
+
+        var ilk = new DateOnly(yil, ay, 1);
+        var harcamalar = await analiz.HareketlerAsync(ilk, ilk.AyinSonGunu(), iptal);
+        return [.. butceler.Select(b =>
+        {
+            var harcanan = harcamalar.Where(h => !h.Gelir && (h.KategoriId == b.KategoriId || h.UstKategoriId == b.KategoriId)).Sum(h => h.Tl);
+            return new ButceSatiri(b.Id, b.KategoriId, b.Kategori!.Ad, b.Kategori.Renk, b.Limit, b.UyariYuzdesi,
+                harcanan, b.KullanimYuzdesi(harcanan), b.Durum(harcanan));
+        }).OrderByDescending(b => b.Yuzde)];
+    }
+
+    /// <summary>Kategori için o ayın bütçesini oluşturur ya da günceller.</summary>
+    public async Task KaydetAsync(int kategoriId, int yil, int ay, decimal limit, int uyariYuzdesi = 80, CancellationToken iptal = default)
+    {
+        await using var birim = fabrika.Olustur();
+        var depo = birim.Depo<Butce>();
+        if (await depo.BulAsync(b => b.KategoriId == kategoriId && b.Yil == yil && b.Ay == ay, iptal) is { } mevcut)
+            mevcut.Duzenle(limit, uyariYuzdesi);
+        else
+            depo.Ekle(new Butce(await KategoriServisi.BulAsync(birim, kategoriId, iptal), yil, ay, limit, uyariYuzdesi));
+        await birim.KaydetAsync(iptal);
+    }
+
+    /// <summary>Önceki ayın bütçelerini bu aya taşır; bu ayda zaten olanlara dokunmaz. Eklenen sayısını döndürür.</summary>
+    public async Task<int> OncekiAydanKopyalaAsync(int yil, int ay, CancellationToken iptal = default)
+    {
+        var onceki = new DateOnly(yil, ay, 1).AddMonths(-1);
+        await using var birim = fabrika.Olustur();
+        var depo = birim.Depo<Butce>();
+        var zatenVar = (await depo.ListeleAsync(b => b.Yil == yil && b.Ay == ay, iptal)).Select(b => b.KategoriId).ToHashSet();
+        var eklenecek = (await depo.ListeleAsync(b => b.Yil == onceki.Year && b.Ay == onceki.Month, iptal)).Where(b => !zatenVar.Contains(b.KategoriId)).ToList();
+        foreach (var b in eklenecek)
+            depo.Ekle(new Butce(b.Kategori!, yil, ay, b.Limit, b.UyariYuzdesi));
+        await birim.KaydetAsync(iptal);
+        return eklenecek.Count;
+    }
+
+    public async Task SilAsync(int id, CancellationToken iptal = default)
+    {
+        await using var birim = fabrika.Olustur();
+        birim.Depo<Butce>().Sil(await birim.Depo<Butce>().BulAsync(b => b.Id == id, iptal) ?? throw new KayitBulunamadiHatasi());
+        await birim.KaydetAsync(iptal);
+    }
+}
+
+public sealed class HedefServisi(ICalismaBirimiFabrikasi fabrika, TimeProvider saat)
+{
+    public async Task<List<Hedef>> ListeleAsync(CancellationToken iptal = default)
+    {
+        await using var birim = fabrika.Olustur();
+        return [.. (await birim.Depo<Hedef>().ListeleAsync(iptal: iptal)).OrderBy(h => h.Tamamlandi).ThenBy(h => h.SonTarih ?? DateOnly.MaxValue)];
+    }
+
+    public async Task<int> EkleAsync(string ad, decimal hedefTutar, DateOnly? sonTarih, string renk, CancellationToken iptal = default)
+    {
+        await using var birim = fabrika.Olustur();
+        var hedef = new Hedef(ad, hedefTutar, sonTarih, renk);
+        birim.Depo<Hedef>().Ekle(hedef);
+        await birim.KaydetAsync(iptal);
+        return hedef.Id;
+    }
+
+    public Task GuncelleAsync(int id, string ad, decimal hedefTutar, DateOnly? sonTarih, string renk, CancellationToken iptal = default) =>
+        DegistirAsync(id, h => h.Duzenle(ad, hedefTutar, sonTarih, renk), iptal);
+
+    /// <summary>Hedefe para ayırır; eksi tutar hedeften çeker.</summary>
+    public Task KatkiEkleAsync(int id, decimal tutar, CancellationToken iptal = default) =>
+        DegistirAsync(id, h => h.KatkiEkle(tutar, saat.Bugun()), iptal);
+
+    public async Task SilAsync(int id, CancellationToken iptal = default)
+    {
+        await using var birim = fabrika.Olustur();
+        birim.Depo<Hedef>().Sil(await BulAsync(birim, id, iptal));
+        await birim.KaydetAsync(iptal);
+    }
+
+    private async Task DegistirAsync(int id, Action<Hedef> degisiklik, CancellationToken iptal)
+    {
+        await using var birim = fabrika.Olustur();
+        degisiklik(await BulAsync(birim, id, iptal));
+        await birim.KaydetAsync(iptal);
+    }
+
+    private static async Task<Hedef> BulAsync(ICalismaBirimi birim, int id, CancellationToken iptal) =>
+        await birim.Depo<Hedef>().BulAsync(h => h.Id == id, iptal) ?? throw new KayitBulunamadiHatasi("Hedef bulunamadı.");
+}
+
+/// <param name="Islenen">Hesaba gider olarak yazılan ödeme sayısı.</param>
+/// <param name="Uyarilar">Bakiye yetmediği için işlenemeyen ödemeler.</param>
+public sealed record AbonelikSonucu(int Islenen, IReadOnlyList<string> Uyarilar);
+
+public sealed class AbonelikServisi(ICalismaBirimiFabrikasi fabrika, TimeProvider saat)
+{
+    /// <summary>Uygulama uzun süre açılmadıysa tek seferde en çok bu kadar geçmiş ödeme işlenir.</summary>
+    private const int EnCokGecmisOdeme = 60;
+
+    public async Task<List<Abonelik>> ListeleAsync(CancellationToken iptal = default)
+    {
+        await using var birim = fabrika.Olustur();
+        return [.. (await birim.Depo<Abonelik>().ListeleAsync(iptal: iptal)).OrderByDescending(a => a.Aktif).ThenBy(a => a.SonrakiOdeme)];
+    }
+
+    public async Task<List<(Abonelik Abonelik, DateOnly Tarih)>> YaklasanlarAsync(int gun, CancellationToken iptal = default)
+    {
+        var son = saat.Bugun().AddDays(gun);
+        var sonuc = new List<(Abonelik, DateOnly)>();
+        foreach (var a in (await ListeleAsync(iptal)).Where(a => a.Aktif))
+            for (var i = a.OdenenSayisi; a.OdemeTarihi(i) <= son; i++)
+                sonuc.Add((a, a.OdemeTarihi(i)));
+        return [.. sonuc.OrderBy(s => s.Item2)];
+    }
+
+    public async Task<int> EkleAsync(string ad, decimal tutar, OdemePeriyodu periyot, DateOnly ilkOdeme, int hesapId, int? kategoriId, CancellationToken iptal = default)
+    {
+        await using var birim = fabrika.Olustur();
+        var hesap = await HesapServisi.BulAsync(birim, hesapId, iptal);
+        var kategori = kategoriId is { } k ? await KategoriServisi.BulAsync(birim, k, iptal) : null;
+        var abonelik = new Abonelik(ad, tutar, periyot, ilkOdeme, hesap.Id, kategori);
+        birim.Depo<Abonelik>().Ekle(abonelik);
+        await birim.KaydetAsync(iptal);
+        return abonelik.Id;
+    }
+
+    public async Task GuncelleAsync(int id, string ad, decimal tutar, int hesapId, int? kategoriId, bool aktif, CancellationToken iptal = default)
+    {
+        await using var birim = fabrika.Olustur();
+        var abonelik = await BulAsync(birim, id, iptal);
+        var hesap = await HesapServisi.BulAsync(birim, hesapId, iptal);
+        abonelik.Duzenle(ad, tutar, hesap.Id, kategoriId is { } k ? await KategoriServisi.BulAsync(birim, k, iptal) : null);
+        if (aktif) abonelik.Surdur();
+        else abonelik.Durdur();
+        await birim.KaydetAsync(iptal);
+    }
+
+    public async Task SilAsync(int id, CancellationToken iptal = default)
+    {
+        await using var birim = fabrika.Olustur();
+        birim.Depo<Abonelik>().Sil(await BulAsync(birim, id, iptal));
+        await birim.KaydetAsync(iptal);
+    }
+
+    /// <summary>Günü gelen ödemeleri gider olarak yazar. Uygulama her açıldığında çağrılır.</summary>
+    public async Task<AbonelikSonucu> VadesiGelenleriIsleAsync(CancellationToken iptal = default)
+    {
+        var bugun = saat.Bugun();
+        var uyarilar = new List<string>();
+        var islenen = 0;
+        foreach (var id in (await ListeleAsync(iptal)).Where(a => a.Aktif && a.SonrakiOdeme <= bugun).Select(a => a.Id))
+        {
+            await using var birim = fabrika.Olustur();
+            var a = await BulAsync(birim, id, iptal);
+            for (var i = 0; i < EnCokGecmisOdeme && a.SonrakiOdeme <= bugun; i++)
+            {
+                var odeme = new GiderIslemi(a.HesapId, a.Tutar, a.SonrakiOdeme, a.Ad, a.Kategori, IslemKaynagi.Abonelik);
+                try
+                {
+                    await IslemServisi.BakiyeleriDenetleAsync(birim, null, odeme, iptal);
+                }
+                catch (DogrulamaHatasi hata)
+                {
+                    uyarilar.Add($"{a.Ad} ({a.SonrakiOdeme:d MMMM}): {hata.Message}");
+                    break;
+                }
+                // İşlem ve sıradaki tarih aynı anda kaydedilir; yarıda kalırsa ödeme iki kez yazılmaz.
+                birim.Depo<Islem>().Ekle(odeme);
+                a.OdemeyiIsle();
+                await birim.KaydetAsync(iptal);
+                islenen++;
+            }
+        }
+        return new AbonelikSonucu(islenen, uyarilar);
+    }
+
+    private static async Task<Abonelik> BulAsync(ICalismaBirimi birim, int id, CancellationToken iptal) =>
+        await birim.Depo<Abonelik>().BulAsync(a => a.Id == id, iptal) ?? throw new KayitBulunamadiHatasi("Abonelik bulunamadı.");
+}
+
+public sealed class BorcServisi(ICalismaBirimiFabrikasi fabrika, TimeProvider saat)
+{
+    public async Task<List<Borc>> ListeleAsync(CancellationToken iptal = default)
+    {
+        await using var birim = fabrika.Olustur();
+        return [.. (await birim.Depo<Borc>().ListeleAsync(iptal: iptal)).OrderBy(b => b.Kapandi).ThenBy(b => b.SiradakiTaksit?.Vade ?? DateOnly.MaxValue)];
+    }
+
+    public async Task<int> EkleAsync(Borc borc, CancellationToken iptal = default)
+    {
+        await using var birim = fabrika.Olustur();
+        birim.Depo<Borc>().Ekle(borc);
+        await birim.KaydetAsync(iptal);
+        return borc.Id;
+    }
+
+    /// <summary>Taksiti öder ve tutarı seçilen hesaba yansıtır. İkisi birlikte yazılır ya da hiç yazılmaz.</summary>
+    public async Task TaksitOdeAsync(int borcId, int sira, int hesapId, CancellationToken iptal = default)
+    {
+        await using var birim = fabrika.Olustur();
+        var borc = await BulAsync(birim, borcId, iptal);
+        var taksit = borc.Taksitler.FirstOrDefault(t => t.Sira == sira) ?? throw new KayitBulunamadiHatasi("Taksit bulunamadı.");
+        var hesap = await HesapServisi.BulAsync(birim, hesapId, iptal);
+        var bugun = saat.Bugun();
+        var aciklama = $"{borc.KisiVeyaKurum} - {sira}. taksit";
+        Islem islem = borc.Yon == BorcYonu.Borcum
+            ? new GiderIslemi(hesap.Id, taksit.Tutar, bugun, aciklama, kaynak: IslemKaynagi.Taksit)
+            : new GelirIslemi(hesap.Id, taksit.Tutar, bugun, aciklama, kaynak: IslemKaynagi.Taksit);
+        hesap.BakiyeyiDenetle((await Bakiyeler.HesaplaAsync(birim, iptal: iptal))[hesap.Id] + islem.HesapEtkisi(hesap.Id));
+
+        await birim.AtomikAsync(async () =>
+        {
+            birim.Depo<Islem>().Ekle(islem);
+            await birim.KaydetAsync(iptal);
+            borc.TaksitOde(sira, bugun, islem.Id);
+            await birim.KaydetAsync(iptal);
+        }, iptal);
+    }
+
+    public async Task OdemeyiGeriAlAsync(int borcId, int sira, CancellationToken iptal = default)
+    {
+        await using var birim = fabrika.Olustur();
+        var borc = await BulAsync(birim, borcId, iptal);
+        if (borc.OdemeyiGeriAl(sira) is { } islemId && await birim.Depo<Islem>().BulAsync(i => i.Id == islemId, iptal) is { } islem)
+            birim.Depo<Islem>().Sil(islem);
+        await birim.KaydetAsync(iptal);
+    }
+
+    /// <summary>Borcu siler. Yapılmış ödemeler hesap hareketlerinde kalır.</summary>
+    public async Task SilAsync(int id, CancellationToken iptal = default)
+    {
+        await using var birim = fabrika.Olustur();
+        birim.Depo<Borc>().Sil(await BulAsync(birim, id, iptal));
+        await birim.KaydetAsync(iptal);
+    }
+
+    private static async Task<Borc> BulAsync(ICalismaBirimi birim, int id, CancellationToken iptal) =>
+        await birim.Depo<Borc>().BulAsync(b => b.Id == id, iptal) ?? throw new KayitBulunamadiHatasi("Borç bulunamadı.");
+}

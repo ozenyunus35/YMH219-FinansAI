@@ -29,7 +29,7 @@ public sealed class KimlikServisi(
     public async Task<bool> KullaniciVarMiAsync(CancellationToken iptal = default)
     {
         await using var birim = fabrika.Olustur();
-        return await birim.Depo<Kullanici>().VarMiAsync(_ => true, iptal);
+        return await birim.Depo<Kullanici>().VarMiAsync(k => !k.Tanitim, iptal);
     }
 
     /// <summary>Yeni kullanıcı açar, hazır kategorileri ekler ve oturumu başlatır. İlk kullanıcı yönetici olur.</summary>
@@ -42,10 +42,10 @@ public sealed class KimlikServisi(
 
         await using var birim = fabrika.Olustur();
         var kullanicilar = birim.Depo<Kullanici>();
-        if (await kullanicilar.VarMiAsync(k => k.KullaniciAdi == ad, iptal))
+        if (ad == OrnekVeriServisi.KullaniciAdi || await kullanicilar.VarMiAsync(k => k.KullaniciAdi == ad, iptal))
             throw new DogrulamaHatasi(nameof(Kullanici.KullaniciAdi), "Bu kullanıcı adı alınmış.");
 
-        var rol = await kullanicilar.VarMiAsync(_ => true, iptal) ? KullaniciRolu.Standart : KullaniciRolu.Yonetici;
+        var rol = await kullanicilar.VarMiAsync(k => !k.Tanitim, iptal) ? KullaniciRolu.Standart : KullaniciRolu.Yonetici;
         var ozet = await Task.Run(() => ozetleyici.Ozetle(parola), iptal);
         var kullanici = new Kullanici(ad, adSoyad, ozet, rol);
         kullanici.BasariliGirisiKaydet(Simdi);

@@ -37,7 +37,7 @@ internal sealed class AbonelikEslemesi : IEntityTypeConfiguration<Abonelik>
     {
         tablo.ToTable("Abonelikler");
         tablo.Property(a => a.Ad).HasMaxLength(60);
-        tablo.HasOne<Hesap>().WithMany().HasForeignKey(a => a.HesapId).OnDelete(DeleteBehavior.Restrict);
+        tablo.HasOne<Hesap>().WithMany().HasForeignKey(a => a.HesapId).OnDelete(DeleteBehavior.NoAction);
         tablo.HasOne(a => a.Kategori).WithMany().HasForeignKey(a => a.KategoriId).OnDelete(DeleteBehavior.SetNull);
         tablo.Navigation(a => a.Kategori).AutoInclude();
     }

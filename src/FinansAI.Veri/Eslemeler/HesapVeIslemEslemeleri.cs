@@ -40,8 +40,9 @@ internal sealed class IslemEslemesi : IEntityTypeConfiguration<Islem>
             .HasValue<TransferIslemi>("Transfer");
         tablo.Property<string>("Tur").HasMaxLength(20);
 
-        // İşlemi olan hesap silinemez; kullanıcı onu arşivler.
-        tablo.HasOne<Hesap>().WithMany().HasForeignKey(i => i.HesapId).OnDelete(DeleteBehavior.Restrict);
+        // İşlemi olan hesap silinemez, arşivlenir. "Restrict" yerine "NoAction": denetim komutun sonunda yapılır,
+        // böylece kullanıcı silinirken hesapları ve işlemleri birlikte gidebilir.
+        tablo.HasOne<Hesap>().WithMany().HasForeignKey(i => i.HesapId).OnDelete(DeleteBehavior.NoAction);
         tablo.HasMany(i => i.Etiketler).WithMany().UsingEntity("IslemEtiketleri");
         tablo.Navigation(i => i.Etiketler).AutoInclude();
         tablo.HasIndex(i => new { i.KullaniciId, i.Tarih });
@@ -60,7 +61,7 @@ internal sealed class KategoriliIslemEslemesi : IEntityTypeConfiguration<Kategor
 internal sealed class TransferEslemesi : IEntityTypeConfiguration<TransferIslemi>
 {
     public void Configure(EntityTypeBuilder<TransferIslemi> tablo) =>
-        tablo.HasOne<Hesap>().WithMany().HasForeignKey(t => t.KarsiHesapId).OnDelete(DeleteBehavior.Restrict);
+        tablo.HasOne<Hesap>().WithMany().HasForeignKey(t => t.KarsiHesapId).OnDelete(DeleteBehavior.NoAction);
 }
 
 internal sealed class EtiketEslemesi : IEntityTypeConfiguration<Etiket>
@@ -81,7 +82,7 @@ internal sealed class KategoriEslemesi : IEntityTypeConfiguration<Kategori>
         tablo.Property(k => k.Ad).HasMaxLength(40);
         tablo.Property(k => k.Renk).HasMaxLength(7);
         tablo.Property(k => k.Simge).HasMaxLength(40);
-        tablo.HasOne(k => k.UstKategori).WithMany().HasForeignKey(k => k.UstKategoriId).OnDelete(DeleteBehavior.Restrict);
+        tablo.HasOne(k => k.UstKategori).WithMany().HasForeignKey(k => k.UstKategoriId).OnDelete(DeleteBehavior.NoAction);
         tablo.HasIndex(k => new { k.KullaniciId, k.Tur, k.Ad }).IsUnique();
     }
 }

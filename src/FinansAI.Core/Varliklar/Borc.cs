@@ -40,15 +40,23 @@ public sealed class Borc : KullaniciyaAitVarlik
 
     public Taksit? SiradakiTaksit => _taksitler.Where(t => !t.Odendi).MinBy(t => t.Sira);
 
-    public void TaksitOde(int sira, DateOnly tarih)
+    /// <param name="islemId">Ödemenin hesaba yansıdığı işlem; geri alınırken o da silinir.</param>
+    public void TaksitOde(int sira, DateOnly tarih, int? islemId = null)
     {
         var taksit = TaksitBul(sira);
         if (taksit.Odendi)
             throw new DogrulamaHatasi("Taksit", $"{sira}. taksit zaten ödenmiş.");
-        taksit.Ode(tarih);
+        taksit.Ode(tarih, islemId);
     }
 
-    public void OdemeyiGeriAl(int sira) => TaksitBul(sira).GeriAl();
+    /// <summary>Taksiti yeniden ödenmemiş yapar ve bağlı işlemin numarasını döndürür.</summary>
+    public int? OdemeyiGeriAl(int sira)
+    {
+        var taksit = TaksitBul(sira);
+        var islemId = taksit.IslemId;
+        taksit.GeriAl();
+        return islemId;
+    }
 
     private Taksit TaksitBul(int sira) =>
         _taksitler.Find(t => t.Sira == sira) ?? throw new DogrulamaHatasi("Taksit", $"{sira}. taksit yok.");
@@ -83,11 +91,21 @@ public sealed class Taksit
     public decimal Tutar { get; private set; }
     public DateOnly Vade { get; private set; }
     public DateOnly? OdemeTarihi { get; private set; }
+    public int? IslemId { get; private set; }
 
     public bool Odendi => OdemeTarihi is not null;
 
     public bool Gecikti(DateOnly bugun) => !Odendi && Vade < bugun;
 
-    internal void Ode(DateOnly tarih) => OdemeTarihi = tarih;
-    internal void GeriAl() => OdemeTarihi = null;
+    internal void Ode(DateOnly tarih, int? islemId)
+    {
+        OdemeTarihi = tarih;
+        IslemId = islemId;
+    }
+
+    internal void GeriAl()
+    {
+        OdemeTarihi = null;
+        IslemId = null;
+    }
 }

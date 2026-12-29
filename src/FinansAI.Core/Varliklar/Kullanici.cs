@@ -43,6 +43,9 @@ public sealed class Kullanici : TemelVarlik
     /// <summary>Son kabul edilen kodun zaman adımı. Aynı kodun ikinci kez kullanılmasını engeller.</summary>
     public long SonIkiAdimZamani { get; private set; }
 
+    /// <summary>Tanıtım hesabı. Örnek veri içerir ve her açılışta sıfırdan kurulur.</summary>
+    public bool Tanitim { get; private set; }
+
     public bool IkiAdimAcik => IkiAdimSirri is not null;
 
     public IReadOnlyCollection<KurtarmaKodu> KurtarmaKodlari => _kurtarmaKodlari;
@@ -60,6 +63,8 @@ public sealed class Kullanici : TemelVarlik
                     "Kullanıcı adında yalnızca İngilizce harf, rakam, nokta, tire ve alt çizgi olabilir.");
         return temiz.ToLowerInvariant();
     }
+
+    public void TanitimYap() => Tanitim = true;
 
     public void AdSoyadDegistir(string adSoyad) =>
         AdSoyad = Dogrula.Metin(adSoyad, nameof(AdSoyad), "Ad soyad", 80, 2);
