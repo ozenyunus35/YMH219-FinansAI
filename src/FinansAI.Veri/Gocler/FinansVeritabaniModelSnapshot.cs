@@ -69,6 +69,39 @@ namespace FinansAI.Veri.Gocler
                     b.ToTable("Abonelikler", (string)null);
                 });
 
+            modelBuilder.Entity("FinansAI.Core.Varliklar.Ayar", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Deger")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("GuncellenmeUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("KullaniciId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("OlusturulmaUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KullaniciId", "Ad")
+                        .IsUnique();
+
+                    b.ToTable("Ayarlar", (string)null);
+                });
+
             modelBuilder.Entity("FinansAI.Core.Varliklar.Borc", b =>
                 {
                     b.Property<int>("Id")
@@ -633,6 +666,15 @@ namespace FinansAI.Veri.Gocler
                         .IsRequired();
 
                     b.Navigation("Kategori");
+                });
+
+            modelBuilder.Entity("FinansAI.Core.Varliklar.Ayar", b =>
+                {
+                    b.HasOne("FinansAI.Core.Varliklar.Kullanici", null)
+                        .WithMany()
+                        .HasForeignKey("KullaniciId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("FinansAI.Core.Varliklar.Borc", b =>
