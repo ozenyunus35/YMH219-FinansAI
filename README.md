@@ -79,7 +79,7 @@ Diyagramlar `belgeler/uml` klasöründedir.
 - Parolalar PBKDF2-HMAC-SHA512 (210.000 yineleme) ile özetlenir, düz metin saklanmaz.
 - İsteğe bağlı iki adımlı doğrulama (TOTP) ve tek seferlik kurtarma kodları.
 - Art arda hatalı girişte katlanarak artan geçici kilit, boşta kalınca otomatik kilit.
-- Veritabanı dosyası bütünüyle şifrelidir; anahtar Windows DPAPI ile korunur.
+- Veritabanı dosyası bütünüyle şifrelidir (ChaCha20); anahtar Windows DPAPI ile korunur. Yedekler AES-256-GCM ile şifrelenir.
 - Her kullanıcı yalnızca kendi verisine erişebilir; bu kural veri katmanında zorunlu tutulur.
 - Güvenlik günlüğü imzalı bir zincirdir, sonradan değiştirilirse anlaşılır.
 - Depoda parola, API anahtarı ya da bağlantı cümlesi yoktur.

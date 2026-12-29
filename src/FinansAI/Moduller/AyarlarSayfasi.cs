@@ -97,7 +97,7 @@ public sealed class AyarlarSayfasi : Modul
             new AyarSatiri("Yedekten dön", "Şu anki kayıtların yerine yedektekiler gelir. Uygulama yeniden açılır.", Dugmeler.Tehlikeli("Yedek seç", "upload", (_, _) => YedektenDon())));
         _hakkindaKarti = new AyarKarti("Hakkında",
             new AyarSatiri($"FinansAI {Application.ProductVersion.Split('+')[0]}", "YMH219 Nesne Tabanlı Programlama dönem projesi, Fırat Üniversitesi, Aralık 2026."),
-            new AyarSatiri("Veriler nerede?", "Yalnızca bu bilgisayarda, AES ile şifreli bir dosyada. Anahtarı Windows hesabın korur."),
+            new AyarSatiri("Veriler nerede?", "Yalnızca bu bilgisayarda, ChaCha20 ile şifreli bir dosyada. Anahtarı Windows hesabın korur."),
             new AyarSatiri("Açık kaynak bileşenler", "Inter yazı tipi (OFL), Lucide simgeleri (ISC), ML.NET ve SQLite3 Multiple Ciphers (MIT)."));
 
         Ust.Goster("Ayarlar");
