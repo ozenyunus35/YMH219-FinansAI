@@ -35,3 +35,9 @@ public sealed class DepolamaHatasi : FinansHatasi
 {
     public DepolamaHatasi(string mesaj, Exception? icHata = null) : base(mesaj, icHata) { }
 }
+
+/// <summary>Fiş fotoğrafı açılamadığında ya da bilgisayarda yazı tanıma bulunmadığında fırlatılır.</summary>
+public sealed class FisOkumaHatasi : FinansHatasi
+{
+    public FisOkumaHatasi(string mesaj, Exception? icHata = null) : base(mesaj, icHata) { }
+}

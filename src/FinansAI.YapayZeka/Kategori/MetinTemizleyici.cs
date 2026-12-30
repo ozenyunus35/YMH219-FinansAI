@@ -12,6 +12,19 @@ public static class MetinTemizleyici
         "istanbul", "ankara", "izmir", "elazig", "malatya", "bursa", "antalya", "kadikoy", "besiktas", "sisli", "merkez", "subesi", "sube", "avm", "magaza"
     ];
 
+    /// <summary>Küçük harfe çevirir ve Türkçe harfleri sadeleştirir; rakam ve noktalama yerinde kalır.</summary>
+    public static string HarfleriSadelestir(string metin) => string.Concat(metin.Select(c => c switch
+    {
+        'ı' or 'I' or 'İ' => 'i',
+        'ş' or 'Ş' => 's',
+        'ğ' or 'Ğ' => 'g',
+        'ü' or 'Ü' => 'u',
+        'ö' or 'Ö' => 'o',
+        'ç' or 'Ç' => 'c',
+        'â' or 'Â' => 'a',
+        _ => char.ToLowerInvariant(c)
+    }));
+
     public static string Temizle(string metin)
     {
         var sade = new StringBuilder(metin.Length);

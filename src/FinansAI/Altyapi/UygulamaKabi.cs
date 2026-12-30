@@ -49,6 +49,7 @@ public static class UygulamaKabi
         servisler.AddSingleton<AbonelikServisi>();
         servisler.AddSingleton<BorcServisi>();
         servisler.AddSingleton<RaporServisi>();
+        servisler.AddSingleton<TakvimServisi>();
 
         servisler.AddSingleton<EkstreOkuyucu, CsvOkuyucu>();
         servisler.AddSingleton<EkstreOkuyucu, ExcelOkuyucu>();
@@ -59,6 +60,7 @@ public static class UygulamaKabi
         servisler.AddSingleton<TasarrufOnericisi>();
         foreach (var kural in UyariServisi.TumKurallar()) servisler.AddSingleton(kural);
         servisler.AddSingleton<UyariServisi>();
+        servisler.AddSingleton<FisOkuyucu>();
 
         servisler.AddSingleton<FinansAraci, HesaplarAraci>();
         servisler.AddSingleton<FinansAraci, AylikOzetAraci>();

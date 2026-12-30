@@ -5,6 +5,7 @@ using FinansAI.Core.Arayuzler;
 using FinansAI.Core.Ortak;
 using FinansAI.Core.Servisler;
 using FinansAI.Core.Varliklar;
+using FinansAI.YapayZeka;
 
 namespace FinansAI.Formlar;
 
@@ -67,15 +68,13 @@ public sealed class IslemFormu : KayitFormu
 
     public int? DuzenlenenId => _duzenlenen?.Id;
 
-    /// <summary>Hesap ve kategori listelerini yeniler; formdaki seçimler korunur.</summary>
+    /// <summary>Hesap ve kategori listelerini yeniler; formdaki seçimler korunur. Arşivlenmiş hesap yalnızca düzenlenen kayıt ona aitse listelenir.</summary>
     public void ListeleriVer(IReadOnlyList<Hesap> hesaplar, IReadOnlyList<Kategori> kategoriler)
     {
         (_hesaplar, _kategoriler) = (hesaplar, kategoriler);
         Dolduruluyorken(() =>
         {
-            ListeOgesi[] ogeler = [.. hesaplar.Select(h => new ListeOgesi(h.Id, h.Ad))];
-            ListeyiDoldur(_hesap, ogeler, _hesap.EditValue as int? ?? hesaplar.FirstOrDefault()?.Id);
-            ListeyiDoldur(_karsi, ogeler, _karsi.EditValue as int?);
+            HesaplariDoldur(_hesap.EditValue as int?, _karsi.EditValue as int?);
             KategorileriDoldur(_kategori.EditValue as int?);
         });
         TureGoreDuzenle();
@@ -88,6 +87,7 @@ public sealed class IslemFormu : KayitFormu
         _kategoriElle = false;
         Dolduruluyorken(() =>
         {
+            HesaplariDoldur(_hesap.EditValue as int?, null);
             _tutar.EditValue = _karsiTutar.EditValue = null;
             _aciklama.Text = _etiketler.Text = "";
             _kategori.EditValue = null;
@@ -96,6 +96,19 @@ public sealed class IslemFormu : KayitFormu
         TureGoreDuzenle();
         _tutar.Select();
     }
+
+    /// <summary>Fişten okunanları yeni bir gider olarak yazar. Okunamayan alan boş kalır, kaydetmek kullanıcıya kalır.</summary>
+    public void FisiYaz(FisBilgisi fis)
+    {
+        Yeni();
+        _tur.Sec(Array.IndexOf(_turler, IslemTuru.Gider));
+        _tutar.EditValue = fis.Tutar;
+        if (fis.Tarih is { } tarih) TarihiYaz(tarih);
+        // Açıklama en son yazılır; kategori önerisi bu yazıyla başlar.
+        _aciklama.Text = fis.Isyeri ?? "";
+    }
+
+    public void TarihiYaz(DateOnly tarih) => _tarih.EditValue = tarih.Zaman();
 
     /// <summary>Formu hesaplar arası aktarıma çevirir.</summary>
     public void TransferSec() => _tur.Sec(Array.IndexOf(_turler, IslemTuru.Transfer));
@@ -110,8 +123,7 @@ public sealed class IslemFormu : KayitFormu
             KategorileriDoldur(satir.KategoriId);
             _tutar.EditValue = Math.Abs(satir.Tutar);
             _aciklama.Text = satir.Aciklama;
-            _hesap.EditValue = satir.HesapId;
-            _karsi.EditValue = satir.KarsiHesapId;
+            HesaplariDoldur(satir.HesapId, satir.KarsiHesapId);
             _karsiTutar.EditValue = satir.KarsiTutar;
             _tarih.EditValue = satir.Tarih.Zaman();
             _etiketler.Text = satir.Etiketler;
@@ -150,6 +162,13 @@ public sealed class IslemFormu : KayitFormu
         Goster(_karsiTutar, transfer && Birim(_hesap) is { } a && Birim(_karsi) is { } b && a != b);
 
         ParaBirimi? Birim(LookUpEdit kutu) => _hesaplar.FirstOrDefault(h => h.Id == kutu.EditValue as int?)?.ParaBirimi;
+    }
+
+    private void HesaplariDoldur(int? hesap, int? karsi)
+    {
+        ListeOgesi[] ogeler = [.. _hesaplar.Where(h => !h.Arsivlendi || h.Id == _duzenlenen?.HesapId || h.Id == _duzenlenen?.KarsiHesapId).Select(h => new ListeOgesi(h.Id, h.Arsivlendi ? $"{h.Ad} (arşivde)" : h.Ad))];
+        ListeyiDoldur(_hesap, ogeler, ogeler.Any(o => o.Id == hesap) ? hesap : ogeler.FirstOrDefault()?.Id);
+        ListeyiDoldur(_karsi, ogeler, ogeler.Any(o => o.Id == karsi) ? karsi : null);
     }
 
     private void KategorileriDoldur(int? secili)

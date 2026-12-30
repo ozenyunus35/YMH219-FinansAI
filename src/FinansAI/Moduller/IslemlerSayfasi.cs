@@ -1,3 +1,6 @@
+using System.Globalization;
+using DevExpress.LookAndFeel;
+using DevExpress.Utils.Menu;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Views.Base;
 using DevExpress.XtraGrid.Views.Grid;
@@ -17,6 +20,7 @@ public sealed class IslemlerSayfasi : Modul
     private readonly IslemServisi _islemler;
     private readonly HesapServisi _hesaplar;
     private readonly KategoriServisi _kategoriler;
+    private readonly TimeProvider _saat;
     private readonly GridControl _izgara;
     private readonly GridView _gorunum;
     private readonly Segment _tur = new("Tümü", "Gider", "Gelir", "Transfer") { AccessibleName = "İşlem türü" };
@@ -25,15 +29,20 @@ public sealed class IslemlerSayfasi : Modul
     private readonly AramaKutusu _ara = new("Açıklama, kategori, etiket ara");
     private readonly Kart _formKarti = new("Yeni işlem");
     private readonly IslemFormu _form;
+    private readonly FisOkuyucu _fisOkuyucu;
+    private readonly HapDugme _fis;
     private int? _acilacak;
 
-    public IslemlerSayfasi(VeriOlaylari olaylar, IslemServisi islemler, HesapServisi hesaplar, KategoriServisi kategoriler, IKategoriTahminci tahminci, TimeProvider saat) : base(olaylar)
+    public IslemlerSayfasi(VeriOlaylari olaylar, IslemServisi islemler, HesapServisi hesaplar, KategoriServisi kategoriler, IKategoriTahminci tahminci, FisOkuyucu fisOkuyucu, TimeProvider saat) : base(olaylar)
     {
-        (_islemler, _hesaplar, _kategoriler) = (islemler, hesaplar, kategoriler);
+        (_islemler, _hesaplar, _kategoriler, _saat) = (islemler, hesaplar, kategoriler, saat);
+        _fisOkuyucu = fisOkuyucu;
+        _fis = new HapDugme("Fiş oku", "scan-text", tiklaninca: (_, _) => FisMenusunuAc()) { OkGoster = true };
 
         Ust.Goster("İşlemler");
         Ust.Ekle(
             Dugmeler.Yan("Ekstre yükle", "file-up", (_, _) => Git(typeof(EkstreSayfasi), "")),
+            _fis,
             Dugmeler.Yan("Excel", "file-down", (_, _) => ExceleAktar()),
             Dugmeler.Ana("İşlem ekle", "plus", (_, _) => YeniIslem()));
 
@@ -80,6 +89,7 @@ public sealed class IslemlerSayfasi : Modul
         _hesap.Degisti += (_, _) => Yenile();
         _ara.Aranan += (_, _) => Yenile();
 
+        AllowDrop = true;
         Sayfa.Satir(62, Ust);
         Sayfa.Satir(38, new AracSatiri([_tur, _donem, _hesap], [_ara]));
         Sayfa.DolanSatir(580, liste, new Hucre(_formKarti, Genislik: 352));
@@ -88,6 +98,17 @@ public sealed class IslemlerSayfasi : Modul
     public override void Istek(string ad)
     {
         if (ad == "yeni") YeniIslem();
+        else if (ad == "ornek-fis") FisiOku(() => OrnekFis.Ciz(_saat.Bugun()));
+        else if (ad.StartsWith("yeni:") && DateOnly.TryParse(ad[5..], CultureInfo.InvariantCulture, out var yeniGun))
+        {
+            YeniIslem();
+            _form.TarihiYaz(yeniGun);
+        }
+        else if (ad.StartsWith("gun:") && DateOnly.TryParse(ad[4..], CultureInfo.InvariantCulture, out var gun))
+        {
+            var donem = new Donem(Bicim.GunAy(gun), gun, gun);
+            SuzgecleriAc(donem, [(donem.Ad, donem)]);
+        }
         else if (ad == "transfer")
         {
             YeniIslem();
@@ -97,11 +118,7 @@ public sealed class IslemlerSayfasi : Modul
         {
             // Aranan kayıt başka bir dönemde olabilir; bu yüzden süzgeçler açılır.
             _acilacak = id;
-            _tur.SeciliIndeks = 0;
-            _hesap.Ayarla(null);
-            _ara.Metin = "";
-            _donem.Ayarla(new Donem("Bütün zamanlar", null, null));
-            Yenile();
+            SuzgecleriAc(new Donem("Bütün zamanlar", null, null), []);
         }
         else if (ad.StartsWith("hesap:") && int.TryParse(ad[6..], out var hesap))
         {
@@ -110,11 +127,20 @@ public sealed class IslemlerSayfasi : Modul
         }
     }
 
+    private void SuzgecleriAc(Donem donem, IReadOnlyList<(string, Donem)> ekDonem)
+    {
+        _tur.SeciliIndeks = 0;
+        _hesap.Ayarla(null);
+        _ara.Metin = "";
+        _donem.Doldur([.. Donem.Secenekler(_saat.Bugun()), .. ekDonem], donem);
+        Yenile();
+    }
+
     protected override async Task YukleAsync()
     {
         var hesaplar = (await _hesaplar.ListeleAsync(arsivDahil: true)).Select(h => h.Hesap).ToList();
         _hesap.Doldur([("Bütün hesaplar", null), .. hesaplar.Select(h => (h.Ad, (int?)h.Id))], _hesap.Secili);
-        _form.ListeleriVer([.. hesaplar.Where(h => !h.Arsivlendi)], await _kategoriler.ListeleAsync());
+        _form.ListeleriVer(hesaplar, await _kategoriler.ListeleAsync());
 
         var satirlar = await _islemler.ListeleAsync(new IslemFiltresi(_donem.Secili.Baslangic, _donem.Secili.Bitis,
             _tur.SeciliIndeks switch { 1 => IslemTuru.Gider, 2 => IslemTuru.Gelir, 3 => IslemTuru.Transfer, _ => null }, _hesap.Secili, null, _ara.Metin));
@@ -150,6 +176,66 @@ public sealed class IslemlerSayfasi : Modul
         _formKarti.Not = "";
         _form.Yeni();
     }
+
+    private void FisMenusunuAc()
+    {
+        var menu = new DXPopupMenu();
+        menu.Items.Add(new DXMenuItem("Fotoğraf seç", (_, _) => FotografSec()));
+        menu.Items.Add(new DXMenuItem("Panodaki görüntüyü oku", (_, _) => PanoyuOku()) { Enabled = Clipboard.ContainsImage() });
+        menu.Items.Add(new DXMenuItem("Örnek fişle dene", (_, _) => Istek("ornek-fis")) { BeginGroup = true });
+        MenuManagerHelper.ShowMenu(menu, UserLookAndFeel.Default, null, _fis, new Point(0, _fis.Height + 4));
+    }
+
+    private void FotografSec()
+    {
+        using var sec = new OpenFileDialog { Filter = $"Fiş fotoğrafı|{string.Join(";", FisOkuyucu.Uzantilar.Select(u => "*" + u))}", Title = "Fişin fotoğrafını seç" };
+        if (sec.ShowDialog(FindForm()) == DialogResult.OK) FisiOku(() => File.OpenRead(sec.FileName));
+    }
+
+    private void PanoyuOku() => FisiOku(() =>
+    {
+        using var resim = Clipboard.GetImage() ?? throw new FisOkumaHatasi("Panoda bir görüntü yok.");
+        var akis = new MemoryStream();
+        resim.Save(akis, System.Drawing.Imaging.ImageFormat.Png);
+        akis.Position = 0;
+        return akis;
+    });
+
+    private void FisiOku(Func<Stream> ac) => Guvenli.Calistir(this, async () =>
+    {
+        _fis.Enabled = false;
+        _formKarti.Not = "Fiş okunuyor...";
+        try
+        {
+            using var fotograf = ac();
+            var fis = await _fisOkuyucu.OkuAsync(fotograf);
+            if (fis.Bos) throw new FisOkumaHatasi("Fişteki yazılar okunamadı.\nFişi düz bir yere koyup ışığı iyi bir yerde, yakından çekmeyi dene.");
+            YeniIslem();
+            _form.FisiYaz(fis);
+            _formKarti.Not = "Fişten okundu";
+            Bildirim.Goster(this, fis.Tutar is null ? "Tutar okunamadı, onu sen yaz" : "Fiş okundu, kontrol edip kaydet");
+        }
+        finally
+        {
+            _fis.Enabled = true;
+            if (_formKarti.Not == "Fiş okunuyor...") _formKarti.Not = "";
+        }
+    });
+
+    protected override void OnDragEnter(DragEventArgs e)
+    {
+        base.OnDragEnter(e);
+        if (BirakilanFotograf(e) is not null) e.Effect = DragDropEffects.Copy;
+    }
+
+    protected override void OnDragDrop(DragEventArgs e)
+    {
+        base.OnDragDrop(e);
+        if (BirakilanFotograf(e) is { } yol) FisiOku(() => File.OpenRead(yol));
+    }
+
+    private static string? BirakilanFotograf(DragEventArgs e) =>
+        (e.Data?.GetData(DataFormats.FileDrop) as string[])?.FirstOrDefault(y => FisOkuyucu.Uzantilar.Contains(Path.GetExtension(y).ToLowerInvariant()));
 
     private void Sil(IslemSatiri satir)
     {

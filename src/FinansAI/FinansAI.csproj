@@ -3,7 +3,8 @@
   <!-- Arayüz: Windows Forms + DevExpress. İş kuralı içermez, yalnızca servisleri çağırır. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- Sürüm numarası, Windows'un kendi yazı tanımasını (Windows.Media.Ocr) kullanabilmek için gerekir. -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>Gorseller\finansai.ico</ApplicationIcon>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>

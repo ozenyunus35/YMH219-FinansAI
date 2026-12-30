@@ -1,0 +1,110 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using FinansAI.YapayZeka.Kategori;
+
+namespace FinansAI.YapayZeka;
+
+/// <summary>Fişten okunabilen bilgiler. Bulunamayan alan null kalır; uydurma değer yazılmaz.</summary>
+public sealed record FisBilgisi(string? Isyeri, DateOnly? Tarih, decimal? Tutar)
+{
+    public bool Bos => Isyeri is null && Tarih is null && Tutar is null;
+}
+
+/// <summary>Fotoğrafta tanınan bir sözcük ve sol üst köşesine göre yeri (piksel).</summary>
+public readonly record struct OkunanKelime(string Metin, double X, double Y, double En, double Boy);
+
+/// <summary>
+/// Fotoğraftan çıkarılan düz yazıda iş yerini, tarihi ve ödenen toplamı bulur. Yazı tanıma kusurlu
+/// olabildiği için (O yerine 0, virgül yerine nokta gibi) kurallar buna göre esnektir.
+/// </summary>
+public static partial class FisCozucu
+{
+    /// <summary>Toplamı gösteren sözcükler, güvenilirden az güvenilire.</summary>
+    private static readonly string[][] _toplamAdlari = [["genel toplam", "odenecek", "odenen"], ["toplam", "toplan", "t0plam"], ["tutar", "nakit", "kredi karti", "kredi"]];
+
+    private static readonly string[] _toplamDegil = ["kdv", "ara toplam", "indirim", "para ustu", "topkdv", "matrah", "puan"];
+
+    private static readonly string[] _isyeriDegil = ["tarih", "saat", "fis", "fatura", "vergi", "mersis", "tel", "adres", "kasa", "kasiyer", "tesekkur", "hosgeldiniz", "hos geldiniz", "ettn", "e arsiv", "bilgi fisi", "musteri"];
+
+    public static FisBilgisi Coz(string metin, DateOnly bugun)
+    {
+        var satirlar = metin.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        return new FisBilgisi(IsyeriBul(satirlar), TarihBul(metin, bugun), TutarBul(satirlar));
+    }
+
+    /// <summary>
+    /// Sözcükleri konumlarına göre satırlara toplar. Yazı tanıma, "TOPLAM" ile karşısındaki tutarı ayrı
+    /// parçalar olarak verir; aynı hizadakiler birleştirilmezse tutarın neye ait olduğu anlaşılmaz.
+    /// </summary>
+    /// <param name="aci">Yazının eğikliği, derece. Eğri çekilmiş fotoğrafta hizayı düzeltmek için kullanılır.</param>
+    public static string SatirlaraTopla(IEnumerable<OkunanKelime> kelimeler, double aci = 0)
+    {
+        var (sin, cos) = Math.SinCos(-aci * Math.PI / 180);
+        var satirlar = new List<(double Orta, double Boy, List<(double X, string Metin)> Kelimeler)>();
+        foreach (var (metin, x, y, en, boy) in kelimeler.Select(k => (k.Metin, X: k.X * cos - (k.Y + k.Boy / 2) * sin, Y: k.X * sin + (k.Y + k.Boy / 2) * cos, k.En, k.Boy)).OrderBy(k => k.Y))
+        {
+            var i = satirlar.FindLastIndex(s => Math.Abs(s.Orta - y) < Math.Max(s.Boy, boy) * 0.5);
+            if (i < 0) satirlar.Add((y, boy, [(x, metin)]));
+            else satirlar[i].Kelimeler.Add((x, metin));
+        }
+        return string.Join('\n', satirlar.OrderBy(s => s.Orta).Select(s => string.Join(' ', s.Kelimeler.OrderBy(k => k.X).Select(k => k.Metin))));
+    }
+
+    private static string? IsyeriBul(IEnumerable<string> satirlar)
+    {
+        foreach (var satir in satirlar.Take(6))
+        {
+            var sade = Sade(satir);
+            if (sade.Count(char.IsLetter) < 3 || satir.Count(char.IsDigit) > satir.Length / 3 || _isyeriDegil.Any(sade.Contains)) continue;
+            return satir.Length > 60 ? satir[..60] : satir;
+        }
+        return null;
+    }
+
+    private static DateOnly? TarihBul(string metin, DateOnly bugun)
+    {
+        foreach (Match m in TarihKalibi().Matches(metin))
+        {
+            var yil = int.Parse(m.Groups[3].Value);
+            if (yil < 100) yil += 2000;
+            var (gun, ay) = (int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value));
+            if (ay is < 1 or > 12 || gun < 1 || yil < 2000 || yil > 2100 || gun > DateTime.DaysInMonth(yil, ay)) continue;
+            var tarih = new DateOnly(yil, ay, gun);
+            // Gelecekteki ya da çok eski bir tarih büyük olasılıkla yanlış okunmuştur.
+            if (tarih <= bugun.AddDays(1) && tarih > bugun.AddYears(-3)) return tarih;
+        }
+        return null;
+    }
+
+    private static decimal? TutarBul(IReadOnlyList<string> satirlar)
+    {
+        foreach (var adlar in _toplamAdlari)
+            for (var i = satirlar.Count - 1; i >= 0; i--)
+            {
+                var sade = Sade(satirlar[i]);
+                if (!adlar.Any(sade.Contains) || _toplamDegil.Any(sade.Contains)) continue;
+                // Sağa yaslı tutar bazen bir alt satıra ayrı yazı olarak düşer.
+                var tutar = SonTutar(satirlar[i]);
+                if (tutar is null && i + 1 < satirlar.Count && !satirlar[i + 1].Any(char.IsLetter)) tutar = SonTutar(satirlar[i + 1]);
+                if (tutar is not null) return tutar;
+            }
+        return null;
+    }
+
+    private static decimal? SonTutar(string satir)
+    {
+        var eslesme = TutarKalibi().Matches(satir).LastOrDefault();
+        if (eslesme is null) return null;
+        var tam = eslesme.Groups[1].Value.Replace(".", "").Replace(",", "").Replace(" ", "");
+        return decimal.TryParse($"{tam}.{eslesme.Groups[2].Value}", NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var tutar) && tutar > 0 ? tutar : null;
+    }
+
+    private static string Sade(string metin) => MetinTemizleyici.HarfleriSadelestir(metin);
+
+    [GeneratedRegex(@"\b(\d{1,2})\s?[./\-]\s?(\d{1,2})\s?[./\-]\s?(\d{4}|\d{2})\b")]
+    private static partial Regex TarihKalibi();
+
+    /// <summary>Kuruşu olan sayılar: 1.234,56 ya da 45.90 ya da "1 234,50".</summary>
+    [GeneratedRegex(@"(\d{1,3}(?:[., ]\d{3})+|\d+)\s?[.,]\s?(\d{2})(?!\d)")]
+    private static partial Regex TutarKalibi();
+}
