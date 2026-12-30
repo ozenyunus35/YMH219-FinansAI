@@ -77,6 +77,8 @@ EkstreOkuyucu <|-- ExcelOkuyucu
 IKategoriTahminci <|.. KategoriTahminci
 UyariServisi --> AnalizServisi
 TakvimServisi --> AnalizServisi
+NakitAkisiTahmincisi --> AnalizServisi
+NakitAkisiTahmincisi ..> TekrarBulucu
 UyariServisi o-- "*" UyariKurali
 UyariKurali <|-- SiraDisiTutarKurali
 UyariKurali <|-- CiftKayitKurali

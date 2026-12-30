@@ -18,7 +18,7 @@ Fırat Üniversitesi Yazılım Mühendisliği, YMH219 Nesne Tabanlı Programlama
 |---|---|
 | **Özet** | Net varlık, ayın geliri ve gideri, ay sonu tahmini, finans sağlığı puanı, ilgilenilmesi gerekenler |
 | **Hareketler** | Gelir, gider ve transferler; banka, kart ve nakit hesaplar; Excel ve CSV ekstre yükleme; fiş fotoğrafından kayıt |
-| **Planlama** | Kategori bütçeleri, birikim hedefleri, düzenli ödemeler, taksitli borç ve alacaklar, ay takvimi |
+| **Planlama** | Kategori bütçeleri, birikim hedefleri, düzenli ödemeler, taksitli borç ve alacaklar, ay takvimi, nakit akışı |
 | **Raporlar** | Aylık rapor, yıllık rapor ve hesap özeti; PDF ve Excel çıktısı |
 | **Asistan** | "Bu ay neden çok harcadım?" gibi soruları kayıtlarına bakarak yanıtlar |
 | **Ayarlar** | İki adımlı giriş, otomatik kilit, güvenlik günlüğü, kategoriler, döviz kurları, şifreli yedek |
@@ -33,6 +33,8 @@ Fırat Üniversitesi Yazılım Mühendisliği, YMH219 Nesne Tabanlı Programlama
 
 - **Kategori tahmini:** ML.NET ile bilgisayarda eğitilen metin sınıflandırma modeli. Kullanıcı bir kategoriyi düzelttikçe
   onun seçimlerinden öğrenir. Emin değilse tahmin yazmaz, sorar.
+- **Nakit akışı:** maaş, fatura ve kira gibi her ay tekrarlayanları kayıtlardan bulur, paranın hangi gün azalacağını hesaplar.
+  "Bunu alırsam ne olur?" diye bir harcama denenebilir.
 - **Ay sonu tahmini:** geçmiş ayların aynı dönemine bakarak kalan günlerde ne kadar harcanacağını hesaplar.
 - **Uyarılar:** alışılmışın çok üstündeki harcama, iki kez çekilmiş olabilecek ödeme, zamlanan abonelik. Görülen uyarı kapatılabilir.
 - **Fiş okuma:** fişin fotoğrafından iş yerini, tarihi ve tutarı bulup formu doldurur. Yazıyı Windows'un kendi tanıma bileşeni okur;
