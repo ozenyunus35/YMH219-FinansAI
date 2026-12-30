@@ -27,6 +27,8 @@ public sealed class Bildirim : CizimKontrolu
         // Köşeleri yuvarlatmak için bölge kullanılır; altındaki sayfa saydam çizilemez.
         using (var yol = Cizim.YuvarlakKose(new RectangleF(0, 0, b.Width, b.Height), b.Height / 2f)) b.Region = new Region(yol);
         b.BringToFront();
+        // Uzun yazı okunabilsin diye daha geç kapanır.
+        b._sure.Interval = Math.Max(2600, 1400 + 55 * metin.Length);
         b._sure.Start();
     }
 

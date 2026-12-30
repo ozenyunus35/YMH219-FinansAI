@@ -41,6 +41,17 @@ public abstract class KayitFormu : UserControl
 
     protected abstract Task KaydetAsync();
 
+    /// <summary>Pencere kaydetmeden kapatılırken sorulur; kullanıcının geri dönüşü olmayan bir kaybı varsa false döner.</summary>
+    public virtual bool KapatilabilirMi() => true;
+
+    /// <summary>Sayfanın içindeki formda da Enter kaydeder. Pencerelerde bunu pencerenin varsayılan düğmesi yapar.</summary>
+    protected override bool ProcessDialogKey(Keys tus)
+    {
+        if (tus != Keys.Enter || _kaydet is null || FindForm()?.AcceptButton is not null) return base.ProcessDialogKey(tus);
+        _kaydet.PerformClick();
+        return true;
+    }
+
     /// <summary>İş sürerken ana düğmede görünen yazı.</summary>
     protected virtual string BekleMetni => "Kaydediliyor...";
 
@@ -80,7 +91,7 @@ public abstract class KayitFormu : UserControl
         PerformLayout();
     }
 
-    /// <summary>İki kısa alanı aynı satıra koyar.</summary>
+    /// <summary>İki kısa alanı aynı satıra koyar. Sağdaki gizliyse soldaki satırı kaplar.</summary>
     protected void YanYana(Control sol, Control sag) => _yanindaki[sol] = sag;
 
     protected bool Gorunur(Control kutu) => !_gizliler.Contains(kutu);
@@ -240,7 +251,7 @@ public abstract class KayitFormu : UserControl
         foreach (var alan in _alanlar)
         {
             if (_gizliler.Contains(alan.Kutu) || _yanindaki.ContainsValue(alan.Kutu)) continue;
-            if (_yanindaki.TryGetValue(alan.Kutu, out var sag))
+            if (_yanindaki.TryGetValue(alan.Kutu, out var sag) && !_gizliler.Contains(sag))
             {
                 var en = (Width - 12 * k) / 2;
                 Yerlestir(alan, 0, y, en, k);
@@ -377,6 +388,16 @@ public sealed class KayitPenceresi : XtraForm
     {
         Boyutla();
         base.OnLoad(e);
+    }
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        base.OnFormClosing(e);
+        if (DialogResult != DialogResult.OK && e.CloseReason == CloseReason.UserClosing && !_form.KapatilabilirMi())
+        {
+            DialogResult = DialogResult.None;
+            e.Cancel = true;
+        }
     }
 
     /// <summary>Formun alanları değişince pencereyi içeriğine göre yeniden boyutlar.</summary>

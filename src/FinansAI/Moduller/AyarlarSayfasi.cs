@@ -78,13 +78,13 @@ public sealed class AyarlarSayfasi : Modul
         };
         _gorunumKarti = new AyarKarti("Görünüm",
             new AyarSatiri("Tema", "Projeksiyonda ve gün ışığında açık tema daha rahat okunur.", _tema),
-            new AyarSatiri("Kısayollar", "Ctrl K ara, Ctrl N yeni işlem, Ctrl 1-5 bölümler, Ctrl L kilitle."));
+            new AyarSatiri("Kısayollar", "Ctrl K ara, Ctrl N yeni işlem, Ctrl 1-5 bölümler, Ctrl L oturumu kapat."));
 
         (_kategoriIzgara, _kategoriGorunum) = Izgara.Olustur("kategoriler");
         _kategoriGorunum.Sutun(nameof(KategoriSatiri.Ad), "Kategori", 260).EtiketYap(nameof(KategoriSatiri.Renk));
         _kategoriGorunum.Sutun(nameof(KategoriSatiri.Ust), "Bağlı olduğu", 200, soluk: true);
         _kategoriGorunum.Sutun(nameof(KategoriSatiri.Tur), "Tür", 120, soluk: true);
-        _kategoriGorunum.DoubleClick += (_, _) => KategoriFormuAc(_kategoriGorunum.Secili<KategoriSatiri>()?.Kayit);
+        _kategoriGorunum.CiftTiklaninca<KategoriSatiri>(s => KategoriFormuAc(s.Kayit));
         _kategoriKarti.Controls.Add(_kategoriIzgara);
         _kategoriAraclari = new AracSatiri([
             Dugmeler.Ana("Kategori ekle", "plus", (_, _) => KategoriFormuAc(null)),
@@ -210,7 +210,7 @@ public sealed class AyarlarSayfasi : Modul
 
     private async Task KategorileriYukleAsync()
     {
-        _kategoriIzgara.DataSource = (await _kategoriler.ListeleAsync()).Select(k => new KategoriSatiri(k)).ToList();
+        _kategoriGorunum.VeriyiYenile((await _kategoriler.ListeleAsync()).Select(k => new KategoriSatiri(k)).ToList(), s => s.Kayit.Id);
         Diz((_kategoriAraclari, 40), (_kategoriKarti, 560));
     }
 
@@ -249,7 +249,7 @@ public sealed class AyarlarSayfasi : Modul
             new AyarSatiri("Kategori tahmini", $"Bu bilgisayarda çalışır, senin {ornek} seçiminden öğrendi. Kategori düzelttikçe iyileşir.", Dugmeler.Yan("Yeniden öğren", "refresh-cw", (_, _) => YenidenOgren())),
             new AyarSatiri("Kapattığın uyarılar", kapatilan == 0 ? "Çarpıya bastığın uyarı ve öneriler bir daha gösterilmez. Şu an kapatılmış olan yok." : $"{kapatilan} uyarı ya da öneriyi kapattın, bir daha gösterilmiyor.", geriGetir),
             new AyarSatiri("Claude API anahtarı", anahtarVar ? "Kayıtlı. Şifreli veritabanında duruyor, bir daha gösterilmez." : "Eklemezsen asistan internetsiz, ücretsiz motorla çalışır.", _anahtar),
-            new AyarSatiri("Claude ile yanıtla", "Açıkken sorun ve gereken özet rakamlar Claude'a gönderilir. Kapalıyken hiçbir veri çıkmaz.", _bulutIzni));
+            new AyarSatiri("Claude ile yanıtla", !anahtarVar ? "Önce yukarıdan anahtar ekle. Kapalıyken hiçbir veri çıkmaz." : "Açıkken sorun ve gereken özet rakamlar Claude'a gönderilir. Kapalıyken hiçbir veri çıkmaz.", _bulutIzni));
         Diz((_yapayZekaKarti, _yapayZekaKarti.GerekenYukseklik));
     }
 

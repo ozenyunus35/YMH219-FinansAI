@@ -38,8 +38,7 @@ public sealed class FrmAna : XtraForm
         _ust.TemaBasildi += (_, _) => TemaDegistir();
         _ust.ProfileEkle("Ayarlar", () => Ac(typeof(AyarlarSayfasi)), ayrac: true);
         _ust.ProfileEkle("Güvenlik günlüğü", () => Ac(typeof(AyarlarSayfasi), "guvenlik"));
-        _ust.ProfileEkle("Kilitle", OturumuKapat, ayrac: true);
-        _ust.ProfileEkle("Çıkış yap", OturumuKapat);
+        _ust.ProfileEkle("Oturumu kapat", OturumuKapat, ayrac: true);
         _sekmeler.Secildi += (_, tur) => Ac(tur);
 
         Controls.Add(_icerik);
@@ -126,9 +125,9 @@ public sealed class FrmAna : XtraForm
         if (islenen.Islenen > 0)
         {
             _olaylar.Bildir();
-            Bildirim.Goster(this, $"{islenen.Islenen} düzenli ödeme işlendi");
         }
-        foreach (var uyari in islenen.Uyarilar.Take(1)) Bildirim.Goster(this, uyari);
+        string[] iletiler = [.. islenen.Islenen > 0 ? [$"{islenen.Islenen} düzenli ödeme işlendi"] : Array.Empty<string>(), .. islenen.Uyarilar.Take(1)];
+        if (iletiler.Length > 0) Bildirim.Goster(this, string.Join(". ", iletiler));
 
         if (IsDisposed) return;
         var ornekler = await _kap.GetRequiredService<IslemServisi>().EgitimOrnekleriAsync();

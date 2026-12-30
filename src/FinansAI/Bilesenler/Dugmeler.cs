@@ -21,6 +21,7 @@ public enum DugmeTuru
 public class HapDugme : CizimKontrolu, IButtonControl
 {
     private bool _basili;
+    private readonly ToolTip? _ipucu;
 
     public HapDugme(string metin, string simge = "", DugmeTuru tur = DugmeTuru.Yan, EventHandler? tiklaninca = null)
     {
@@ -49,7 +50,15 @@ public class HapDugme : CizimKontrolu, IButtonControl
     public float YaziBoyu { get; init; } = 13.5f;
 
     /// <summary>Yalnızca simgesi olan yuvarlak düğme. Adı ekran okuyucular için yine verilir.</summary>
-    public bool YalnizSimge { get; init; }
+    public bool YalnizSimge
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value) (_ipucu = new ToolTip()).SetToolTip(this, AccessibleName);
+        }
+    }
 
     public DialogResult DialogResult { get; set; }
 
@@ -119,8 +128,9 @@ public class HapDugme : CizimKontrolu, IButtonControl
             return;
         }
         var font = YaziTipi.Orta(YaziBoyu * k);
-        var metinEni = Math.Min(Cizim.Genislik(g, Text, font), Width - 20 * k);
-        var toplam = metinEni + (Simge.Length > 0 ? 24 * k : 0) + (OkGoster ? 18 * k : 0) + KisayolEni(k);
+        var ekler = (Simge.Length > 0 ? 24 * k : 0) + (OkGoster ? 18 * k : 0) + KisayolEni(k);
+        var metinEni = Math.Min(Cizim.Genislik(g, Text, font), Width - 20 * k - ekler);
+        var toplam = metinEni + ekler;
         var x = (Width - toplam) / 2;
         if (Simge.Length > 0)
         {
@@ -136,6 +146,12 @@ public class HapDugme : CizimKontrolu, IButtonControl
             Cizim.Metin(g, Kisayol, YaziTipi.Orta(11 * k), p.SilikMetin, kutu, StringAlignment.Center);
         }
         if (OkGoster) AsagiOk(g, Cizim.Seffaf(p.SilikMetin, saydam), x + metinEni + 9 * k, Height / 2f, k);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) _ipucu?.Dispose();
+        base.Dispose(disposing);
     }
 
     private float KisayolEni(float k) => Kisayol.Length == 0 ? 0 : Cizim.Genislik(Kisayol, YaziTipi.Orta(11 * k)) + 24 * k;

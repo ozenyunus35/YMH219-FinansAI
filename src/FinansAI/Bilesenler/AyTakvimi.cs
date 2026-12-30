@@ -127,7 +127,12 @@ public sealed class AyTakvimi : CizimKontrolu
         else Cizim.Metin(g, sayi, YaziTipi.Orta(13 * k), gun.Tarih > _bugun ? p.SolukMetin : p.Metin, new RectangleF(x, r.Y + 8 * k, en, 20 * k));
 
         if (gun.Gelir > 0)
-            Cizim.Metin(g, "+" + Bicim.Sayi(gun.Gelir, 0), YaziTipi.Orta(12 * k), p.Iyi, new RectangleF(x + 22 * k, r.Y + 8 * k, en - 22 * k, 20 * k), StringAlignment.Far);
+        {
+            // Dar pencerede tutar kesilip yanlış okunmasın; sığana kadar küçülür.
+            var (tutar, yer) = ("+" + Bicim.Sayi(gun.Gelir, 0), en - 22 * k);
+            var boy = Math.Min(12 * k, 12 * k * yer / Math.Max(1, Cizim.Genislik(g, tutar, YaziTipi.Orta(12 * k))));
+            Cizim.Metin(g, tutar, YaziTipi.Orta(boy), p.Iyi, new RectangleF(x + 20 * k, r.Y + 8 * k, yer + 2 * k, 20 * k), StringAlignment.Far);
+        }
         var y = r.Bottom - 26 * k;
         if (gun.Gider > 0)
         {

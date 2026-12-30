@@ -36,6 +36,8 @@ public sealed class EkstreSayfasi : Modul
     private IReadOnlyList<EkstreOnizleme> _satirlar = [];
     private int _atlanan;
     private string? _sonDosya;
+    private int? _sonHesap;
+    private bool _duzeltildi;
 
     public EkstreSayfasi(VeriOlaylari olaylar, EkstreServisi ekstre, HesapServisi hesaplar, KategoriServisi kategoriler) : base(olaylar)
     {
@@ -48,7 +50,7 @@ public sealed class EkstreSayfasi : Modul
         (_izgara, _gorunum) = Izgara.Olustur("ekstre");
         _gorunum.OptionsBehavior.Editable = true;
         _gorunum.OptionsView.ShowButtonMode = DevExpress.XtraGrid.Views.Base.ShowButtonModeEnum.ShowForFocusedRow;
-        _gorunum.Sutun(nameof(EkstreOnizleme.Secili), "Al", 52, sabit: true);
+        _gorunum.Sutun(nameof(EkstreOnizleme.Secili), "Ekle", 60, sabit: true);
         Kilitle(_gorunum.Sutun(nameof(EkstreOnizleme.Tarih), "Tarih", 100, "dd.MM.yyyy", sabit: true, soluk: true));
         Kilitle(_gorunum.Sutun(nameof(EkstreOnizleme.Aciklama), "Açıklama", 300));
         var kategori = _gorunum.Sutun(nameof(EkstreOnizleme.KategoriId), "Kategori", 230);
@@ -100,7 +102,8 @@ public sealed class EkstreSayfasi : Modul
         _bosSatir = Sayfa.DolanSatir(440, birak);
         _aracSatiri = Sayfa.Satir(38, new AracSatiri([_hesap, _bilgi]));
         _listeSatiri = Sayfa.DolanSatir(420, liste);
-        _hesap.Degisti += (_, _) => { if (_sonDosya is { } yol) Ac(yol); };
+        _gorunum.CellValueChanged += (_, _) => _duzeltildi = true;
+        _hesap.Degisti += (_, _) => HesapDegisti();
         Goster([], 0);
 
         static void Kilitle(DevExpress.XtraGrid.Columns.GridColumn sutun) => sutun.OptionsColumn.AllowEdit = false;
@@ -123,10 +126,18 @@ public sealed class EkstreSayfasi : Modul
     private void Ac(string yol) => Guvenli.Calistir(this, async () =>
     {
         if (_hesap.Secili is not { } hesap) throw new DogrulamaHatasi("Hesap", "Önce Hesaplar sayfasından bir hesap ekle.");
-        _sonDosya = yol;
         var sonuc = await _ekstre.OnizleAsync(yol, hesap);
+        (_sonDosya, _sonHesap, _duzeltildi) = (yol, hesap, false);
         Goster(sonuc.Satirlar, sonuc.Atlanan);
     });
+
+    /// <summary>Hangi satırların zaten kayıtlı olduğu hesaba bağlıdır; hesap değişince dosya yeniden okunur.</summary>
+    private void HesapDegisti()
+    {
+        if (_sonDosya is not { } yol) return;
+        if (_duzeltildi && !Guvenli.Onayla(this, "Hesabı değiştirince dosya yeniden okunur ve yaptığın düzeltmeler silinir.\nDevam edilsin mi?", "Hesabı değiştir")) _hesap.Ayarla(_sonHesap);
+        else Ac(yol);
+    }
 
     /// <summary>Elinde döküm olmayanlar için programa gömülü örnek dosyayı açar.</summary>
     private void OrnekAc()
@@ -171,9 +182,20 @@ public sealed class EkstreSayfasi : Modul
         _gorunum.PostEditor();
         _gorunum.UpdateCurrentRow();
         var satirlar = _satirlar;
+        // Kayıt sürerken ikinci tıklama satırları iki kez yazmasın.
+        _kaydet.Enabled = false;
         Degistir(async () =>
         {
-            var adet = await _ekstre.KaydetAsync(hesap, satirlar);
+            int adet;
+            try
+            {
+                adet = await _ekstre.KaydetAsync(hesap, satirlar);
+            }
+            catch
+            {
+                _kaydet.Enabled = true;
+                throw;
+            }
             Goster([], 0);
             Bildirim.Goster(this, $"{adet} işlem kaydedildi");
         });

@@ -46,7 +46,7 @@ public sealed class FrmGiris : XtraForm
         base.OnLoad(e);
         var k = DeviceDpi / 96f;
         var ekran = Screen.FromControl(this).WorkingArea;
-        ClientSize = new Size((int)Math.Min(1180 * k, ekran.Width * 0.94f), (int)Math.Min(744 * k, ekran.Height * 0.9f));
+        ClientSize = new Size((int)Math.Min(1180 * k, ekran.Width * 0.94f), (int)Math.Min(744 * k, ekran.Height - 40 * k));
         Location = new Point(ekran.X + (ekran.Width - Width) / 2, ekran.Y + (ekran.Height - Height) / 2);
         var boyut = _temaDugmesi.GetPreferredSize(Size.Empty);
         _temaDugmesi.Bounds = new Rectangle(_sahne.Width - boyut.Width - (int)(20 * k), (int)(20 * k), boyut.Width, boyut.Height);

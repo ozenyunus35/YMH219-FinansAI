@@ -60,6 +60,12 @@ public abstract class Modul : XtraUserControl
         {
             await YukleAsync();
         }
+        catch
+        {
+            // Sayfaya yeniden gelince bir daha denensin.
+            _bayat = true;
+            throw;
+        }
         finally
         {
             _yukleniyor = false;

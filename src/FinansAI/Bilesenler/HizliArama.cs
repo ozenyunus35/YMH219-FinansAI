@@ -140,7 +140,10 @@ public sealed class HizliArama : XtraForm
 
         public void Goster(IReadOnlyList<AramaSonucu> sonuclar)
         {
-            (_sonuclar, _secili) = (sonuclar, 0);
+            // Kayıt sonuçları sonradan gelir; kullanıcının indiği satır korunur.
+            var secili = _secili > 0 && _secili < _sonuclar.Count ? _sonuclar[_secili].Ad : null;
+            _sonuclar = sonuclar;
+            _secili = secili is null ? 0 : Math.Max(0, sonuclar.ToList().FindIndex(s => s.Ad == secili));
             Invalidate();
         }
 

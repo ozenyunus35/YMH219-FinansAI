@@ -36,6 +36,12 @@ public sealed class SoruKutusu : CizimKontrolu
 
     public event EventHandler<string>? Soruldu;
 
+    public string Metin
+    {
+        get => _kutu.Text;
+        set => _kutu.Text = value;
+    }
+
     public bool Mesgul
     {
         set => _gonder.Enabled = !value;

@@ -110,6 +110,21 @@ internal static class Izgara
         };
     }
 
+    /// <summary>Veriyi yeniler ama kullanıcının seçtiği kaydı seçili tutar; kayıt listede yer değiştirmiş olsa bile.</summary>
+    public static void VeriyiYenile<T>(this GridView gorunum, List<T> satirlar, Func<T, int> kimlik) where T : class
+    {
+        var secili = gorunum.Secili<T>() is { } s ? kimlik(s) : (int?)null;
+        gorunum.GridControl.DataSource = satirlar;
+        if (secili is { } id && satirlar.FindIndex(x => kimlik(x) == id) is var i and >= 0) gorunum.FocusedRowHandle = gorunum.GetRowHandle(i);
+    }
+
+    /// <summary>Bir kayda çift tıklanınca. Başlığa ve boş alana çift tıklamak sayılmaz.</summary>
+    public static void CiftTiklaninca<T>(this GridView gorunum, Action<T> isler) where T : class => gorunum.DoubleClick += (_, _) =>
+    {
+        var yer = gorunum.CalcHitInfo(gorunum.GridControl.PointToClient(Control.MousePosition));
+        if (yer.InRow && gorunum.GetRow(yer.RowHandle) is T satir) isler(satir);
+    };
+
     /// <summary>Seçili satırın verisi; satır yoksa null.</summary>
     public static T? Secili<T>(this GridView gorunum) where T : class => gorunum.GetFocusedRow() as T;
 

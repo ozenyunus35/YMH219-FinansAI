@@ -79,8 +79,8 @@ public static class Tema
     private static readonly Palet _acik = new()
     {
         Zemin = Kod(0xF3F4F6), KartUst = Kod(0xFFFFFF), KartAlt = Kod(0xFCFCFD), KenarIsigi = Kod(0xFFFFFF),
-        Kenar = Kod(0x0B0C0E, 22), GucluKenar = Kod(0xD3D6DC), Girdi = Kod(0xFFFFFF),
-        Metin = Kod(0x0D0E11), SolukMetin = Kod(0x5A5F6A), SilikMetin = Kod(0x767B86),
+        Kenar = Kod(0x0B0C0E, 22), GucluKenar = Kod(0xB4B9C2), Girdi = Kod(0xFFFFFF),
+        Metin = Kod(0x0D0E11), SolukMetin = Kod(0x5A5F6A), SilikMetin = Kod(0x6A6F7A),
         SeciliUst = Kod(0x2B2E36), SeciliAlt = Kod(0x0E0F12), SatirSecili = Kod(0x0B0C0E, 13),
         AnaUst = Kod(0x2F323A), AnaAlt = Kod(0x0B0C0E), AnaMetin = Kod(0xFFFFFF),
         VurguUst = Kod(0x2B2E36), VurguAlt = Kod(0x0B0C0E), Gri = Kod(0x959BA7), Iz = Kod(0xE6E8EC),

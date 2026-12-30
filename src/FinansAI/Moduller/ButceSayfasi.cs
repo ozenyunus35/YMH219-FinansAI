@@ -116,104 +116,62 @@ public sealed class ButceSayfasi : Modul
     }
 
     /// <summary>Bütçe satırları. Tıklanınca (ya da Enter ile) düzenlenir, sağ ucundaki düğmeyle (ya da Delete ile) kaldırılır.</summary>
-    private sealed class ButceListesi : CizimKontrolu
+    private sealed class ButceListesi : SatirListesi
     {
-        private const float SatirBoyu = 70;
-
         private readonly Action<ButceSatiri> _duzenle;
         private readonly Action<ButceSatiri> _sil;
         private IReadOnlyList<ButceSatiri> _satirlar = [];
-        private int _uzerindeki = -1;
         private bool _silUstunde;
-        private int _odak;
 
         public ButceListesi(Action<ButceSatiri> duzenle, Action<ButceSatiri> sil)
         {
             (_duzenle, _sil) = (duzenle, sil);
-            SetStyle(ControlStyles.Selectable, true);
-            TabStop = true;
-            AccessibleRole = AccessibleRole.List;
             AccessibleName = "Bütçeler";
+            BosMetin = "Bu ay için bütçe yok.\nYemek ya da ulaşım gibi bir kategoriyle başlayabilirsin.";
         }
 
-        /// <summary>Farenin altındaki, fare yoksa klavyeyle seçilen satır.</summary>
-        private int Vurgulu => _uzerindeki >= 0 ? _uzerindeki : Focused && ShowFocusCues && _satirlar.Count > 0 ? _odak : -1;
+        protected override float SatirBoyu => 70;
+        protected override int SatirAdedi => _satirlar.Count;
 
         public void Goster(IReadOnlyList<ButceSatiri> satirlar)
         {
             _satirlar = satirlar;
-            _odak = Math.Clamp(_odak, 0, Math.Max(0, satirlar.Count - 1));
-            _uzerindeki = -1;
-            AccessibleDescription = string.Join(". ", satirlar.Select(b => $"{b.Kategori} yüzde {b.Yuzde:N0}"));
+            SatirlarDegisti(secilebilir: satirlar.Count > 0);
+        }
+
+        protected override string SatirAdi(int sira) => _satirlar[sira] is var b ? $"{b.Kategori}, {Bicim.TlKisa(b.Limit)} sınırın yüzde {b.Yuzde:N0} kadarı harcandı" : "";
+        protected override void Sec(int sira, int x) => (SilmeYeri(x) ? _sil : _duzenle)(_satirlar[sira]);
+        protected override void Kaldir(int sira) => _sil(_satirlar[sira]);
+
+        protected override void Gez(int sira, int x)
+        {
+            var sil = sira >= 0 && SilmeYeri(x);
+            if (sil == _silUstunde) return;
+            _silUstunde = sil;
             Invalidate();
         }
 
-        protected override void OnMouseMove(MouseEventArgs e)
+        protected override void SatirCiz(Graphics g, int sira, RectangleF alan)
         {
-            base.OnMouseMove(e);
-            var i = (int)(e.Y / (SatirBoyu * Olcek));
-            var (yeni, sil) = (i < _satirlar.Count ? i : -1, e.X > Width - 30 * Olcek);
-            if (yeni == _uzerindeki && sil == _silUstunde) return;
-            (_uzerindeki, _silUstunde) = (yeni, sil);
-            Cursor = yeni >= 0 ? Cursors.Hand : Cursors.Default;
-            Invalidate();
-        }
-
-        protected override void OnMouseLeave(EventArgs e) { _uzerindeki = -1; base.OnMouseLeave(e); }
-
-        protected override void OnMouseClick(MouseEventArgs e)
-        {
-            base.OnMouseClick(e);
-            if (_uzerindeki < 0) return;
-            (_silUstunde ? _sil : _duzenle)(_satirlar[_uzerindeki]);
-        }
-
-        protected override bool IsInputKey(Keys tus) => tus is Keys.Up or Keys.Down || base.IsInputKey(tus);
-
-        protected override void OnKeyDown(KeyEventArgs e)
-        {
-            base.OnKeyDown(e);
-            if (_satirlar.Count == 0) return;
-            switch (e.KeyCode)
-            {
-                case Keys.Up or Keys.Down:
-                    _odak = Math.Clamp(_odak + (e.KeyCode == Keys.Up ? -1 : 1), 0, _satirlar.Count - 1);
-                    Invalidate();
-                    break;
-                case Keys.Enter or Keys.Space: _duzenle(_satirlar[_odak]); break;
-                case Keys.Delete: _sil(_satirlar[_odak]); break;
-            }
-        }
-
-        protected override void Ciz(Graphics g)
-        {
-            var (k, p) = (Olcek, Tema.Renkler);
-            if (_satirlar.Count == 0)
-            {
-                Cizim.Metin(g, "Bu ay için bütçe yok.\nYemek ya da ulaşım gibi bir kategoriyle başlayabilirsin.", YaziTipi.Metin(14 * k), p.SolukMetin, ClientRectangle, StringAlignment.Center, cokSatir: true);
-                return;
-            }
+            var (k, p, b) = (Olcek, Tema.Renkler, _satirlar[sira]);
+            var (y, vurgulu) = (alan.Y, sira == Vurgulu);
             var sagEn = 132 * k;
             var tutarEn = 178 * k;
-            var adEn = Math.Max(120 * k, Width * 0.18f);
-            for (var i = 0; i < _satirlar.Count; i++)
-            {
-                var b = _satirlar[i];
-                var y = i * SatirBoyu * k;
-                var sag = Width - (i == Vurgulu ? 32 * k : 0);
-                if (i > 0) Cizim.Cizgi(g, p.Kenar, 0, y, Width, y);
-                Cizim.Metin(g, b.Kategori, YaziTipi.Orta(14.5f * k), p.Metin, new RectangleF(0, y + 14 * k, adEn, 22 * k));
-                Cizim.Metin(g, b.Durum switch { ButceDurumu.Asildi => "Aşıldı", ButceDurumu.Yaklasti => "Sınıra yakın", _ => "Yolunda" }, YaziTipi.Metin(12.5f * k), p.SolukMetin, new RectangleF(0, y + 36 * k, adEn, 18 * k));
-                Cizim.Cubuk(g, new RectangleF(adEn + 16 * k, y + SatirBoyu * k / 2 - 4 * k, sag - adEn - sagEn - tutarEn - 32 * k, 8 * k), b.Yuzde / 100, OzetSayfasi.DurumRengi(b.Durum));
-                var limit = $" / {Bicim.TlKisa(b.Limit)}";
-                var limitEn = Cizim.Genislik(g, limit, YaziTipi.Metin(13.5f * k));
-                var satir = new RectangleF(sag - sagEn - tutarEn, y, tutarEn, SatirBoyu * k);
-                Cizim.Metin(g, limit, YaziTipi.Metin(13.5f * k), p.SolukMetin, satir, StringAlignment.Far);
-                Cizim.Metin(g, Bicim.Sayi(b.Harcanan, 0), YaziTipi.Orta(13.5f * k), p.Metin, satir with { Width = tutarEn - limitEn }, StringAlignment.Far);
-                Cizim.Metin(g, b.Kalan < 0 ? $"{Bicim.TlKisa(-b.Kalan)} fazla" : $"{Bicim.TlKisa(b.Kalan)} kaldı", YaziTipi.Metin(13.5f * k), b.Kalan < 0 ? p.Hata : p.Metin,
-                    new RectangleF(sag - sagEn, y, sagEn, SatirBoyu * k), StringAlignment.Far);
-                if (i == Vurgulu) Cizim.Simge(g, "trash-2", _silUstunde && i == _uzerindeki ? p.Hata : p.SilikMetin, Width - 18 * k, y + SatirBoyu * k / 2 - 8 * k, 16 * k);
-            }
+            var adEn = Math.Max(120 * k, alan.Width * 0.18f);
+            var sag = alan.Right - (vurgulu ? 32 * k : 0);
+            Cizim.Metin(g, b.Kategori, YaziTipi.Orta(14.5f * k), p.Metin, new RectangleF(0, y + 14 * k, adEn, 22 * k));
+            Cizim.Metin(g, b.Durum switch { ButceDurumu.Asildi => "Aşıldı", ButceDurumu.Yaklasti => "Sınıra yakın", _ => "Yolunda" }, YaziTipi.Metin(12.5f * k), p.SolukMetin, new RectangleF(0, y + 36 * k, adEn, 18 * k));
+            Cizim.Cubuk(g, new RectangleF(adEn + 16 * k, y + alan.Height / 2 - 4 * k, sag - adEn - sagEn - tutarEn - 32 * k, 8 * k), b.Yuzde / 100, OzetSayfasi.DurumRengi(b.Durum));
+            var limit = $" / {Bicim.TlKisa(b.Limit)}";
+            var limitEn = Cizim.Genislik(g, limit, YaziTipi.Metin(13.5f * k));
+            var satir = new RectangleF(sag - sagEn - tutarEn, y, tutarEn, alan.Height);
+            Cizim.Metin(g, limit, YaziTipi.Metin(13.5f * k), p.SolukMetin, satir, StringAlignment.Far);
+            Cizim.Metin(g, Bicim.Sayi(b.Harcanan, 0), YaziTipi.Orta(13.5f * k), p.Metin, satir with { Width = tutarEn - limitEn }, StringAlignment.Far);
+            Cizim.Metin(g, b.Kalan < 0 ? $"{Bicim.TlKisa(-b.Kalan)} fazla" : $"{Bicim.TlKisa(b.Kalan)} kaldı", YaziTipi.Metin(13.5f * k), b.Kalan < 0 ? p.Hata : p.Metin,
+                new RectangleF(sag - sagEn, y, sagEn, alan.Height), StringAlignment.Far);
+            if (vurgulu) Cizim.Simge(g, "trash-2", _silUstunde && sira == Uzerindeki ? p.Hata : p.SilikMetin, alan.Right - 18 * k, y + alan.Height / 2 - 8 * k, 16 * k);
         }
+
+        private bool SilmeYeri(int x) => x > Width - 42 * Olcek;
     }
 }

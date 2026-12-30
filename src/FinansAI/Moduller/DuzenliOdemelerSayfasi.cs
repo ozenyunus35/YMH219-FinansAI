@@ -42,7 +42,7 @@ public sealed class DuzenliOdemelerSayfasi : Modul
         _gorunum.Sutun(nameof(Satir.Sonraki), "Sıradaki ödeme", 150, soluk: true);
         _gorunum.Sutun(nameof(Satir.Hesap), "Hesap", 150, soluk: true);
         _gorunum.Sutun(nameof(Satir.Tutar), "Tutar", 130, saga: true);
-        _gorunum.DoubleClick += (_, _) => FormuAc(_gorunum.Secili<Satir>()?.Kayit);
+        _gorunum.CiftTiklaninca<Satir>(s => FormuAc(s.Kayit));
         _gorunum.FocusedRowChanged += (_, _) => DugmeleriAyarla();
         _gorunum.RowCellStyle += (_, e) =>
         {
@@ -63,7 +63,7 @@ public sealed class DuzenliOdemelerSayfasi : Modul
         var hesaplar = (await _hesaplar.ListeleAsync(arsivDahil: true)).ToDictionary(h => h.Hesap.Id, h => h.Hesap);
         Ust.Goster("Düzenli ödemeler", kayitlar.Count == 0 ? "Kiranı, faturalarını ve aboneliklerini ekle, günü gelince kendiliğinden işlensin."
             : $"{kayitlar.Count(a => a.Aktif)} ödeme ayda yaklaşık {Bicim.TlKisa(await _abonelikler.AylikToplamAsync())} tutuyor.");
-        _izgara.DataSource = kayitlar.OrderByDescending(a => a.Aktif).ThenBy(a => a.SonrakiOdeme).Select(a => new Satir(a, hesaplar.GetValueOrDefault(a.HesapId))).ToList();
+        _gorunum.VeriyiYenile(kayitlar.OrderByDescending(a => a.Aktif).ThenBy(a => a.SonrakiOdeme).Select(a => new Satir(a, hesaplar.GetValueOrDefault(a.HesapId))).ToList(), s => s.Kayit.Id);
         DugmeleriAyarla();
 
         var yaklasan = await _abonelikler.YaklasanlarAsync(30);
@@ -104,7 +104,7 @@ public sealed class DuzenliOdemelerSayfasi : Modul
     private void DurdurSurdur()
     {
         if (_gorunum.Secili<Satir>()?.Kayit is not { } a) return;
-        Degistir(() => _abonelikler.GuncelleAsync(a.Id, a.Ad, a.Tutar, a.HesapId, a.KategoriId, !a.Aktif), a.Aktif ? "Ödeme durduruldu" : "Ödeme sürüyor");
+        Degistir(() => _abonelikler.GuncelleAsync(a.Id, a.Ad, a.Tutar, a.HesapId, a.KategoriId, !a.Aktif), a.Aktif ? $"{a.Ad} durduruldu" : $"{a.Ad} yeniden başladı");
     }
 
     private void Sil()

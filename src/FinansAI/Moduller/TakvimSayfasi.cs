@@ -8,8 +8,6 @@ namespace FinansAI.Moduller;
 /// <summary>Hangi gün ne harcandığını ve hangi gün ne ödeneceğini gösteren ay takvimi.</summary>
 public sealed class TakvimSayfasi : Modul
 {
-    private const int EnCokSatir = 9;
-
     private readonly TakvimServisi _servis;
     private readonly TimeProvider _saat;
     private readonly AyTakvimi _takvim = new() { Dock = DockStyle.Fill, Name = "ayTakvimi" };
@@ -82,12 +80,6 @@ public sealed class TakvimSayfasi : Modul
             .Concat(gun.Hareketler.OrderByDescending(h => h.Tl).Select(h => new ListeSatiri(h.Aciklama, h.Kategori,
                 (h.Gelir ? "+" : "") + Bicim.Tl(h.Tl), h.Gelir ? p.Iyi : null, () => Git(typeof(IslemlerSayfasi), $"islem:{h.Id}"), h.Gelir ? p.Iyi : p.Metin)))
             .ToList();
-        if (satirlar.Count > EnCokSatir)
-        {
-            var kalan = satirlar.Count - EnCokSatir + 1;
-            satirlar.RemoveRange(EnCokSatir - 1, kalan);
-            satirlar.Add(new ListeSatiri($"{kalan} kayıt daha", "Günün bütün kayıtlarını aç", Tiklaninca: () => Git(typeof(IslemlerSayfasi), $"gun:{gun.Tarih:yyyy-MM-dd}")));
-        }
         _gun.Goster(satirlar);
     }
 }

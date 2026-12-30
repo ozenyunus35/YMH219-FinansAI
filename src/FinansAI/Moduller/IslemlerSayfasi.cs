@@ -26,7 +26,7 @@ public sealed class IslemlerSayfasi : Modul
     private readonly Segment _tur = new("Tümü", "Gider", "Gelir", "Transfer") { AccessibleName = "İşlem türü" };
     private readonly SecimDugmesi<Donem> _donem = new("Dönem", "calendar-clock");
     private readonly SecimDugmesi<int?> _hesap = new("Hesap", "wallet");
-    private readonly AramaKutusu _ara = new("Açıklama, kategori, etiket ara");
+    private readonly AramaKutusu _ara = new("Kayıtlarda ara");
     private readonly Kart _formKarti = new("Yeni işlem");
     private readonly IslemFormu _form;
     private readonly FisOkuyucu _fisOkuyucu;
@@ -44,7 +44,7 @@ public sealed class IslemlerSayfasi : Modul
             Dugmeler.Yan("Ekstre yükle", "file-up", (_, _) => Git(typeof(EkstreSayfasi), "")),
             _fis,
             Dugmeler.Yan("Excel", "file-down", (_, _) => ExceleAktar()),
-            Dugmeler.Ana("İşlem ekle", "plus", (_, _) => YeniIslem()));
+            Dugmeler.Ana("İşlem ekle", "plus", (_, _) => { if (FormBirakilabilir()) YeniIslem(); }));
 
         (_izgara, _gorunum) = Izgara.Olustur("islemler");
         _gorunum.Sutun(nameof(IslemSatiri.Tarih), "Tarih", 96, "dd.MM.yyyy", sabit: true, soluk: true);
@@ -104,11 +104,6 @@ public sealed class IslemlerSayfasi : Modul
             YeniIslem();
             _form.TarihiYaz(yeniGun);
         }
-        else if (ad.StartsWith("gun:") && DateOnly.TryParse(ad[4..], CultureInfo.InvariantCulture, out var gun))
-        {
-            var donem = new Donem(Bicim.GunAy(gun), gun, gun);
-            SuzgecleriAc(donem, [(donem.Ad, donem)]);
-        }
         else if (ad == "transfer")
         {
             YeniIslem();
@@ -118,22 +113,17 @@ public sealed class IslemlerSayfasi : Modul
         {
             // Aranan kayıt başka bir dönemde olabilir; bu yüzden süzgeçler açılır.
             _acilacak = id;
-            SuzgecleriAc(new Donem("Bütün zamanlar", null, null), []);
+            _tur.SeciliIndeks = 0;
+            _hesap.Ayarla(null);
+            _ara.Metin = "";
+            _donem.Ayarla(new Donem("Bütün zamanlar", null, null));
+            Yenile();
         }
         else if (ad.StartsWith("hesap:") && int.TryParse(ad[6..], out var hesap))
         {
             _hesap.Ayarla(hesap);
             Yenile();
         }
-    }
-
-    private void SuzgecleriAc(Donem donem, IReadOnlyList<(string, Donem)> ekDonem)
-    {
-        _tur.SeciliIndeks = 0;
-        _hesap.Ayarla(null);
-        _ara.Metin = "";
-        _donem.Doldur([.. Donem.Secenekler(_saat.Bugun()), .. ekDonem], donem);
-        Yenile();
     }
 
     protected override async Task YukleAsync()
@@ -157,16 +147,24 @@ public sealed class IslemlerSayfasi : Modul
         _gorunum.MakeRowVisible(_gorunum.FocusedRowHandle);
     }
 
-    private void SatirDegisti(object? gonderen, FocusedRowChangedEventArgs e) => SeciliyiDuzenle();
+    /// <summary>Ok tuşlarıyla gezerken yarım form varsa ona dokunulmaz; soru yalnızca satıra tıklanınca sorulur.</summary>
+    private void SatirDegisti(object? gonderen, FocusedRowChangedEventArgs e)
+    {
+        if (!_form.Kirli) SeciliyiDuzenle();
+    }
 
     private void SeciliyiDuzenle()
     {
-        if (_gorunum.Secili<IslemSatiri>() is not { } satir || satir.Id == _form.DuzenlenenId) return;
+        if (_gorunum.Secili<IslemSatiri>() is not { } satir || satir.Id == _form.DuzenlenenId || !FormBirakilabilir()) return;
         _gorunum.SeciliyiVurgula(true);
         _form.Duzenle(satir);
         _formKarti.Baslik = "İşlemi düzenle";
         _formKarti.Not = satir.Kaynak switch { IslemKaynagi.Ekstre => "Ekstreden", IslemKaynagi.Abonelik => "Düzenli ödeme", IslemKaynagi.Taksit => "Taksit", _ => "" };
     }
+
+    /// <summary>Yarım yazılmış bir işlem varsa üzerine yazmadan önce sorar.</summary>
+    private bool FormBirakilabilir() =>
+        !_form.Kirli || Guvenli.Onayla(this, "Formda kaydetmediğin bir işlem var.\nVazgeçip devam etmek istiyor musun?", "Kaydedilmemiş işlem");
 
     private void YeniIslem()
     {
@@ -203,6 +201,7 @@ public sealed class IslemlerSayfasi : Modul
 
     private void FisiOku(Func<Stream> ac) => Guvenli.Calistir(this, async () =>
     {
+        if (!FormBirakilabilir()) return;
         _fis.Enabled = false;
         _formKarti.Not = "Fiş okunuyor...";
         try

@@ -47,12 +47,13 @@ public sealed class IslemFormu : KayitFormu
         _aciklama = Metin("txtAciklama", "Açıklama", ipucu: "Örneğin market alışverişi", enFazla: 200);
         _kategori = Liste("lstKategori", "Kategori", [], null, "Kategorisiz");
         _hesap = Liste("lstHesap", "Hesap", [], null);
-        _karsi = Liste("lstKarsiHesap", "Paranın gideceği hesap", [], null);
-        _karsiTutar = Tutar("txtKarsiTutar", "Karşı hesaba geçen tutar");
+        _karsi = Liste("lstKarsiHesap", "Gideceği hesap", [], null);
+        _karsiTutar = Tutar("txtKarsiTutar", "Hesaba geçen tutar");
         _etiketler = Metin("txtEtiketler", "Etiketler", ipucu: "Virgülle ayır", enFazla: 200);
         _sil = Dugmeler.SimgeDugmesi("Bu işlemi sil", "trash-2", (_, _) => SilIstendi?.Invoke(this, EventArgs.Empty), DugmeTuru.Tehlikeli);
         _sil.Name = "btnSil";
         YanYana(_tutar, _tarih);
+        YanYana(_karsi, _karsiTutar);
         Tamamla("Kaydet", _sil);
 
         _tur.SecimDegisti += (_, _) => TureGoreDuzenle();
@@ -67,6 +68,12 @@ public sealed class IslemFormu : KayitFormu
     public event EventHandler? SilIstendi;
 
     public int? DuzenlenenId => _duzenlenen?.Id;
+
+    /// <summary>Formda kaydedilmemiş bir şey yazılı mı?</summary>
+    public bool Kirli => _duzenlenen is { } d
+        ? _tutar.EditValue is not decimal tutar || tutar != Math.Abs(d.Tutar) || _aciklama.Text.Trim() != d.Aciklama || _hesap.EditValue as int? != d.HesapId
+            || (d.Tur != IslemTuru.Transfer && _kategori.EditValue as int? != d.KategoriId) || _etiketler.Text.Trim() != d.Etiketler || TarihOku(_tarih) != d.Tarih
+        : _tutar.EditValue is decimal and > 0 || _aciklama.Text.Trim().Length > 0;
 
     /// <summary>Hesap ve kategori listelerini yeniler; formdaki seçimler korunur. Arşivlenmiş hesap yalnızca düzenlenen kayıt ona aitse listelenir.</summary>
     public void ListeleriVer(IReadOnlyList<Hesap> hesaplar, IReadOnlyList<Kategori> kategoriler)

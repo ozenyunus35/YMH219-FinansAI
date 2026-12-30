@@ -49,7 +49,12 @@ public sealed class AsistanSayfasi : Modul
 
     private void Sor(string soru) => Guvenli.Calistir(this, async () =>
     {
-        if (_mesgul) return;
+        if (_mesgul)
+        {
+            // Önceki yanıt sürerken gelen soru kaybolmasın, kutuda beklesin.
+            _soru.Metin = soru;
+            return;
+        }
         _mesgul = _soru.Mesgul = true;
         _sohbet.Ekle(soru, true);
         var bekleyen = _sohbet.Bekliyor();

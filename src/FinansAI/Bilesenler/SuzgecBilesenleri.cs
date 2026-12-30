@@ -20,6 +20,13 @@ public sealed class SecimDugmesi<T> : HapDugme
 
     public T Secili { get; private set; } = default!;
 
+    /// <summary>Uzun hesap adı yanındaki kutuları ezmesin diye genişlik sınırlıdır; sığmayan ad üç noktayla kısalır.</summary>
+    public override Size GetPreferredSize(Size onerilen)
+    {
+        var boyut = base.GetPreferredSize(onerilen);
+        return boyut with { Width = Math.Min(boyut.Width, (int)(250 * Olcek)) };
+    }
+
     /// <summary>Kullanıcı başka bir seçeneğe geçince.</summary>
     public event EventHandler? Degisti;
 
