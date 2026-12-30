@@ -27,6 +27,7 @@ Fırat Üniversitesi Yazılım Mühendisliği, YMH219 Nesne Tabanlı Programlama
 |---|---|
 | ![Giriş](belgeler/ekranlar/giris.png) | ![İşlemler](belgeler/ekranlar/islemler.png) |
 | ![Ekstre yükleme](belgeler/ekranlar/ekstre.png) | ![Bütçe](belgeler/ekranlar/butce.png) |
+| ![Takvim](belgeler/ekranlar/takvim.png) | ![Nakit akışı](belgeler/ekranlar/nakit-akisi.png) |
 | ![Asistan](belgeler/ekranlar/asistan.png) | ![Açık tema](belgeler/ekranlar/ozet-acik.png) |
 
 ## Yapay zekâ nerede?

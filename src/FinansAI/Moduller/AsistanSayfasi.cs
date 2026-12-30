@@ -11,7 +11,7 @@ public sealed class AsistanSayfasi : Modul
     private static readonly string[] _sorular =
     [
         "Bu ay neden çok harcadım?", "Nasıl tasarruf edebilirim?", "Ay sonunda ne kadar harcarım?", "Yemeğe ne kadar gitti?",
-        "Bütçelerim ne durumda?", "Yaklaşan ödemelerim neler?", "Kart borcum ne kadar?"
+        "Bütçelerim ne durumda?", "Yaklaşan ödemelerim neler?", "Kart borcum ne kadar?", "Param ay sonuna yeter mi?"
     ];
 
     private readonly AsistanServisi _asistan;
