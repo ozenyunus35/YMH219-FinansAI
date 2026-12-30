@@ -21,6 +21,9 @@ public sealed class CsvOkuyucu : EkstreOkuyucu
         using var bellek = new MemoryStream();
         dosya.CopyTo(bellek);
         var baytlar = bellek.ToArray();
+        // Excel'in "Unicode metin" çıktısı UTF-16'dır ve başında bunu söyleyen iki bayt taşır.
+        if (baytlar is [0xFF, 0xFE, ..]) return Encoding.Unicode.GetString(baytlar, 2, baytlar.Length - 2);
+        if (baytlar is [0xFE, 0xFF, ..]) return Encoding.BigEndianUnicode.GetString(baytlar, 2, baytlar.Length - 2);
         try
         {
             return new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(baytlar).TrimStart('\uFEFF');

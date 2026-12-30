@@ -111,7 +111,9 @@ public sealed class KategoriArtisiKurali : UyariKurali
         var buAy = bugun.AyinIlkGunu();
         var oncekiAylar = Enumerable.Range(1, 3).Select(i => buAy.AddMonths(-i)).Where(ay => giderler.Any(g => g.Tarih.AyinIlkGunu() == ay)).ToList();
         if (oncekiAylar.Count < 2) yield break;
-        foreach (var grup in giderler.GroupBy(g => g.AnaKategori))
+        // Kira üç gün erken ödendi diye "harcaman arttı" denmez; ayda bir tekrarlayanlar karşılaştırmaya girmez.
+        var duzenli = TekrarBulucu.Bul(giderler, bugun).Select(t => MetinTemizleyici.Temizle(t.Ad)).ToHashSet();
+        foreach (var grup in giderler.Where(g => g.Kaynak is not (IslemKaynagi.Abonelik or IslemKaynagi.Taksit) && !duzenli.Contains(MetinTemizleyici.Temizle(g.Aciklama))).GroupBy(g => g.AnaKategori))
         {
             var simdi = grup.Where(g => g.Tarih >= buAy).Sum(g => g.Tl);
             var once = oncekiAylar.Average(ay => grup.Where(g => g.Tarih.AyinIlkGunu() == ay && g.Tarih.Day <= bugun.Day).Sum(g => g.Tl));

@@ -178,6 +178,33 @@ public sealed class YaklasanOdemelerAraci(AbonelikServisi abonelikler) : FinansA
     }
 }
 
+public sealed class NakitAkisiAraci(NakitAkisiTahmincisi tahminci) : FinansAraci
+{
+    public override string Ad => "nakit_akisi";
+    public override string Aciklama => "Kullanıcının parasının önümüzdeki günlerde yetip yetmeyeceğini, en dar günü ve beklenen giriş çıkışları verir. İstenirse düşünülen bir harcamanın etkisini de hesaplar.";
+    public override IReadOnlyDictionary<string, object> Parametreler => new Dictionary<string, object>
+    {
+        ["gun"] = Alan("integer", "Kaç gün ileriye bakılacağı (1-180). Varsayılan 30."),
+        ["denenen_tutar"] = Alan("integer", "Alınması düşünülen şeyin TL fiyatı. Yalnızca kullanıcı bir harcamanın etkisini sorarsa ver."),
+        ["taksit"] = Alan("integer", "Denenen harcamanın taksit sayısı (1-36). Varsayılan 1.")
+    };
+
+    protected override async Task<object> HesaplaAsync(IReadOnlyDictionary<string, JsonElement> girdi, CancellationToken iptal)
+    {
+        var akis = await tahminci.HesaplaAsync(Sayi(girdi, "gun", 30, 1, 180), iptal);
+        var tutar = Sayi(girdi, "denenen_tutar", 0, 0, 100_000_000);
+        if (tutar > 0) akis = akis.Dene(new DenemeHarcama("Denenen harcama", tutar, akis.Gunler[0].Tarih, Sayi(girdi, "taksit", 1, 1, 36)));
+        return new
+        {
+            elde = akis.Baslangic,
+            gunluk_ortalama_harcama = akis.GunlukHarcama,
+            en_dar_gun = new { tarih = akis.EnDarGun.Tarih.ToString("yyyy-MM-dd"), kalan = akis.EnDarGun.Bakiye },
+            donem_sonunda = akis.Son,
+            hareketler = akis.Olaylar.Take(40).Select(o => new { tarih = o.Tarih.ToString("yyyy-MM-dd"), ad = o.Ad, tl = o.Tl, tahmin = o.Tahmin })
+        };
+    }
+}
+
 public sealed class TahminVeUyariAraci(HarcamaTahmincisi tahminci, UyariServisi uyarilar) : FinansAraci
 {
     public override string Ad => "tahmin_ve_uyarilar";

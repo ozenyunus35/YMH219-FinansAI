@@ -17,14 +17,16 @@ public class AsistanTestleri : OrtamliTest
     private readonly SahteClaude _sunucu = new();
     private HarcamaTahmincisi Tahminci => new(O.Analiz, O.Saat);
     private UyariServisi Uyarilar => new(O.Analiz, UyariServisi.TumKurallar(), new KapatilanlarDefteri(Ayarlar), O.Saat);
+    private NakitAkisiTahmincisi NakitAkisi => new(O.Hesaplar, O.Analiz, O.Abonelikler, O.Borclar, O.Saat);
     private AyarServisi Ayarlar => new(O.Fabrika);
 
-    private YerelAsistan Yerel() => new(O.Hesaplar, O.Islemler, O.Analiz, O.Butceler, O.Hedefler, O.Abonelikler, O.Borclar, Tahminci, Uyarilar, new NakitAkisiTahmincisi(O.Hesaplar, O.Analiz, O.Abonelikler, O.Borclar, O.Saat), O.Saat);
+    private YerelAsistan Yerel() => new(O.Hesaplar, O.Islemler, O.Analiz, O.Butceler, O.Hedefler, O.Abonelikler, O.Borclar, Tahminci, Uyarilar, NakitAkisi, O.Saat);
 
     private FinansAraci[] Araclar() =>
     [
         new HesaplarAraci(O.Hesaplar), new AylikOzetAraci(O.Analiz, O.Saat), new AylikSeriAraci(O.Analiz), new IslemAraAraci(O.Islemler),
-        new ButcelerAraci(O.Butceler, O.Saat), new HedefVeBorcAraci(O.Hedefler, O.Borclar, O.Saat), new YaklasanOdemelerAraci(O.Abonelikler), new TahminVeUyariAraci(Tahminci, Uyarilar)
+        new ButcelerAraci(O.Butceler, O.Saat), new HedefVeBorcAraci(O.Hedefler, O.Borclar, O.Saat), new YaklasanOdemelerAraci(O.Abonelikler), new TahminVeUyariAraci(Tahminci, Uyarilar),
+        new NakitAkisiAraci(NakitAkisi)
     ];
 
     private AsistanServisi Servis() => new(Ayarlar, Yerel(), a => new ClaudeAsistani(a, Araclar(), O.Saat, new HttpClient(_sunucu)), O.Oturum);
@@ -57,7 +59,7 @@ public class AsistanTestleri : OrtamliTest
 
         var ilk = _sunucu.Istekler[0];
         Assert.Equal("claude-opus-5-6", ilk.GetProperty("model").GetString());
-        Assert.Equal(8, ilk.GetProperty("tools").GetArrayLength());
+        Assert.Equal(9, ilk.GetProperty("tools").GetArrayLength());
         Assert.Equal("default", ilk.GetProperty("fallbacks").GetString());
         Assert.DoesNotContain(Anahtar, ilk.GetRawText());
 
@@ -72,6 +74,19 @@ public class AsistanTestleri : OrtamliTest
         _sunucu.Yanitla(SahteClaude.Metin("Tamam."));
         await servis.SorAsync("Ya ekimde?");
         Assert.Equal(5, _sunucu.Istekler[2].GetProperty("messages").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Claude_bir_harcamanin_nakit_akisina_etkisini_sorabilir()
+    {
+        var servis = await BulutAcikServis();
+        _sunucu.Yanitla(SahteClaude.Arac("nakit_akisi", "{\"gun\":45,\"denenen_tutar\":90000,\"taksit\":3}"));
+        _sunucu.Yanitla(SahteClaude.Metin("Alabilirsin."));
+        await servis.SorAsync("90 bine telefon alsam?");
+        var icerik = _sunucu.Istekler[1].GetProperty("messages").EnumerateArray().Last().GetProperty("content")[0].GetProperty("content");
+        var sonuc = JsonDocument.Parse(icerik.ValueKind == JsonValueKind.String ? icerik.GetString()! : icerik[0].GetProperty("text").GetString()!).RootElement;
+        Assert.Equal(2, sonuc.GetProperty("hareketler").EnumerateArray().Count(h => h.GetProperty("ad").GetString() == "Denenen harcama" && h.GetProperty("tl").GetDecimal() == -30_000));
+        Assert.Equal((await NakitAkisi.HesaplaAsync(45)).Baslangic, sonuc.GetProperty("elde").GetDecimal());
     }
 
     [Fact]

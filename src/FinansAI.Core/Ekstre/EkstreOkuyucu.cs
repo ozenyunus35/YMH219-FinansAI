@@ -26,6 +26,12 @@ public abstract class EkstreOkuyucu
     private static readonly string[] _borcAdlari = ["borç", "giden", "çıkan", "debit"];
     private static readonly string[] _alacakAdlari = ["alacak", "gelen", "giren", "credit"];
 
+
+    /// <summary>Tutarın yönünü ayrı bir sütunda B ya da A harfiyle veren dökümler.</summary>
+    private static readonly string[] _yonAdlari = ["borç/alacak", "borç / alacak", "b/a", "borç alacak"];
+
+    private static readonly string[] _adliTarihBicimleri = ["d MMMM yyyy", "d MMM yyyy", "d.MMM.yyyy", "d-MMM-yyyy", "d.MMMM.yyyy"];
+
     private static readonly string[] _tarihBicimleri =
         ["dd.MM.yyyy", "d.M.yyyy", "dd/MM/yyyy", "d/M/yyyy", "dd-MM-yyyy", "yyyy-MM-dd", "dd.MM.yy"];
 
@@ -72,6 +78,12 @@ public abstract class EkstreOkuyucu
     {
         // "30.12.2026 14:05" gibi saatli değerlerde yalnızca ilk parça tarihtir.
         var temiz = metin?.Trim().Split(' ', 'T')[0];
+        if (metin is not null && metin.Any(char.IsLetter))
+        {
+            var parca = string.Join(' ', metin.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(3));
+            foreach (var aday in new[] { parca, parca.Split(' ')[0] })
+                if (DateOnly.TryParseExact(aday, _adliTarihBicimleri, _tr, DateTimeStyles.None, out var adli) && adli.Year is >= 2000 and <= 2100) return adli;
+        }
         return DateOnly.TryParseExact(temiz, _tarihBicimleri, CultureInfo.InvariantCulture, DateTimeStyles.None, out var tarih)
                && tarih.Year is >= 2000 and <= 2100 ? tarih : null;
     }
@@ -83,6 +95,8 @@ public abstract class EkstreOkuyucu
             ? TutarCoz(Hucre(h, s.Tutar))
             : Math.Abs(TutarCoz(Hucre(h, s.Alacak)) ?? 0) - Math.Abs(TutarCoz(Hucre(h, s.Borc)) ?? 0);
         if (tutar is null or 0) return null;
+        if (s.Tutar >= 0 && Hucre(h, s.Yon)?.Trim() is { Length: > 0 } yon)
+            tutar = char.ToUpper(yon[0], _tr) switch { 'B' => -Math.Abs(tutar.Value), 'A' => Math.Abs(tutar.Value), _ => tutar };
         var aciklama = string.Join(' ', (Hucre(h, s.Aciklama) ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
         if (aciklama.Length == 0) aciklama = "Açıklamasız işlem";
         return new EkstreSatiri(tarih, aciklama.Length > 200 ? aciklama[..200] : aciklama, Math.Round(tutar.Value, 2));
@@ -93,7 +107,7 @@ public abstract class EkstreOkuyucu
         for (var i = 0; i < Math.Min(tablo.Count, BaslikAranacakSatir); i++)
         {
             var adlar = tablo[i].Select(h => (h ?? "").Trim().ToLower(_tr)).ToArray();
-            var s = new Sutunlar(Bul(adlar, _tarihAdlari), Bul(adlar, _aciklamaAdlari), Bul(adlar, _tutarAdlari), Bul(adlar, _borcAdlari), Bul(adlar, _alacakAdlari));
+            var s = new Sutunlar(Bul(adlar, _tarihAdlari), Bul(adlar, _aciklamaAdlari), Bul(adlar, _tutarAdlari), Bul(adlar, _borcAdlari), Bul(adlar, _alacakAdlari), Array.FindIndex(adlar, a => _yonAdlari.Contains(a)));
             if (s.Tarih >= 0 && s.Aciklama >= 0 && (s.Tutar >= 0 || (s.Borc >= 0 && s.Alacak >= 0))) return (i, s);
         }
         throw new DogrulamaHatasi("Dosya", "Tarih, açıklama ve tutar sütunları bulunamadı. Bankanın hesap hareketleri dökümünü seç.");
@@ -111,5 +125,5 @@ public abstract class EkstreOkuyucu
 
     private static string? Hucre(string[] h, int i) => i >= 0 && i < h.Length ? h[i] : null;
 
-    private readonly record struct Sutunlar(int Tarih, int Aciklama, int Tutar, int Borc, int Alacak);
+    private readonly record struct Sutunlar(int Tarih, int Aciklama, int Tutar, int Borc, int Alacak, int Yon);
 }

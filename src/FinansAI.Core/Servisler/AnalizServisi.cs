@@ -100,13 +100,14 @@ public sealed class AnalizServisi(ICalismaBirimiFabrikasi fabrika, KurServisi ku
     }
 
     /// <summary>
-    /// Son üç tam aya bakarak 100 üzerinden puan verir. Her ölçütün nasıl hesaplandığı kullanıcıya açıkça yazılır.
+    /// Son üç tam ayın kaydı olanlarına bakarak 100 üzerinden puan verir. Her ölçütün nasıl hesaplandığı kullanıcıya açıkça yazılır.
     /// </summary>
     public async Task<FinansalSaglik?> SaglikAsync(NetVarlik netVarlik, decimal kalanBorc, IReadOnlyCollection<ButceSatiri> butceler, CancellationToken iptal = default)
     {
-        var aylar = await AylikSeriAsync(3, saat.Bugun().AyinIlkGunu().AddMonths(-1), iptal);
+        // Kaydı olmayan ay sıfır harcanmış ay değildir; yeni başlayan kullanıcının ortalamasını düşürmesin.
+        var aylar = (await AylikSeriAsync(3, saat.Bugun().AyinIlkGunu().AddMonths(-1), iptal)).Where(a => a is not { Gelir: 0, Gider: 0 }).ToList();
+        if (aylar.Count == 0) return null;
         var (gelir, gider) = (aylar.Average(a => a.Gelir), aylar.Average(a => a.Gider));
-        if (gelir == 0 && gider == 0) return null;
 
         var tasarruf = gelir > 0 ? (gelir - gider) / gelir * 100 : 0;
         var ayDayanir = gider > 0 ? netVarlik.Varliklar / gider : 6;

@@ -74,8 +74,8 @@ public sealed class TakvimSayfasi : Modul
         _gunKarti.Baslik = gun.Tarih.ToString("d MMMM dddd", Bicim.Tr);
         _gunKarti.Not = gun.Gider > 0 ? Bicim.TlKisa(gun.Gider) : "";
         var satirlar = gun.Odemeler.Select(o => new ListeSatiri(o.Ad,
-                o.Tur switch { OdemeTuru.Alacak => "Alacağın", OdemeTuru.Borc => "Taksit", _ => "Düzenli ödeme" } + (gun.Tarih < bugun ? ", günü geçti" : ", bekliyor"),
-                Bicim.Para(o.Tutar, o.Birim), o.Tur == OdemeTuru.Alacak ? p.Iyi : gun.Tarih < bugun ? p.Hata : p.Uyari,
+                o.Tur switch { OdemeTuru.Alacak => "Alacağın", OdemeTuru.Borc => "Taksit", _ => "Düzenli ödeme" } + (o.Tarih < bugun ? $", {Bicim.GunAy(o.Tarih)} günüydü" : ", bekliyor"),
+                Bicim.Para(o.Tutar, o.Birim), o.Tur == OdemeTuru.Alacak ? p.Iyi : o.Tarih < bugun ? p.Hata : p.Uyari,
                 () => Git(o.Tur == OdemeTuru.Duzenli ? typeof(DuzenliOdemelerSayfasi) : typeof(BorclarSayfasi), "")))
             .Concat(gun.Hareketler.OrderByDescending(h => h.Tl).Select(h => new ListeSatiri(h.Aciklama, h.Kategori,
                 (h.Gelir ? "+" : "") + Bicim.Tl(h.Tl), h.Gelir ? p.Iyi : null, () => Git(typeof(IslemlerSayfasi), $"islem:{h.Id}"), h.Gelir ? p.Iyi : p.Metin)))

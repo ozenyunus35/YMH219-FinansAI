@@ -54,6 +54,9 @@ public sealed class EkstreServisi(ICalismaBirimiFabrikasi fabrika, IEnumerable<E
         }
 
         await using var birim = fabrika.Olustur();
+        // Bankalar kart ekstresinde harcamayı artı, kart ödemesini eksi yazar; hesap dökümünün tersi.
+        if (await birim.Depo<KrediKarti>().VarMiAsync(k => k.Id == hesapId, iptal) && ekstre.Satirlar.Count(s => s.Tutar > 0) > ekstre.Satirlar.Count(s => s.Tutar < 0))
+            ekstre = ekstre with { Satirlar = [.. ekstre.Satirlar.Select(s => s with { Tutar = -s.Tutar })] };
         var (ilk, son) = (ekstre.Satirlar.Min(s => s.Tarih), ekstre.Satirlar.Max(s => s.Tarih));
         // Aynı gün iki kez alınan aynı kahve de gerçek olabilir; bu yüzden varlık değil, adet karşılaştırılır.
         var mevcut = (await birim.Depo<Islem>().SecAsync(s => s

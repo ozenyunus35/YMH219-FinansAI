@@ -73,6 +73,7 @@ public static class UygulamaKabi
         servisler.AddSingleton<FinansAraci, HedefVeBorcAraci>();
         servisler.AddSingleton<FinansAraci, YaklasanOdemelerAraci>();
         servisler.AddSingleton<FinansAraci, TahminVeUyariAraci>();
+        servisler.AddSingleton<FinansAraci, NakitAkisiAraci>();
         servisler.AddSingleton<YerelAsistan>();
         servisler.AddSingleton<Func<string, IAsistan>>(s => anahtar =>
             new ClaudeAsistani(anahtar, s.GetServices<FinansAraci>(), s.GetRequiredService<TimeProvider>()));

@@ -102,7 +102,7 @@ public class TakvimTestleri : OrtamliTest
     public async Task Gunlerin_toplami_ayin_toplamidir()
     {
         await O.Ornek.TanitimiAcAsync();
-        var gunler = await new TakvimServisi(O.Analiz, O.Abonelikler, O.Borclar).AyAsync(O.Bugun);
+        var gunler = await new TakvimServisi(O.Analiz, O.Abonelikler, O.Borclar, O.Saat).AyAsync(O.Bugun);
         var ozet = (await O.Analiz.OzetAsync(O.Bugun)).BuAy;
         Assert.Equal(31, gunler.Count);
         Assert.Equal((ozet.Gelir, ozet.Gider), (gunler.Sum(g => g.Gelir), gunler.Sum(g => g.Gider)));
@@ -112,11 +112,26 @@ public class TakvimTestleri : OrtamliTest
     public async Task Gelecek_ayin_odemeleri_kendi_gununde_gorunur()
     {
         await O.Ornek.TanitimiAcAsync();
-        var ocak = await new TakvimServisi(O.Analiz, O.Abonelikler, O.Borclar).AyAsync(new(2027, 1, 1));
+        var ocak = await new TakvimServisi(O.Analiz, O.Abonelikler, O.Borclar, O.Saat).AyAsync(new(2027, 1, 1));
         var beklenen = (await O.Abonelikler.ListeleAsync()).Where(a => a.Aktif && a.SonrakiOdeme is { Year: 2027, Month: 1 }).ToList();
         Assert.NotEmpty(beklenen);
         foreach (var a in beklenen) Assert.Contains(ocak[a.SonrakiOdeme.Day - 1].Odemeler, o => o.Ad == a.Ad && o.Tutar == a.Tutar);
         Assert.Contains(ocak.SelectMany(g => g.Odemeler), o => o.Tur == OdemeTuru.Borc);
+    }
+}
+
+public class GecikenOdemeTestleri : OrtamliTest
+{
+    [Fact]
+    public async Task Onceki_aydan_kalan_taksit_bugunun_altinda_gorunur()
+    {
+        await O.Kimlik.KayitOlAsync("yunus", "Yunus Emre", Ortam.Parola);
+        await O.Borclar.EkleAsync(new Borc("Banka", BorcYonu.Borcum, 3_000, 3, new(2026, 10, 15)));
+        var servis = new TakvimServisi(O.Analiz, O.Abonelikler, O.Borclar, O.Saat);
+        var aralik = await servis.AyAsync(O.Bugun);
+        Assert.Equal([new(2026, 10, 15), new(2026, 11, 15)], aralik[29].Odemeler.Select(o => o.Tarih).Order());
+        Assert.Single(aralik[14].Odemeler);
+        Assert.Single((await servis.AyAsync(new(2026, 10, 1))).SelectMany(g => g.Odemeler));
     }
 }
 

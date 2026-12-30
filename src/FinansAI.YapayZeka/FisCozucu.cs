@@ -24,18 +24,19 @@ public readonly record struct OkunanKelime(string Metin, double X, double Y, dou
 public static partial class FisCozucu
 {
     /// <summary>Toplamı gösteren sözcükler, güvenilirden az güvenilire.</summary>
-    private static readonly string[][] _toplamAdlari = [["genel toplam", "odenecek", "odenen"], ["toplam", "toplan", "t0plam"], ["tutar", "nakit", "kredi karti", "kredi"]];
+    private static readonly string[][] _toplamAdlari = [["genel toplam", "odenecek"], ["toplam", "toplan", "t0plam", "toplami"], ["tutar", "tutari", "odenen", "kredi karti", "kredi", "nakit"]];
 
     private static readonly CultureInfo _tr = CultureInfo.GetCultureInfo("tr-TR");
 
-    private static readonly string[] _toplamDegil = ["kdv", "ara toplam", "indirim", "para ustu", "topkdv", "matrah", "puan"];
+    private static readonly string[] _toplamDegil = ["kdv", "ara toplam", "indirim", "para ustu", "topkdv", "matrah", "puan", "taksit", "kalem"];
 
-    private static readonly string[] _isyeriDegil = ["tarih", "saat", "fis", "fatura", "vergi", "mersis", "tel", "adres", "kasa", "kasiyer", "tesekkur", "hosgeldiniz", "hos geldiniz", "ettn", "e arsiv", "bilgi fisi", "musteri"];
+    private static readonly string[] _isyeriDegil = ["tarih", "tarihi", "saat", "fis", "fatura", "vergi", "mersis", "tel", "telefon", "adres", "kasa", "kasiyer", "tesekkur", "tesekkurler", "hosgeldiniz", "hos geldiniz",
+        "ettn", "e arsiv", "musteri", "toplam", "tutar", "akbank", "garanti", "bbva", "yapi kredi", "ziraat bankasi", "is bankasi", "vakifbank", "halkbank", "qnb", "denizbank"];
 
     public static FisBilgisi Coz(string metin, DateOnly bugun)
     {
         var satirlar = metin.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        return new FisBilgisi(IsyeriBul(satirlar), TarihBul(metin, bugun), TutarBul(satirlar));
+        return new FisBilgisi(IsyeriBul(satirlar), TarihBul(satirlar, bugun), TutarBul(satirlar));
     }
 
     /// <summary>
@@ -68,33 +69,49 @@ public static partial class FisCozucu
         return egimler.Count == 0 ? 0 : HarcamaTahmincisi.Ortanca(egimler);
     }
 
-    private static string? IsyeriBul(IEnumerable<string> satirlar)
+    private static string? IsyeriBul(IReadOnlyList<string> satirlar)
     {
+        // Kart slibinde ilk satır banka adıdır; iş yeri ayrıca "ÜYE İŞYERİ:" diye yazar.
+        foreach (var satir in satirlar)
+            if (IsyeriKalibi().Match(satir) is { Success: true } m) return Duzelt(m.Groups[1].Value);
         foreach (var satir in satirlar.Take(6))
         {
             var sade = Sade(satir);
-            if (sade.Count(char.IsLetter) < 3 || satir.Count(char.IsDigit) > satir.Length / 3 || _isyeriDegil.Any(sade.Contains)) continue;
-            return Duzelt(satir.Length > 60 ? satir[..60] : satir);
+            var kisaAd = KisaAdKalibi().IsMatch(satir);
+            if (!kisaAd && (sade.Count(char.IsLetter) < 3 || satir.Count(char.IsDigit) > satir.Length / 3) || Gecer(sade, _isyeriDegil)) continue;
+            return Duzelt(satir);
         }
         return null;
 
         // Türkçe dil paketi olmayan Windows "MİGROS"u "MiGROS" okur; büyük harfli adda küçük harf kalmaz.
-        static string Duzelt(string ad) => ad.Count(char.IsUpper) > ad.Count(char.IsLower) ? ad.ToUpper(_tr) : ad;
+        static string Duzelt(string ad)
+        {
+            ad = ad.Length > 60 ? ad[..60] : ad;
+            return ad.Count(char.IsUpper) > ad.Count(char.IsLower) ? ad.ToUpper(_tr) : ad;
+        }
     }
 
-    private static DateOnly? TarihBul(string metin, DateOnly bugun)
+    private static DateOnly? TarihBul(IReadOnlyList<string> satirlar, DateOnly bugun)
     {
-        foreach (Match m in TarihKalibi().Matches(metin))
+        // Faturada dönem ve son ödeme tarihi de yazar; önce "tarih" diye adı konmuş satıra bakılır.
+        return satirlar.Where(s => Gecer(Sade(s), ["tarih", "tarihi"]) && !Gecer(Sade(s), ["donem", "son odeme"])).Concat(satirlar.Where(s => !Gecer(Sade(s), ["donem", "son odeme"])))
+            .SelectMany(Tarihler).FirstOrDefault(t => t <= bugun.AddDays(1) && t > bugun.AddYears(-3)) is var tarih && tarih != default ? tarih : null;
+
+        // Gelecekteki ya da çok eski bir tarih büyük olasılıkla yanlış okunmuştur; yukarıda elenir.
+        static IEnumerable<DateOnly> Tarihler(string satir)
         {
-            var yil = int.Parse(m.Groups[3].Value);
-            if (yil < 100) yil += 2000;
-            var (gun, ay) = (int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value));
-            if (ay is < 1 or > 12 || gun < 1 || yil < 2000 || yil > 2100 || gun > DateTime.DaysInMonth(yil, ay)) continue;
-            var tarih = new DateOnly(yil, ay, gun);
-            // Gelecekteki ya da çok eski bir tarih büyük olasılıkla yanlış okunmuştur.
-            if (tarih <= bugun.AddDays(1) && tarih > bugun.AddYears(-3)) return tarih;
+            foreach (Match m in TarihKalibi().Matches(satir))
+                if (Kur(m.Groups[3].Value, m.Groups[2].Value, m.Groups[1].Value) is { } t) yield return t;
+            foreach (Match m in IsoTarihKalibi().Matches(satir))
+                if (Kur(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value) is { } t) yield return t;
         }
-        return null;
+
+        static DateOnly? Kur(string yilMetni, string ayMetni, string gunMetni)
+        {
+            var (yil, ay, gun) = (int.Parse(yilMetni), int.Parse(ayMetni), int.Parse(gunMetni));
+            if (yil < 100) yil += 2000;
+            return ay is >= 1 and <= 12 && yil is >= 2000 and <= 2100 && gun >= 1 && gun <= DateTime.DaysInMonth(yil, ay) ? new DateOnly(yil, ay, gun) : null;
+        }
     }
 
     private static decimal? TutarBul(IReadOnlyList<string> satirlar)
@@ -102,14 +119,26 @@ public static partial class FisCozucu
         foreach (var adlar in _toplamAdlari)
             for (var i = satirlar.Count - 1; i >= 0; i--)
             {
-                var sade = Sade(satirlar[i]);
-                if (!adlar.Any(sade.Contains) || _toplamDegil.Any(sade.Contains)) continue;
+                // "KDV DAHİL TOPLAM" bir toplamdır, "TOPLAM KDV" değildir.
+                var sade = Sade(satirlar[i]).Replace("kdv dahil", "").Replace("vergiler dahil", "");
+                if (!Gecer(sade, adlar) || Gecer(sade, _toplamDegil)) continue;
                 // Sağa yaslı tutar bazen bir alt satıra ayrı yazı olarak düşer.
                 var tutar = SonTutar(satirlar[i]);
                 if (tutar is null && i + 1 < satirlar.Count && !satirlar[i + 1].Any(char.IsLetter)) tutar = SonTutar(satirlar[i + 1]);
-                if (tutar is not null) return tutar;
+                if (tutar is null) continue;
+                // Toplam okunamadıysa verilen nakitten para üstü çıkarılır.
+                var ustu = Gecer(sade, ["nakit"]) ? satirlar.Where(s => Gecer(Sade(s), ["para ustu"])).Select(SonTutar).FirstOrDefault() : null;
+                return ustu < tutar ? tutar - ustu : tutar;
             }
         return null;
+    }
+
+    /// <summary>Sözcükleri bütün olarak arar; "ofis" içindeki "fis", "otel" içindeki "tel" sayılmaz.</summary>
+    private static bool Gecer(string sade, string[] sozcukler)
+    {
+        var metin = $" {string.Concat(sade.Select(c => char.IsLetterOrDigit(c) ? c : ' '))} ";
+        while (metin.Contains("  ")) metin = metin.Replace("  ", " ");
+        return sozcukler.Any(s => metin.Contains($" {s} ", StringComparison.Ordinal));
     }
 
     private static decimal? SonTutar(string satir)
@@ -126,6 +155,16 @@ public static partial class FisCozucu
 
     [GeneratedRegex(@"\b(\d{1,2})\s?[./\-]\s?(\d{1,2})\s?[./\-]\s?(\d{4}|\d{2})\b")]
     private static partial Regex TarihKalibi();
+
+    [GeneratedRegex(@"\b(20\d{2})-(\d{2})-(\d{2})\b")]
+    private static partial Regex IsoTarihKalibi();
+
+    [GeneratedRegex(@"[İIiı][ŞSşs]\s?[Yy][Ee][Rr][İIiı]\s*(?:ADI|Adı)?\s*:\s*(\S.{2,})")]
+    private static partial Regex IsyeriKalibi();
+
+    /// <summary>A101 gibi, çoğu rakam olan mağaza adları.</summary>
+    [GeneratedRegex(@"^[A-ZÇĞİÖŞÜ]\d{3}\b")]
+    private static partial Regex KisaAdKalibi();
 
     [GeneratedRegex(@"(?<=[\d.,] ?)[oOøØ]{1,2}(?!\p{L})")]
     private static partial Regex SifirKalibi();

@@ -145,7 +145,7 @@ public sealed class AyTakvimi : CizimKontrolu
             y -= 18 * k;
         }
         if (gun.Odemeler.Count == 0 || y < r.Y + 26 * k) return;
-        var renk = gun.Tarih < _bugun ? p.Hata : p.Uyari;
+        var renk = gun.Odemeler.Any(o => o.Tarih < _bugun) ? p.Hata : p.Uyari;
         var metin = gun.Odemeler[0].Ad + (gun.Odemeler.Count > 1 ? $" +{gun.Odemeler.Count - 1}" : "");
         Cizim.Nokta(g, gun.Odemeler[0].Tur == OdemeTuru.Alacak ? p.Iyi : renk, x, y + 6 * k, 6 * k);
         Cizim.Metin(g, metin, YaziTipi.Metin(12 * k), p.SolukMetin, new RectangleF(x + 11 * k, y, en - 11 * k, 18 * k));
