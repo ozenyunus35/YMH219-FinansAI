@@ -14,10 +14,12 @@ rectangle FinansAI {
   usecase "Gelir, gider ve\ntransfer yönet" as I
   usecase "Kategori öner" as O
   usecase "Banka ekstresi yükle" as E
+  usecase "Fiş fotoğrafı oku" as F
   usecase "Hesap ve kart yönet" as H
   usecase "Bütçe koy ve izle" as B
   usecase "Birikim hedefi izle" as HD
   usecase "Düzenli ödeme ve\nborç takip et" as D
+  usecase "Ay takvimini gör" as TK
   usecase "Özet, uyarı ve\ntahminleri gör" as OZ
   usecase "Rapor al (PDF, Excel)" as R
   usecase "Asistana soru sor" as A
@@ -27,10 +29,12 @@ rectangle FinansAI {
 K --> G
 K --> I
 K --> E
+K --> F
 K --> H
 K --> B
 K --> HD
 K --> D
+K --> TK
 K --> OZ
 K --> R
 K --> A
@@ -39,6 +43,7 @@ Y --> YD
 G2 ..> G : <<extend>>
 I ..> O : <<include>>
 E ..> O : <<include>>
+F ..> O : <<include>>
 KU --> T
 A --> C
 @enduml

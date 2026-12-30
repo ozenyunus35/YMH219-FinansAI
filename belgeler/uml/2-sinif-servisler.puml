@@ -76,6 +76,7 @@ EkstreOkuyucu <|-- CsvOkuyucu
 EkstreOkuyucu <|-- ExcelOkuyucu
 IKategoriTahminci <|.. KategoriTahminci
 UyariServisi --> AnalizServisi
+TakvimServisi --> AnalizServisi
 UyariServisi o-- "*" UyariKurali
 UyariKurali <|-- SiraDisiTutarKurali
 UyariKurali <|-- CiftKayitKurali
