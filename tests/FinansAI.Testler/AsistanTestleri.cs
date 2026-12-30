@@ -19,7 +19,7 @@ public class AsistanTestleri : OrtamliTest
     private UyariServisi Uyarilar => new(O.Analiz, UyariServisi.TumKurallar(), new KapatilanlarDefteri(Ayarlar), O.Saat);
     private AyarServisi Ayarlar => new(O.Fabrika);
 
-    private YerelAsistan Yerel() => new(O.Hesaplar, O.Islemler, O.Analiz, O.Butceler, O.Hedefler, O.Abonelikler, O.Borclar, Tahminci, Uyarilar, O.Saat);
+    private YerelAsistan Yerel() => new(O.Hesaplar, O.Islemler, O.Analiz, O.Butceler, O.Hedefler, O.Abonelikler, O.Borclar, Tahminci, Uyarilar, new NakitAkisiTahmincisi(O.Hesaplar, O.Analiz, O.Abonelikler, O.Borclar, O.Saat), O.Saat);
 
     private FinansAraci[] Araclar() =>
     [

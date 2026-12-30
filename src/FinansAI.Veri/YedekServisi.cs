@@ -99,6 +99,8 @@ public sealed class YedekServisi(UygulamaYollari yollar, DosyadaAnahtarDeposu an
         }
         finally
         {
+            // Denemek için açılan bağlantı havuzda kalırsa Windows dosyayı kilitli tutar ve silinemez.
+            SqliteConnection.ClearAllPools();
             File.Delete(gecici);
         }
     }
