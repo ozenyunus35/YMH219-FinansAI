@@ -26,6 +26,8 @@ public static partial class FisCozucu
     /// <summary>Toplamı gösteren sözcükler, güvenilirden az güvenilire.</summary>
     private static readonly string[][] _toplamAdlari = [["genel toplam", "odenecek", "odenen"], ["toplam", "toplan", "t0plam"], ["tutar", "nakit", "kredi karti", "kredi"]];
 
+    private static readonly CultureInfo _tr = CultureInfo.GetCultureInfo("tr-TR");
+
     private static readonly string[] _toplamDegil = ["kdv", "ara toplam", "indirim", "para ustu", "topkdv", "matrah", "puan"];
 
     private static readonly string[] _isyeriDegil = ["tarih", "saat", "fis", "fatura", "vergi", "mersis", "tel", "adres", "kasa", "kasiyer", "tesekkur", "hosgeldiniz", "hos geldiniz", "ettn", "e arsiv", "bilgi fisi", "musteri"];
@@ -72,9 +74,12 @@ public static partial class FisCozucu
         {
             var sade = Sade(satir);
             if (sade.Count(char.IsLetter) < 3 || satir.Count(char.IsDigit) > satir.Length / 3 || _isyeriDegil.Any(sade.Contains)) continue;
-            return satir.Length > 60 ? satir[..60] : satir;
+            return Duzelt(satir.Length > 60 ? satir[..60] : satir);
         }
         return null;
+
+        // Türkçe dil paketi olmayan Windows "MİGROS"u "MiGROS" okur; büyük harfli adda küçük harf kalmaz.
+        static string Duzelt(string ad) => ad.Count(char.IsUpper) > ad.Count(char.IsLower) ? ad.ToUpper(_tr) : ad;
     }
 
     private static DateOnly? TarihBul(string metin, DateOnly bugun)
@@ -109,7 +114,9 @@ public static partial class FisCozucu
 
     private static decimal? SonTutar(string satir)
     {
-        var eslesme = TutarKalibi().Matches(satir).LastOrDefault();
+        // Yazı tanıma sıfırı "o" okuyabilir ("59,oo") ve virgülü kaçırabilir ("284 75").
+        satir = SifirKalibi().Replace(satir, m => new string('0', m.Length));
+        var eslesme = TutarKalibi().Matches(satir).LastOrDefault() ?? VirgulsuzKalibi().Matches(satir).LastOrDefault();
         if (eslesme is null) return null;
         var tam = eslesme.Groups[1].Value.Replace(".", "").Replace(",", "").Replace(" ", "");
         return decimal.TryParse($"{tam}.{eslesme.Groups[2].Value}", NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var tutar) && tutar > 0 ? tutar : null;
@@ -119,6 +126,12 @@ public static partial class FisCozucu
 
     [GeneratedRegex(@"\b(\d{1,2})\s?[./\-]\s?(\d{1,2})\s?[./\-]\s?(\d{4}|\d{2})\b")]
     private static partial Regex TarihKalibi();
+
+    [GeneratedRegex(@"(?<=[\d.,] ?)[oOøØ]{1,2}(?!\p{L})")]
+    private static partial Regex SifirKalibi();
+
+    [GeneratedRegex(@"\b(\d{1,4}) (\d{2})$")]
+    private static partial Regex VirgulsuzKalibi();
 
     /// <summary>Kuruşu olan sayılar: 1.234,56 ya da 45.90 ya da "1 234,50".</summary>
     [GeneratedRegex(@"(\d{1,3}(?:[., ]\d{3})+|\d+)\s?[.,]\s?(\d{2})(?!\d)")]

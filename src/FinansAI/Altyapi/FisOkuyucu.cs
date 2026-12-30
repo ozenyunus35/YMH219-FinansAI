@@ -13,8 +13,8 @@ namespace FinansAI.Altyapi;
 /// </summary>
 public sealed class FisOkuyucu(TimeProvider saat)
 {
-    /// <summary>Küçük fotoğraflarda ince fiş yazısı tanınmaz; kısa kenar en az bu kadar piksele büyütülür.</summary>
-    private const double EnAzKenar = 1000;
+    /// <summary>Kısa kenar bu aralığa getirilir: küçük fotoğrafta ince yazı tanınmaz, çok büyüğü yalnızca yavaşlatır.</summary>
+    private const double EnAzKenar = 1100, EnCokKenar = 1700;
 
     public static readonly string[] Uzantilar = [".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".heic", ".webp"];
 
@@ -24,7 +24,9 @@ public sealed class FisOkuyucu(TimeProvider saat)
     public static async Task<string> MetniOkuAsync(Stream fotograf)
     {
         var tanima = Tanima() ?? throw new FisOkumaHatasi("Windows'unda yazı tanıma bileşeni kurulu değil.\nAyarlar > Zaman ve dil > Dil bölümünden Türkçe için \"Optik karakter tanıma\"yı ekleyebilirsin.");
-        using var resim = await ResmiAcAsync(fotograf);
+        var (gri, en, boy) = await GriTonlaAcAsync(fotograf);
+        await Task.Run(() => FisGoruntusu.YildizlariSil(gri, en, boy));
+        using var resim = SoftwareBitmap.CreateCopyFromBuffer(gri.AsBuffer(), BitmapPixelFormat.Gray8, en, boy);
         var sonuc = await tanima.RecognizeAsync(resim);
         return FisCozucu.SatirlaraTopla(sonuc.Lines.Select(s => s.Words
             .Select(k => new OkunanKelime(k.Text, k.BoundingRect.X, k.BoundingRect.Y, k.BoundingRect.Width, k.BoundingRect.Height)).ToList()));
@@ -35,7 +37,7 @@ public sealed class FisOkuyucu(TimeProvider saat)
         OcrEngine.TryCreateFromLanguage(new Language("tr")) ?? OcrEngine.TryCreateFromUserProfileLanguages()
         ?? OcrEngine.AvailableRecognizerLanguages.Select(OcrEngine.TryCreateFromLanguage).FirstOrDefault();
 
-    private static async Task<SoftwareBitmap> ResmiAcAsync(Stream fotograf)
+    private static async Task<(byte[] Gri, int En, int Boy)> GriTonlaAcAsync(Stream fotograf)
     {
         using var bellek = new MemoryStream();
         await fotograf.CopyToAsync(bellek);
@@ -50,10 +52,17 @@ public sealed class FisOkuyucu(TimeProvider saat)
         {
             throw new FisOkumaHatasi("Bu dosya bir fotoğraf olarak açılamadı. JPG ya da PNG dene.", hata);
         }
-        var (en, boy) = ((double)cozucu.PixelWidth, (double)cozucu.PixelHeight);
-        var olcek = Math.Min(Math.Max(1, EnAzKenar / Math.Min(en, boy)), OcrEngine.MaxImageDimension / Math.Max(en, boy));
-        var donusum = new BitmapTransform { ScaledWidth = (uint)(en * olcek), ScaledHeight = (uint)(boy * olcek), InterpolationMode = BitmapInterpolationMode.Fant };
+        var (kisa, uzun) = ((double)Math.Min(cozucu.PixelWidth, cozucu.PixelHeight), (double)Math.Max(cozucu.PixelWidth, cozucu.PixelHeight));
+        var olcek = Math.Min(Math.Clamp(1, EnAzKenar / kisa, Math.Max(EnAzKenar, EnCokKenar) / kisa), OcrEngine.MaxImageDimension / uzun);
+        var (en, boy) = ((int)(cozucu.PixelWidth * olcek), (int)(cozucu.PixelHeight * olcek));
+        var donusum = new BitmapTransform { ScaledWidth = (uint)en, ScaledHeight = (uint)boy, InterpolationMode = BitmapInterpolationMode.Fant };
         // Telefon fotoğrafı yan kaydedip yönünü ayrıca yazar; okumadan önce doğru yöne çevrilir.
-        return await cozucu.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied, donusum, ExifOrientationMode.RespectExifOrientation, ColorManagementMode.DoNotColorManage);
+        var veri = await cozucu.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore, donusum, ExifOrientationMode.RespectExifOrientation, ColorManagementMode.DoNotColorManage);
+        if (cozucu.OrientedPixelWidth != cozucu.PixelWidth) (en, boy) = (boy, en);
+
+        var renkli = veri.DetachPixelData();
+        var gri = new byte[en * boy];
+        for (var i = 0; i < gri.Length; i++) gri[i] = (byte)((renkli[4 * i] * 29 + renkli[4 * i + 1] * 150 + renkli[4 * i + 2] * 77) >> 8);
+        return (gri, en, boy);
     }
 }
