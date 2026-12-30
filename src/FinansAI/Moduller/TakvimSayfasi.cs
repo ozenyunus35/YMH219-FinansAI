@@ -42,9 +42,10 @@ public sealed class TakvimSayfasi : Modul
         _gunler = await _servis.AyAsync(secili);
         var bekleyen = _gunler.SelectMany(g => g.Odemeler).Count(o => o.Tur != OdemeTuru.Alacak);
         var bosGun = _gunler.Count(g => g.Tarih <= bugun && g.Gider == 0);
+        var tutar = Bicim.TlKisa(_gunler.Sum(g => g.BekleyenGider));
         Ust.Goster("Takvim", secili.AyinIlkGunu() > bugun
-            ? bekleyen == 0 ? "Bu ay için bekleyen ödeme yok." : $"Bu ay {bekleyen} ödeme seni bekliyor."
-            : $"{bosGun} gün hiç harcama yapmadın" + (bekleyen > 0 ? $", {bekleyen} ödeme bekliyor." : "."));
+            ? bekleyen == 0 ? "Bu ay için bekleyen ödeme yok." : $"Bu ay {bekleyen} ödeme seni bekliyor, toplam {tutar}."
+            : $"{bosGun} gün hiç harcama yapmadın" + (bekleyen > 0 ? $", {bekleyen} ödeme bekliyor ({tutar})." : "."));
         _takvimKarti.Baslik = Bicim.Ay(secili);
         var (gelir, gider) = (_gunler.Sum(g => g.Gelir), _gunler.Sum(g => g.Gider));
         _takvimKarti.Not = gelir + gider == 0 ? "" : $"Gelir {Bicim.TlKisa(gelir)}, gider {Bicim.TlKisa(gider)}";

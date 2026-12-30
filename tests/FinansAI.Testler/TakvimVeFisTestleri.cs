@@ -47,20 +47,26 @@ public class FisCozucuTestleri
     public void Anlamsiz_tarih_yazilmaz(string metin) => Assert.Null(FisCozucu.Coz(metin, _bugun).Tarih);
 
     [Fact]
-    public void Ayni_hizadaki_sozcukler_tek_satirda_birlesir()
-    {
-        OkunanKelime[] kelimeler = [new("TOPLAM", 20, 200, 90, 20), new("KAFE", 100, 20, 60, 22), new("*89,90", 320, 203, 70, 18), new("ÇAY", 20, 100, 40, 20), new("*89,90", 320, 98, 70, 20)];
-        Assert.Equal("KAFE\nÇAY *89,90\nTOPLAM *89,90", FisCozucu.SatirlaraTopla(kelimeler));
-    }
+    public void Ayni_hizadaki_sozcukler_tek_satirda_birlesir() =>
+        Assert.Equal("KAFE\nÇAY *89,90\nTOPLAM *89,90", FisCozucu.SatirlaraTopla(
+        [
+            [new("TOPLAM", 20, 200, 90, 20)], [new("KAFE", 100, 20, 60, 22)], [new("*89,90", 320, 203, 70, 18)], [new("ÇAY", 20, 100, 40, 20)], [new("*89,90", 320, 98, 70, 20)]
+        ]));
 
-    [Fact]
-    public void Egri_cekilmis_fotografta_da_satirlar_bulunur()
+    [Theory]
+    [InlineData(6)]
+    [InlineData(-6)]
+    public void Egri_cekilmis_fotografta_da_satirlar_bulunur(double derece)
     {
-        // 6 derece dönmüş: sağdaki tutarlar yaklaşık bir satır aşağıda kalır.
-        var (sin, cos) = Math.SinCos(6 * Math.PI / 180);
-        OkunanKelime Dondur(string m, double x, double y) => new(m, x * cos - y * sin, x * sin + y * cos - 10, 60, 20);
-        var metin = FisCozucu.SatirlaraTopla([Dondur("SÜT", 0, 0), Dondur("42,50", 400, 0), Dondur("TOPLAM", 0, 40), Dondur("57,50", 400, 40)], 6);
-        Assert.Equal("SÜT 42,50\nTOPLAM 57,50", metin);
+        // Bu eğimde sağdaki tutarlar yaklaşık bir satır aşağıda ya da yukarıda görünür.
+        var egim = Math.Tan(derece * Math.PI / 180);
+        OkunanKelime Kelime(string m, double x, double y) => new(m, x, y + x * egim, 60, 20);
+        var metin = FisCozucu.SatirlaraTopla(
+        [
+            [Kelime("SÜT", 0, 100), Kelime("1", 70, 100), Kelime("LT", 140, 100)], [Kelime("42,50", 400, 100)],
+            [Kelime("GENEL", 0, 140), Kelime("TOPLAM", 80, 140)], [Kelime("57,50", 400, 140)]
+        ]);
+        Assert.Equal("SÜT 1 LT 42,50\nGENEL TOPLAM 57,50", metin);
     }
 
     [Fact]

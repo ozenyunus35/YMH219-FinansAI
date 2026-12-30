@@ -11,7 +11,11 @@ public sealed record FisBilgisi(string? Isyeri, DateOnly? Tarih, decimal? Tutar)
 }
 
 /// <summary>Fotoğrafta tanınan bir sözcük ve sol üst köşesine göre yeri (piksel).</summary>
-public readonly record struct OkunanKelime(string Metin, double X, double Y, double En, double Boy);
+public readonly record struct OkunanKelime(string Metin, double X, double Y, double En, double Boy)
+{
+    public double OrtaX => X + En / 2;
+    public double OrtaY => Y + Boy / 2;
+}
 
 /// <summary>
 /// Fotoğraftan çıkarılan düz yazıda iş yerini, tarihi ve ödenen toplamı bulur. Yazı tanıma kusurlu
@@ -36,18 +40,30 @@ public static partial class FisCozucu
     /// Sözcükleri konumlarına göre satırlara toplar. Yazı tanıma, "TOPLAM" ile karşısındaki tutarı ayrı
     /// parçalar olarak verir; aynı hizadakiler birleştirilmezse tutarın neye ait olduğu anlaşılmaz.
     /// </summary>
-    /// <param name="aci">Yazının eğikliği, derece. Eğri çekilmiş fotoğrafta hizayı düzeltmek için kullanılır.</param>
-    public static string SatirlaraTopla(IEnumerable<OkunanKelime> kelimeler, double aci = 0)
+    /// <param name="parcalar">Yazı tanımanın bulduğu parçalar; her biri yan yana duran sözcüklerden oluşur.</param>
+    public static string SatirlaraTopla(IEnumerable<IReadOnlyList<OkunanKelime>> parcalar)
     {
-        var (sin, cos) = Math.SinCos(-aci * Math.PI / 180);
-        var satirlar = new List<(double Orta, double Boy, List<(double X, string Metin)> Kelimeler)>();
-        foreach (var (metin, x, y, en, boy) in kelimeler.Select(k => (k.Metin, X: k.X * cos - (k.Y + k.Boy / 2) * sin, Y: k.X * sin + (k.Y + k.Boy / 2) * cos, k.En, k.Boy)).OrderBy(k => k.Y))
+        var liste = parcalar.Where(p => p.Count > 0).ToList();
+        var egim = Egim(liste);
+        var satirlar = new List<(double Orta, double Boy, List<OkunanKelime> Kelimeler)>();
+        foreach (var kelime in liste.SelectMany(p => p).OrderBy(Hiza))
         {
-            var i = satirlar.FindLastIndex(s => Math.Abs(s.Orta - y) < Math.Max(s.Boy, boy) * 0.5);
-            if (i < 0) satirlar.Add((y, boy, [(x, metin)]));
-            else satirlar[i].Kelimeler.Add((x, metin));
+            var i = satirlar.FindLastIndex(s => Math.Abs(s.Orta - Hiza(kelime)) < Math.Max(s.Boy, kelime.Boy) * 0.6);
+            if (i < 0) satirlar.Add((Hiza(kelime), kelime.Boy, [kelime]));
+            else satirlar[i].Kelimeler.Add(kelime);
         }
         return string.Join('\n', satirlar.OrderBy(s => s.Orta).Select(s => string.Join(' ', s.Kelimeler.OrderBy(k => k.X).Select(k => k.Metin))));
+
+        // Eğri çekilmiş fotoğrafta sağdaki tutar bir satır aşağıda ya da yukarıda görünür; eğim kadar geri alınır.
+        double Hiza(OkunanKelime k) => k.OrtaY - egim * k.OrtaX;
+    }
+
+    /// <summary>Yazının eğimi: aynı parçadaki ilk ve son sözcüğün yükseklik farkından, bütün parçaların ortancası.</summary>
+    private static double Egim(IEnumerable<IReadOnlyList<OkunanKelime>> parcalar)
+    {
+        var egimler = parcalar.Where(p => p[^1].OrtaX - p[0].OrtaX > p[0].Boy * 2)
+            .Select(p => (p[^1].OrtaY - p[0].OrtaY) / (p[^1].OrtaX - p[0].OrtaX)).ToList();
+        return egimler.Count == 0 ? 0 : HarcamaTahmincisi.Ortanca(egimler);
     }
 
     private static string? IsyeriBul(IEnumerable<string> satirlar)

@@ -18,13 +18,16 @@ public sealed class FisOkuyucu(TimeProvider saat)
 
     public static readonly string[] Uzantilar = [".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".heic", ".webp"];
 
-    public async Task<FisBilgisi> OkuAsync(Stream fotograf)
+    public async Task<FisBilgisi> OkuAsync(Stream fotograf) => FisCozucu.Coz(await MetniOkuAsync(fotograf), saat.Bugun());
+
+    /// <summary>Fotoğraftaki yazıyı, fişteki satır düzeniyle verir.</summary>
+    public static async Task<string> MetniOkuAsync(Stream fotograf)
     {
         var tanima = Tanima() ?? throw new FisOkumaHatasi("Windows'unda yazı tanıma bileşeni kurulu değil.\nAyarlar > Zaman ve dil > Dil bölümünden Türkçe için \"Optik karakter tanıma\"yı ekleyebilirsin.");
         using var resim = await ResmiAcAsync(fotograf);
         var sonuc = await tanima.RecognizeAsync(resim);
-        var kelimeler = sonuc.Lines.SelectMany(s => s.Words).Select(k => new OkunanKelime(k.Text, k.BoundingRect.X, k.BoundingRect.Y, k.BoundingRect.Width, k.BoundingRect.Height));
-        return FisCozucu.Coz(FisCozucu.SatirlaraTopla(kelimeler, sonuc.TextAngle ?? 0), saat.Bugun());
+        return FisCozucu.SatirlaraTopla(sonuc.Lines.Select(s => s.Words
+            .Select(k => new OkunanKelime(k.Text, k.BoundingRect.X, k.BoundingRect.Y, k.BoundingRect.Width, k.BoundingRect.Height)).ToList()));
     }
 
     /// <summary>Türkçe varsa o, yoksa Windows'un kurulu dillerinden biri; rakamlar her dilde aynı okunur.</summary>

@@ -17,8 +17,8 @@ Fırat Üniversitesi Yazılım Mühendisliği, YMH219 Nesne Tabanlı Programlama
 | Bölüm | İçinde |
 |---|---|
 | **Özet** | Net varlık, ayın geliri ve gideri, ay sonu tahmini, finans sağlığı puanı, ilgilenilmesi gerekenler |
-| **Hareketler** | Gelir, gider ve transferler; banka, kart ve nakit hesaplar; Excel ve CSV ekstre yükleme |
-| **Planlama** | Kategori bütçeleri, birikim hedefleri, düzenli ödemeler, taksitli borç ve alacaklar |
+| **Hareketler** | Gelir, gider ve transferler; banka, kart ve nakit hesaplar; Excel ve CSV ekstre yükleme; fiş fotoğrafından kayıt |
+| **Planlama** | Kategori bütçeleri, birikim hedefleri, düzenli ödemeler, taksitli borç ve alacaklar, ay takvimi |
 | **Raporlar** | Aylık rapor, yıllık rapor ve hesap özeti; PDF ve Excel çıktısı |
 | **Asistan** | "Bu ay neden çok harcadım?" gibi soruları kayıtlarına bakarak yanıtlar |
 | **Ayarlar** | İki adımlı giriş, otomatik kilit, güvenlik günlüğü, kategoriler, döviz kurları, şifreli yedek |
@@ -34,7 +34,9 @@ Fırat Üniversitesi Yazılım Mühendisliği, YMH219 Nesne Tabanlı Programlama
 - **Kategori tahmini:** ML.NET ile bilgisayarda eğitilen metin sınıflandırma modeli. Kullanıcı bir kategoriyi düzelttikçe
   onun seçimlerinden öğrenir. Emin değilse tahmin yazmaz, sorar.
 - **Ay sonu tahmini:** geçmiş ayların aynı dönemine bakarak kalan günlerde ne kadar harcanacağını hesaplar.
-- **Uyarılar:** alışılmışın çok üstündeki harcama, iki kez çekilmiş olabilecek ödeme, zamlanan abonelik.
+- **Uyarılar:** alışılmışın çok üstündeki harcama, iki kez çekilmiş olabilecek ödeme, zamlanan abonelik. Görülen uyarı kapatılabilir.
+- **Fiş okuma:** fişin fotoğrafından iş yerini, tarihi ve tutarı bulup formu doldurur. Yazıyı Windows'un kendi tanıma bileşeni okur;
+  internet gerekmez, fotoğraf bilgisayardan çıkmaz.
 - **Asistan:** internetsiz çalışan yerel motorla yanıt verir. İstenirse kullanıcının kendi anahtarıyla Claude da kullanılabilir;
   izin verilmeden hiçbir veri dışarı gönderilmez.
 
@@ -45,7 +47,7 @@ Fırat Üniversitesi Yazılım Mühendisliği, YMH219 Nesne Tabanlı Programlama
 | Dil ve platform | C#, .NET 10 |
 | Arayüz | Windows Forms, DevExpress WinForms 26.2 (tablo, düzenleyiciler, grafik, rapor) |
 | Veritabanı | SQLite (şifreli), Entity Framework Core 10 |
-| Yapay zekâ | ML.NET, Anthropic C# SDK (isteğe bağlı) |
+| Yapay zekâ | ML.NET, Windows yazı tanıma (OCR), Anthropic C# SDK (isteğe bağlı) |
 | Test | xUnit, gerçek pencereleri açan arayüz testleri, GitHub Actions |
 | Kurulum | Inno Setup |
 

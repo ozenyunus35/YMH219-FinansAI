@@ -134,6 +134,11 @@ public sealed class AyTakvimi : CizimKontrolu
             Cizim.Metin(g, Bicim.Sayi(gun.Gider, 0), YaziTipi.Orta(13.5f * k), p.Metin, new RectangleF(x, y, en, 18 * k));
             y -= 18 * k;
         }
+        else if (gun.BekleyenGider > 0)
+        {
+            Cizim.Metin(g, Bicim.Sayi(gun.BekleyenGider, 0), YaziTipi.Metin(13.5f * k), p.SolukMetin, new RectangleF(x, y, en, 18 * k));
+            y -= 18 * k;
+        }
         if (gun.Odemeler.Count == 0 || y < r.Y + 26 * k) return;
         var renk = gun.Tarih < _bugun ? p.Hata : p.Uyari;
         var metin = gun.Odemeler[0].Ad + (gun.Odemeler.Count > 1 ? $" +{gun.Odemeler.Count - 1}" : "");

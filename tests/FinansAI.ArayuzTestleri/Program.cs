@@ -134,7 +134,7 @@ internal static class ArayuzTesti
             Yakala(form, $"{sira++}-{sayfa.Tur.Name.Replace("Sayfasi", "").ToLowerInvariant()}");
         }
         await IslemEklemeSenaryosu(kap, form);
-        await FisSenaryosu(kap, form);
+        await FisSenaryosu(form);
         await TakvimSenaryosu(form);
         await UyariKapatmaSenaryosu(kap, form);
         await EkstreSenaryosu(kap, form);
@@ -161,15 +161,15 @@ internal static class ArayuzTesti
     }
 
     /// <summary>Örnek fişin görüntüsünü Windows'un yazı tanımasıyla okur; formun doğru dolmasını bekler.</summary>
-    private static async Task FisSenaryosu(IServiceProvider kap, FrmAna form)
+    private static async Task FisSenaryosu(FrmAna form)
     {
-        var bugun = DateOnly.FromDateTime(DateTime.Now);
-        using (var fis = OrnekFis.Ciz(bugun)) File.WriteAllBytes(Path.Combine(_klasor, "ornek-fis.png"), fis.ToArray());
-        using (var fis = OrnekFis.Ciz(bugun)) _sonuclar.Add("BILGI  Fişten okunan: " + await kap.GetRequiredService<FisOkuyucu>().OkuAsync(fis));
+        var dun = DateOnly.FromDateTime(DateTime.Now).AddDays(-1);
+        using (var fis = OrnekFis.Ciz(dun)) File.WriteAllBytes(Path.Combine(_klasor, "ornek-fis.png"), fis.ToArray());
+        using (var fis = OrnekFis.Ciz(dun)) File.WriteAllText(Path.Combine(_klasor, "ornek-fis.txt"), await FisOkuyucu.MetniOkuAsync(fis));
         form.Ac(typeof(IslemlerSayfasi), "ornek-fis");
         var sayfa = form.AcikSayfa!;
         await Bekle(() => ((BaseEdit)Bul(sayfa, "txtTutar")!).EditValue is decimal t && t == OrnekFis.Tutar, "Fişin tutarı fotoğraftan okunur");
-        Kaydet("Fişin iş yeri ve tarihi okunur", Bul(sayfa, "txtAciklama")!.Text.Contains("MARKET") && ((DateEdit)Bul(sayfa, "tarih")!).DateTime.Date == DateTime.Today);
+        Kaydet("Fişin iş yeri ve tarihi okunur", Bul(sayfa, "txtAciklama")!.Text.Contains("MARKET") && ((DateEdit)Bul(sayfa, "tarih")!).DateTime.Date == DateTime.Today.AddDays(-1));
         await Task.Delay(700);
         Yakala(form, "44-fis-okundu");
     }

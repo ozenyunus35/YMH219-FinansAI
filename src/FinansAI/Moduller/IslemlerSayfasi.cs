@@ -98,7 +98,7 @@ public sealed class IslemlerSayfasi : Modul
     public override void Istek(string ad)
     {
         if (ad == "yeni") YeniIslem();
-        else if (ad == "ornek-fis") FisiOku(() => OrnekFis.Ciz(_saat.Bugun()));
+        else if (ad == "ornek-fis") FisiOku(() => OrnekFis.Ciz(_saat.Bugun().AddDays(-1)));
         else if (ad.StartsWith("yeni:") && DateOnly.TryParse(ad[5..], CultureInfo.InvariantCulture, out var yeniGun))
         {
             YeniIslem();

@@ -10,11 +10,12 @@ public static class OrnekFis
     public const string Isyeri = "ÖRNEK MARKET";
     public const decimal Tutar = 284.75m;
 
-    public static MemoryStream Ciz(DateOnly bugun)
+    /// <param name="tarih">Fişin üstünde yazacak gün.</param>
+    public static MemoryStream Ciz(DateOnly tarih)
     {
         (string Sol, string Sag)[] satirlar =
         [
-            ("", ""), ("TARİH: " + bugun.ToString("dd.MM.yyyy"), "SAAT: 18.42"), ("FİŞ NO: 0045", ""), ("", ""),
+            ("", ""), ("TARİH: " + tarih.ToString("dd.MM.yyyy"), "SAAT: 18.42"), ("FİŞ NO: 0045", ""), ("", ""),
             ("SÜT 1 LT", "*42,50"), ("EKMEK", "*15,00"), ("PEYNİR 500 GR", "*168,25"), ("DOMATES", "*59,00"), ("", ""),
             ("ARA TOPLAM", "*284,75"), ("TOPKDV", "*2,82"), ("TOPLAM", "*284,75"), ("", ""), ("KREDİ KARTI", "*284,75")
         ];
