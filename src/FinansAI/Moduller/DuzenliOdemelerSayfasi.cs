@@ -56,18 +56,17 @@ public sealed class DuzenliOdemelerSayfasi : Modul
     {
         var kayitlar = await _abonelikler.ListeleAsync();
         var hesaplar = (await _hesaplar.ListeleAsync(arsivDahil: true)).ToDictionary(h => h.Hesap.Id, h => h.Hesap);
-        var aktif = kayitlar.Where(a => a.Aktif).ToList();
         Ust.Goster("Düzenli ödemeler", kayitlar.Count == 0 ? "Kiranı, faturalarını ve aboneliklerini ekle, günü gelince kendiliğinden işlensin."
-            : $"{aktif.Count} ödeme ayda yaklaşık {Bicim.TlKisa(aktif.Sum(a => a.AylikKarsilik))} tutuyor.");
+            : $"{kayitlar.Count(a => a.Aktif)} ödeme ayda yaklaşık {Bicim.TlKisa(await _abonelikler.AylikToplamAsync())} tutuyor.");
         _izgara.DataSource = kayitlar.OrderByDescending(a => a.Aktif).ThenBy(a => a.SonrakiOdeme).Select(a => new Satir(a, hesaplar.GetValueOrDefault(a.HesapId))).ToList();
         DugmeleriAyarla();
 
         var yaklasan = await _abonelikler.YaklasanlarAsync(30);
-        _yaklasanKarti.Not = yaklasan.Count == 0 ? "" : Bicim.TlKisa(yaklasan.Sum(y => y.Abonelik.Tutar));
+        _yaklasanKarti.Not = yaklasan.Count == 0 ? "" : Bicim.TlKisa(yaklasan.Sum(y => y.Tl ?? 0));
         var bugun = _saat.Bugun();
         _yaklasan.Goster([.. yaklasan.Select(y => new ListeSatiri(y.Abonelik.Ad,
             (y.Tarih.DayNumber - bugun.DayNumber) switch { 0 => "Bugün", 1 => "Yarın", var gun => $"{Bicim.GunAy(y.Tarih)}, {gun} gün sonra" },
-            Bicim.Tl(y.Abonelik.Tutar), y.Tarih.DayNumber - bugun.DayNumber <= 3 ? Tema.Renkler.Uyari : null))]);
+            Bicim.Para(y.Abonelik.Tutar, y.Birim), y.Tarih.DayNumber - bugun.DayNumber <= 3 ? Tema.Renkler.Uyari : null))]);
     }
 
     private void DugmeleriAyarla()

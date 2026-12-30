@@ -50,7 +50,7 @@ public sealed class Ortam : IAsyncLifetime
         Analiz = new AnalizServisi(Fabrika, Kurlar, Saat);
         Butceler = new ButceServisi(Fabrika, Analiz);
         Hedefler = new HedefServisi(Fabrika, Saat);
-        Abonelikler = new AbonelikServisi(Fabrika, Saat);
+        Abonelikler = new AbonelikServisi(Fabrika, Kurlar, Saat);
         Borclar = new BorcServisi(Fabrika, Saat);
         Ornek = new OrnekVeriServisi(Fabrika, new ParolaOzetleyici(), Oturum, Denetim, Saat);
     }

@@ -29,7 +29,7 @@ public sealed class OzetSayfasi : Modul
     private readonly NetVarlikKarti _net = new();
     private readonly AyKarti _ay = new();
     private readonly ChartControl _gelirGider = Grafikler.Olustur("grafikGelirGider");
-    private readonly Liste _ilgilen = new() { Dock = DockStyle.Fill, BosMetin = "Her şey yolunda.\nİlgilenmen gereken bir şey yok." };
+    private readonly Liste _ilgilen = new() { Dock = DockStyle.Fill, Name = "ilgilenListesi", BosMetin = "Her şey yolunda.\nİlgilenmen gereken bir şey yok.", KapatIpucu = "Gördüm, bir daha gösterme" };
     private readonly OranListesi _dagilim = new() { Dock = DockStyle.Fill };
     private readonly OranListesi _butce = new() { Dock = DockStyle.Fill, BosMetin = "Bu ay için bütçe koymadın." };
     private readonly Liste _yaklasan = new() { Dock = DockStyle.Fill, BosMetin = "30 gün içinde ödeme görünmüyor." };
@@ -118,8 +118,8 @@ public sealed class OzetSayfasi : Modul
         _butce.Goster([.. butceler.Take(7).Select(b => new OranSatiri(b.Kategori, b.Yuzde / 100, $"%{b.Yuzde:N0}", DurumRengi(b.Durum)))]);
 
         var yaklasan = await _abonelikler.YaklasanlarAsync(YaklasanGun);
-        _yaklasanKarti.Not = yaklasan.Count == 0 ? "" : Bicim.TlKisa(yaklasan.Sum(y => y.Abonelik.Tutar));
-        _yaklasan.Goster([.. yaklasan.Take(4).Select(y => new ListeSatiri(y.Abonelik.Ad, Bicim.GunAy(y.Tarih), Bicim.Tl(y.Abonelik.Tutar)))]);
+        _yaklasanKarti.Not = yaklasan.Count == 0 ? "" : Bicim.TlKisa(yaklasan.Sum(y => y.Tl ?? 0));
+        _yaklasan.Goster([.. yaklasan.Take(4).Select(y => new ListeSatiri(y.Abonelik.Ad, Bicim.GunAy(y.Tarih), Bicim.Para(y.Abonelik.Tutar, y.Birim)))]);
     }
 
     protected override void RenkleriUygula()
@@ -178,7 +178,8 @@ public sealed class OzetSayfasi : Modul
         var liste = new List<ListeSatiri>();
         foreach (var u in uyarilar)
             liste.Add(new(u.Baslik, u.Kisa, Nokta: u.Onem == UyariOnemi.Onemli ? p.Hata : u.Onem == UyariOnemi.Dikkat ? p.Uyari : null,
-                Tiklaninca: () => Git(typeof(IslemlerSayfasi), u.IslemId is { } id ? $"islem:{id}" : "")));
+                Tiklaninca: () => Git(typeof(IslemlerSayfasi), u.IslemId is { } id ? $"islem:{id}" : ""),
+                Kapat: () => Degistir(() => _uyarilar.KapatAsync(u), "Uyarı kapatıldı")));
         foreach (var b in butceler.Where(b => b.Durum == ButceDurumu.Asildi))
             liste.Add(new($"{b.Kategori} bütçesi aşıldı", $"{Bicim.TlKisa(-b.Kalan)} fazla harcandı", Nokta: p.Hata, Tiklaninca: () => Git(typeof(ButceSayfasi), "")));
         foreach (var b in borclar)

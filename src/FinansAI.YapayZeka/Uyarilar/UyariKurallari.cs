@@ -14,7 +14,11 @@ public enum UyariOnemi
 }
 
 /// <param name="Kisa">Listelerde tek satıra sığan özet.</param>
-public sealed record Uyari(UyariOnemi Onem, string Baslik, string Aciklama, int? IslemId = null, string Kisa = "");
+public sealed record Uyari(UyariOnemi Onem, string Baslik, string Aciklama, int? IslemId = null, string Kisa = "")
+{
+    /// <summary>Kapatılan uyarının yeniden çıkmaması için kimliği. İşleme bağlı değilse başlık kullanılır.</summary>
+    public string Anahtar(DateOnly bugun) => IslemId is { } id ? $"i{id}-{Baslik[..3]}" : $"{bugun:yyyyMM}-{Baslik.Replace('|', ' ')}";
+}
 
 /// <summary>
 /// Harcamalarda sıra dışı bir durumu arayan kural. Yeni bir uyarı türü eklemek için bu sınıftan
@@ -119,9 +123,12 @@ public sealed class KategoriArtisiKurali : UyariKurali
     }
 }
 
-/// <summary>Bütün kuralları çalıştırıp önem sırasına dizer.</summary>
-public sealed class UyariServisi(AnalizServisi analiz, IEnumerable<UyariKurali> kurallar, TimeProvider saat)
+/// <summary>Bütün kuralları çalıştırıp önem sırasına dizer; kullanıcının "gördüm" dediği uyarıları çıkarır.</summary>
+public sealed class UyariServisi(AnalizServisi analiz, IEnumerable<UyariKurali> kurallar, AyarServisi ayarlar, TimeProvider saat)
 {
+    private const char Ayrac = '|';
+    private const int EnUzunKayit = 1900;
+
     private readonly UyariKurali[] _kurallar = [.. kurallar];
 
     public static UyariKurali[] TumKurallar() => [new SiraDisiTutarKurali(), new CiftKayitKurali(), new ZamKurali(), new KategoriArtisiKurali()];
@@ -130,6 +137,27 @@ public sealed class UyariServisi(AnalizServisi analiz, IEnumerable<UyariKurali> 
     {
         var bugun = saat.Bugun();
         var giderler = (await analiz.HareketlerAsync(bugun.AyinIlkGunu().AddMonths(-6), bugun, iptal)).Where(h => !h.Gelir).ToList();
-        return [.. _kurallar.SelectMany(k => k.Bul(giderler, bugun)).OrderByDescending(u => u.Onem)];
+        var gizli = (await GizlilerAsync(iptal)).ToHashSet();
+        return [.. _kurallar.SelectMany(k => k.Bul(giderler, bugun)).Where(u => !gizli.Contains(u.Anahtar(bugun))).OrderByDescending(u => u.Onem)];
     }
+
+    /// <summary>Uyarıyı bir daha göstermez. İşlemin kendisi değişmez.</summary>
+    public async Task KapatAsync(Uyari uyari, CancellationToken iptal = default)
+    {
+        var gizliler = await GizlilerAsync(iptal);
+        var anahtar = uyari.Anahtar(saat.Bugun());
+        if (gizliler.Contains(anahtar)) return;
+        // Uyarılar yalnızca son 30 gün için verilir; bu yüzden en eski kapatmaları unutmak sorun olmaz.
+        var yeni = gizliler.Append(anahtar).ToList();
+        while (yeni.Sum(a => a.Length + 1) > EnUzunKayit) yeni.RemoveAt(0);
+        await ayarlar.YazAsync(AyarAdlari.KapatilanUyarilar, string.Join(Ayrac, yeni), iptal);
+    }
+
+    public async Task<int> KapatilanSayisiAsync(CancellationToken iptal = default) => (await GizlilerAsync(iptal)).Length;
+
+    /// <summary>Kapatılmış uyarıların hepsini yeniden gösterir.</summary>
+    public Task GeriGetirAsync(CancellationToken iptal = default) => ayarlar.YazAsync(AyarAdlari.KapatilanUyarilar, null, iptal);
+
+    private async Task<string[]> GizlilerAsync(CancellationToken iptal) =>
+        (await ayarlar.OkuAsync(AyarAdlari.KapatilanUyarilar, iptal))?.Split(Ayrac, StringSplitOptions.RemoveEmptyEntries) ?? [];
 }

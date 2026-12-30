@@ -115,7 +115,7 @@ public sealed class ButceSayfasi : Modul
         }
     }
 
-    /// <summary>Bütçe satırları. Tıklanınca düzenlenir, sağ ucundaki düğmeyle kaldırılır.</summary>
+    /// <summary>Bütçe satırları. Tıklanınca (ya da Enter ile) düzenlenir, sağ ucundaki düğmeyle (ya da Delete ile) kaldırılır.</summary>
     private sealed class ButceListesi : CizimKontrolu
     {
         private const float SatirBoyu = 70;
@@ -125,17 +125,25 @@ public sealed class ButceSayfasi : Modul
         private IReadOnlyList<ButceSatiri> _satirlar = [];
         private int _uzerindeki = -1;
         private bool _silUstunde;
+        private int _odak;
 
         public ButceListesi(Action<ButceSatiri> duzenle, Action<ButceSatiri> sil)
         {
             (_duzenle, _sil) = (duzenle, sil);
+            SetStyle(ControlStyles.Selectable, true);
+            TabStop = true;
             AccessibleRole = AccessibleRole.List;
             AccessibleName = "Bütçeler";
         }
 
+        /// <summary>Farenin altındaki, fare yoksa klavyeyle seçilen satır.</summary>
+        private int Vurgulu => _uzerindeki >= 0 ? _uzerindeki : Focused && ShowFocusCues && _satirlar.Count > 0 ? _odak : -1;
+
         public void Goster(IReadOnlyList<ButceSatiri> satirlar)
         {
             _satirlar = satirlar;
+            _odak = Math.Clamp(_odak, 0, Math.Max(0, satirlar.Count - 1));
+            _uzerindeki = -1;
             AccessibleDescription = string.Join(". ", satirlar.Select(b => $"{b.Kategori} yüzde {b.Yuzde:N0}"));
             Invalidate();
         }
@@ -160,6 +168,23 @@ public sealed class ButceSayfasi : Modul
             (_silUstunde ? _sil : _duzenle)(_satirlar[_uzerindeki]);
         }
 
+        protected override bool IsInputKey(Keys tus) => tus is Keys.Up or Keys.Down || base.IsInputKey(tus);
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if (_satirlar.Count == 0) return;
+            switch (e.KeyCode)
+            {
+                case Keys.Up or Keys.Down:
+                    _odak = Math.Clamp(_odak + (e.KeyCode == Keys.Up ? -1 : 1), 0, _satirlar.Count - 1);
+                    Invalidate();
+                    break;
+                case Keys.Enter or Keys.Space: _duzenle(_satirlar[_odak]); break;
+                case Keys.Delete: _sil(_satirlar[_odak]); break;
+            }
+        }
+
         protected override void Ciz(Graphics g)
         {
             var (k, p) = (Olcek, Tema.Renkler);
@@ -175,9 +200,9 @@ public sealed class ButceSayfasi : Modul
             {
                 var b = _satirlar[i];
                 var y = i * SatirBoyu * k;
-                var sag = Width - (i == _uzerindeki ? 32 * k : 0);
+                var sag = Width - (i == Vurgulu ? 32 * k : 0);
                 if (i > 0) Cizim.Cizgi(g, p.Kenar, 0, y, Width, y);
-                Cizim.Metin(g, b.Kategori, YaziTipi.Orta(14.5f * k), i == _uzerindeki ? p.Metin : p.Metin, new RectangleF(0, y + 14 * k, adEn, 22 * k));
+                Cizim.Metin(g, b.Kategori, YaziTipi.Orta(14.5f * k), p.Metin, new RectangleF(0, y + 14 * k, adEn, 22 * k));
                 Cizim.Metin(g, b.Durum switch { ButceDurumu.Asildi => "Aşıldı", ButceDurumu.Yaklasti => "Sınıra yakın", _ => "Yolunda" }, YaziTipi.Metin(12.5f * k), p.SolukMetin, new RectangleF(0, y + 36 * k, adEn, 18 * k));
                 Cizim.Cubuk(g, new RectangleF(adEn + 16 * k, y + SatirBoyu * k / 2 - 4 * k, sag - adEn - sagEn - tutarEn - 32 * k, 8 * k), b.Yuzde / 100, OzetSayfasi.DurumRengi(b.Durum));
                 var limit = $" / {Bicim.TlKisa(b.Limit)}";
@@ -187,7 +212,7 @@ public sealed class ButceSayfasi : Modul
                 Cizim.Metin(g, Bicim.Sayi(b.Harcanan, 0), YaziTipi.Orta(13.5f * k), p.Metin, satir with { Width = tutarEn - limitEn }, StringAlignment.Far);
                 Cizim.Metin(g, b.Kalan < 0 ? $"{Bicim.TlKisa(-b.Kalan)} fazla" : $"{Bicim.TlKisa(b.Kalan)} kaldı", YaziTipi.Metin(13.5f * k), b.Kalan < 0 ? p.Hata : p.Metin,
                     new RectangleF(sag - sagEn, y, sagEn, SatirBoyu * k), StringAlignment.Far);
-                if (i == _uzerindeki) Cizim.Simge(g, "trash-2", _silUstunde ? p.Hata : p.SilikMetin, Width - 18 * k, y + SatirBoyu * k / 2 - 8 * k, 16 * k);
+                if (i == Vurgulu) Cizim.Simge(g, "trash-2", _silUstunde && i == _uzerindeki ? p.Hata : p.SilikMetin, Width - 18 * k, y + SatirBoyu * k / 2 - 8 * k, 16 * k);
             }
         }
     }

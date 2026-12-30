@@ -174,7 +174,7 @@ public sealed class YaklasanOdemelerAraci(AbonelikServisi abonelikler) : FinansA
     protected override async Task<object> HesaplaAsync(IReadOnlyDictionary<string, JsonElement> girdi, CancellationToken iptal)
     {
         var liste = await abonelikler.YaklasanlarAsync(Sayi(girdi, "gun", 30, 1, 365), iptal);
-        return new { toplam = liste.Sum(y => y.Abonelik.Tutar), odemeler = liste.Select(y => new { ad = y.Abonelik.Ad, tutar = y.Abonelik.Tutar, tarih = y.Tarih.ToString("yyyy-MM-dd") }) };
+        return new { toplam_tl = liste.Sum(y => y.Tl ?? 0), odemeler = liste.Select(y => new { ad = y.Abonelik.Ad, tutar = y.Abonelik.Tutar, para_birimi = y.Birim.ToString(), tarih = y.Tarih.ToString("yyyy-MM-dd") }) };
     }
 }
 

@@ -165,8 +165,8 @@ public sealed class YerelAsistan : IAsistan
     {
         var liste = await _abonelikler.YaklasanlarAsync(30, iptal);
         if (liste.Count == 0) return "Önümüzdeki 30 günde bekleyen düzenli ödemen yok.";
-        return $"Önümüzdeki 30 günde {Tl(liste.Sum(y => y.Abonelik.Tutar))} ödemen var:\n" +
-               string.Join('\n', liste.Take(10).Select(y => $"- {y.Tarih.ToString("d MMMM", _tr)}: {y.Abonelik.Ad}, {Tl(y.Abonelik.Tutar)}"));
+        return $"Önümüzdeki 30 günde {Tl(liste.Sum(y => y.Tl ?? 0))} ödemen var:\n" +
+               string.Join('\n', liste.Take(10).Select(y => $"- {y.Tarih.ToString("d MMMM", _tr)}: {y.Abonelik.Ad}, {(y.Birim == ParaBirimi.TRY ? Tl(y.Abonelik.Tutar) : $"{y.Abonelik.Tutar.ToString("N2", _tr)} {y.Birim}")}"));
     }
 
     private async Task<string> TahminAsync(Soru soru, CancellationToken iptal) =>

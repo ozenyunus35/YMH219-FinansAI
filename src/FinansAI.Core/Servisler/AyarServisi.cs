@@ -10,6 +10,7 @@ public static class AyarAdlari
     public const string BulutAsistanIzni = "asistan.bulut-izni";
     public const string ClaudeAnahtari = "asistan.claude-anahtari";
     public const string OtomatikKilitDakikasi = "guvenlik.otomatik-kilit";
+    public const string KapatilanUyarilar = "uyari.kapatilan";
 }
 
 public sealed class AyarServisi(ICalismaBirimiFabrikasi fabrika)

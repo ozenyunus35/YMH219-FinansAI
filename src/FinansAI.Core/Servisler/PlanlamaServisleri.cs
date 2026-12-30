@@ -108,7 +108,12 @@ public sealed class HedefServisi(ICalismaBirimiFabrikasi fabrika, TimeProvider s
 /// <param name="Uyarilar">Bakiye yetmediği için işlenemeyen ödemeler.</param>
 public sealed record AbonelikSonucu(int Islenen, IReadOnlyList<string> Uyarilar);
 
-public sealed class AbonelikServisi(ICalismaBirimiFabrikasi fabrika, TimeProvider saat)
+/// <summary>Henüz ödenmemiş bir düzenli ödeme.</summary>
+/// <param name="Birim">Ödemenin çıkacağı hesabın para birimi.</param>
+/// <param name="Tl">TL karşılığı. Kur bilinmiyorsa null'dur ve toplamlara katılmaz.</param>
+public sealed record YaklasanOdeme(Abonelik Abonelik, DateOnly Tarih, ParaBirimi Birim, decimal? Tl);
+
+public sealed class AbonelikServisi(ICalismaBirimiFabrikasi fabrika, KurServisi kurlar, TimeProvider saat)
 {
     /// <summary>Uygulama uzun süre açılmadıysa tek seferde en çok bu kadar geçmiş ödeme işlenir.</summary>
     private const int EnCokGecmisOdeme = 60;
@@ -119,14 +124,32 @@ public sealed class AbonelikServisi(ICalismaBirimiFabrikasi fabrika, TimeProvide
         return [.. (await birim.Depo<Abonelik>().ListeleAsync(iptal: iptal)).OrderByDescending(a => a.Aktif).ThenBy(a => a.SonrakiOdeme)];
     }
 
-    public async Task<List<(Abonelik Abonelik, DateOnly Tarih)>> YaklasanlarAsync(int gun, CancellationToken iptal = default)
+    /// <summary>Bugünden sonraki verilen gün içinde ödenecekler; günü geçip işlenememiş olanlar da listededir.</summary>
+    public Task<List<YaklasanOdeme>> YaklasanlarAsync(int gun, CancellationToken iptal = default) =>
+        AraliktakilerAsync(DateOnly.MinValue, saat.Bugun().AddDays(gun), iptal);
+
+    /// <summary>İki tarih arasına düşen, henüz işlenmemiş ödemeler; tarihe göre sıralı.</summary>
+    public async Task<List<YaklasanOdeme>> AraliktakilerAsync(DateOnly ilk, DateOnly son, CancellationToken iptal = default)
     {
-        var son = saat.Bugun().AddDays(gun);
-        var sonuc = new List<(Abonelik, DateOnly)>();
+        var (kur, birimler) = (await kurlar.SonKurlarAsync(iptal), await BirimlerAsync(iptal));
+        var sonuc = new List<YaklasanOdeme>();
         foreach (var a in (await ListeleAsync(iptal)).Where(a => a.Aktif))
             for (var i = a.OdenenSayisi; a.OdemeTarihi(i) <= son; i++)
-                sonuc.Add((a, a.OdemeTarihi(i)));
-        return [.. sonuc.OrderBy(s => s.Item2)];
+                if (a.OdemeTarihi(i) >= ilk) sonuc.Add(new YaklasanOdeme(a, a.OdemeTarihi(i), birimler[a.HesapId], kur.TlyeCevir(a.Tutar, birimler[a.HesapId])));
+        return [.. sonuc.OrderBy(s => s.Tarih)];
+    }
+
+    /// <summary>Süren bütün düzenli ödemelerin aylık TL karşılığı.</summary>
+    public async Task<decimal> AylikToplamAsync(CancellationToken iptal = default)
+    {
+        var (kur, birimler) = (await kurlar.SonKurlarAsync(iptal), await BirimlerAsync(iptal));
+        return (await ListeleAsync(iptal)).Where(a => a.Aktif).Sum(a => kur.TlyeCevir(a.AylikKarsilik, birimler[a.HesapId]) ?? 0);
+    }
+
+    private async Task<Dictionary<int, ParaBirimi>> BirimlerAsync(CancellationToken iptal)
+    {
+        await using var birim = fabrika.Olustur();
+        return (await birim.Depo<Hesap>().SecAsync(s => s.Select(h => new { h.Id, h.ParaBirimi }), iptal)).ToDictionary(h => h.Id, h => h.ParaBirimi);
     }
 
     public async Task<int> EkleAsync(string ad, decimal tutar, OdemePeriyodu periyot, DateOnly ilkOdeme, int hesapId, int? kategoriId, CancellationToken iptal = default)
