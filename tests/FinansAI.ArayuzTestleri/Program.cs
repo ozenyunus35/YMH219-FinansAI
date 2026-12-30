@@ -2,6 +2,8 @@ using System.Diagnostics;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using DevExpress.XtraEditors;
+using DevExpress.XtraGrid;
+using DevExpress.XtraGrid.Views.Grid;
 using FinansAI;
 using FinansAI.Altyapi;
 using FinansAI.Bilesenler;
@@ -13,6 +15,7 @@ using FinansAI.Formlar;
 using FinansAI.Giris;
 using FinansAI.Moduller;
 using FinansAI.Veri;
+using FinansAI.YapayZeka.Uyarilar;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -131,6 +134,9 @@ internal static class ArayuzTesti
             Yakala(form, $"{sira++}-{sayfa.Tur.Name.Replace("Sayfasi", "").ToLowerInvariant()}");
         }
         await IslemEklemeSenaryosu(kap, form);
+        await FisSenaryosu(kap, form);
+        await TakvimSenaryosu(form);
+        await UyariKapatmaSenaryosu(kap, form);
         await EkstreSenaryosu(kap, form);
         await AsistanVeRaporSenaryosu(form);
         await PencereSenaryosu(kap, form);
@@ -154,6 +160,49 @@ internal static class ArayuzTesti
         Yakala(form, "41-islem-eklendi");
     }
 
+    /// <summary>Örnek fişin görüntüsünü Windows'un yazı tanımasıyla okur; formun doğru dolmasını bekler.</summary>
+    private static async Task FisSenaryosu(IServiceProvider kap, FrmAna form)
+    {
+        var bugun = DateOnly.FromDateTime(DateTime.Now);
+        using (var fis = OrnekFis.Ciz(bugun)) File.WriteAllBytes(Path.Combine(_klasor, "ornek-fis.png"), fis.ToArray());
+        using (var fis = OrnekFis.Ciz(bugun)) _sonuclar.Add("BILGI  Fişten okunan: " + await kap.GetRequiredService<FisOkuyucu>().OkuAsync(fis));
+        form.Ac(typeof(IslemlerSayfasi), "ornek-fis");
+        var sayfa = form.AcikSayfa!;
+        await Bekle(() => ((BaseEdit)Bul(sayfa, "txtTutar")!).EditValue is decimal t && t == OrnekFis.Tutar, "Fişin tutarı fotoğraftan okunur");
+        Kaydet("Fişin iş yeri ve tarihi okunur", Bul(sayfa, "txtAciklama")!.Text.Contains("MARKET") && ((DateEdit)Bul(sayfa, "tarih")!).DateTime.Date == DateTime.Today);
+        await Task.Delay(700);
+        Yakala(form, "44-fis-okundu");
+    }
+
+    private static async Task TakvimSenaryosu(FrmAna form)
+    {
+        form.Ac(typeof(TakvimSayfasi));
+        await Task.Delay(800);
+        var takvim = (AyTakvimi)Bul(form.AcikSayfa!, "ayTakvimi")!;
+        var once = takvim.Secili;
+        TusBas(takvim, Keys.PageDown);
+        await Task.Delay(800);
+        TusBas(takvim, Keys.Left);
+        await Task.Delay(300);
+        Kaydet("Takvimde klavyeyle gün ve ay değişir", takvim.Secili == once.AddMonths(1).AddDays(-1));
+        Yakala(form, "45-takvim-gelecek-ay");
+        TusBas(takvim, Keys.Home);
+        await Task.Delay(800);
+        Kaydet("Home tuşu bugüne döner", takvim.Secili == once);
+    }
+
+    private static async Task UyariKapatmaSenaryosu(IServiceProvider kap, FrmAna form)
+    {
+        var servis = kap.GetRequiredService<UyariServisi>();
+        var once = (await servis.BulAsync()).Count;
+        form.Ac(typeof(OzetSayfasi));
+        await Task.Delay(1200);
+        TusBas(Bul(form.AcikSayfa!, "ilgilenListesi")!, Keys.Delete);
+        await Bekle(() => servis.BulAsync().GetAwaiter().GetResult().Count == once - 1, "Kapatılan uyarı listeden çıkar");
+        await Task.Delay(1000);
+        Yakala(form, "46-uyari-kapatildi");
+    }
+
     private static async Task EkstreSenaryosu(IServiceProvider kap, FrmAna form)
     {
         form.Ac(typeof(EkstreSayfasi));
@@ -163,6 +212,13 @@ internal static class ArayuzTesti
         await Bekle(() => Bul(sayfa, "btnEkstreKaydet") is { Visible: true, Enabled: true }, "Örnek ekstre okunur ve önizlenir");
         await Task.Delay(500);
         Yakala(form, "42-ekstre-onizleme");
+        var gorunum = (GridView)((GridControl)Bul(sayfa, "ekstre")!).MainView;
+        var metin = Bul(sayfa, "btnEkstreKaydet")!.Text;
+        gorunum.FocusedRowHandle = 0;
+        gorunum.FocusedColumn = gorunum.Columns["Secili"];
+        gorunum.ShowEditor();
+        if (gorunum.ActiveEditor is { } kutu) kutu.EditValue = false;
+        await Bekle(() => Bul(sayfa, "btnEkstreKaydet")!.Text != metin, "İşareti kaldırılan ekstre satırı kaydedilmez");
         ((IButtonControl)Bul(sayfa, "btnEkstreKaydet")!).PerformClick();
         await Bekle(() => Bul(sayfa, "btnEkstreKaydet") is { Visible: false }, "Ekstre satırları kaydedilir");
     }
@@ -306,6 +362,8 @@ internal static class ArayuzTesti
     private static void Yaz(Control kok, string ad, string metin) => Bul(kok, ad)!.Text = metin;
     private static void Tikla(Control kok) => ((IButtonControl)Bul(kok, "btnKaydet")!).PerformClick();
 
+    private static void TusBas(Control kontrol, Keys tus) => SendMessage(kontrol.Handle, 0x100, (IntPtr)tus, IntPtr.Zero);
+
     private static async Task Bekle(Func<bool> kosul, string ad)
     {
         var sure = Stopwatch.StartNew();
@@ -347,6 +405,9 @@ internal static class ArayuzTesti
 
     [DllImport("user32.dll")]
     private static extern bool SetWindowPos(IntPtr pencere, IntPtr sonra, int x, int y, int en, int boy, int bayrak);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SendMessage(IntPtr pencere, int ileti, IntPtr w, IntPtr l);
 
     [DllImport("user32.dll")]
     private static extern bool PrintWindow(IntPtr pencere, IntPtr hedef, int bayrak);
