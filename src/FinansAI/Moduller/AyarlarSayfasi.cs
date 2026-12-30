@@ -25,7 +25,7 @@ public sealed class AyarlarSayfasi : Modul
     private readonly YedekServisi _yedek;
     private readonly IslemServisi _islemler;
     private readonly IKategoriTahminci _tahminci;
-    private readonly UyariServisi _uyarilar;
+    private readonly KapatilanlarDefteri _kapatilanlar;
     private readonly IOturum _oturum;
     private readonly AyarDosyasi _cihaz;
 
@@ -60,10 +60,10 @@ public sealed class AyarlarSayfasi : Modul
     private readonly AyarKarti _hakkindaKarti;
 
     public AyarlarSayfasi(VeriOlaylari olaylar, KimlikServisi kimlik, DenetimServisi denetim, AyarServisi ayarlar, KategoriServisi kategoriler, KurServisi kurlar,
-        YedekServisi yedek, IslemServisi islemler, IKategoriTahminci tahminci, UyariServisi uyarilar, IOturum oturum, AyarDosyasi cihaz) : base(olaylar)
+        YedekServisi yedek, IslemServisi islemler, IKategoriTahminci tahminci, KapatilanlarDefteri kapatilanlar, IOturum oturum, AyarDosyasi cihaz) : base(olaylar)
     {
         (_kimlik, _denetim, _ayarlar, _kategoriler, _kurlar) = (kimlik, denetim, ayarlar, kategoriler, kurlar);
-        (_yedek, _islemler, _tahminci, _uyarilar, _oturum, _cihaz) = (yedek, islemler, tahminci, uyarilar, oturum, cihaz);
+        (_yedek, _islemler, _tahminci, _kapatilanlar, _oturum, _cihaz) = (yedek, islemler, tahminci, kapatilanlar, oturum, cihaz);
 
         _parola = Dugmeler.Yan("Değiştir", "key-round", (_, _) => { if (FormAc("Parolayı değiştir", new ParolaFormu(_kimlik), "Parola değişti")) Yenile(); });
         _ikiAdim.Basildi += (_, _) => IkiAdimiDegistir();
@@ -242,12 +242,12 @@ public sealed class AyarlarSayfasi : Modul
         _bulutIzni.Enabled = anahtarVar;
         _anahtar.Text = anahtarVar ? "Anahtarı sil" : "Anahtar ekle";
         var ornek = (await _islemler.EgitimOrnekleriAsync()).Count;
-        var kapatilan = await _uyarilar.KapatilanSayisiAsync();
-        var geriGetir = Dugmeler.Yan("Geri getir", "eye", (_, _) => Degistir(() => _uyarilar.GeriGetirAsync(), "Uyarılar geri geldi"));
+        var kapatilan = (await _kapatilanlar.OkuAsync()).Count;
+        var geriGetir = Dugmeler.Yan("Geri getir", "eye", (_, _) => Degistir(() => _kapatilanlar.TemizleAsync(), "Uyarılar geri geldi"));
         geriGetir.Enabled = kapatilan > 0;
         _yapayZekaKarti.Goster(
             new AyarSatiri("Kategori tahmini", $"Bu bilgisayarda çalışır, senin {ornek} seçiminden öğrendi. Kategori düzelttikçe iyileşir.", Dugmeler.Yan("Yeniden öğren", "refresh-cw", (_, _) => YenidenOgren())),
-            new AyarSatiri("Kapattığın uyarılar", kapatilan == 0 ? "Özet sayfasında çarpıya bastığın uyarı bir daha gösterilmez. Şu an kapatılmış uyarı yok." : $"{kapatilan} uyarıyı kapattın, bir daha gösterilmiyor.", geriGetir),
+            new AyarSatiri("Kapattığın uyarılar", kapatilan == 0 ? "Çarpıya bastığın uyarı ve öneriler bir daha gösterilmez. Şu an kapatılmış olan yok." : $"{kapatilan} uyarı ya da öneriyi kapattın, bir daha gösterilmiyor.", geriGetir),
             new AyarSatiri("Claude API anahtarı", anahtarVar ? "Kayıtlı. Şifreli veritabanında duruyor, bir daha gösterilmez." : "Eklemezsen asistan internetsiz, ücretsiz motorla çalışır.", _anahtar),
             new AyarSatiri("Claude ile yanıtla", "Açıkken sorun ve gereken özet rakamlar Claude'a gönderilir. Kapalıyken hiçbir veri çıkmaz.", _bulutIzni));
         Diz((_yapayZekaKarti, _yapayZekaKarti.GerekenYukseklik));

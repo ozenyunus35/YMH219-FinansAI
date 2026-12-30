@@ -59,7 +59,10 @@ public static class UygulamaKabi
         servisler.AddSingleton<HarcamaTahmincisi>();
         servisler.AddSingleton<TasarrufOnericisi>();
         foreach (var kural in UyariServisi.TumKurallar()) servisler.AddSingleton(kural);
+        servisler.AddSingleton<KapatilanlarDefteri>();
         servisler.AddSingleton<UyariServisi>();
+        servisler.AddSingleton<TekrarBulucu>();
+        servisler.AddSingleton<NakitAkisiTahmincisi>();
         servisler.AddSingleton<FisOkuyucu>();
 
         servisler.AddSingleton<FinansAraci, HesaplarAraci>();

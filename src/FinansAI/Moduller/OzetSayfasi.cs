@@ -24,6 +24,7 @@ public sealed class OzetSayfasi : Modul
     private readonly BorcServisi _borclar;
     private readonly HarcamaTahmincisi _tahminci;
     private readonly UyariServisi _uyarilar;
+    private readonly NakitAkisiTahmincisi _nakitAkisi;
     private readonly TimeProvider _saat;
 
     private readonly NetVarlikKarti _net = new();
@@ -42,10 +43,10 @@ public sealed class OzetSayfasi : Modul
     private IReadOnlyList<AySonucu> _aylar = [];
 
     public OzetSayfasi(VeriOlaylari olaylar, IOturum oturum, HesapServisi hesaplar, AnalizServisi analiz, ButceServisi butceler,
-        AbonelikServisi abonelikler, BorcServisi borclar, HarcamaTahmincisi tahminci, UyariServisi uyarilar, TimeProvider saat) : base(olaylar)
+        AbonelikServisi abonelikler, BorcServisi borclar, HarcamaTahmincisi tahminci, UyariServisi uyarilar, NakitAkisiTahmincisi nakitAkisi, TimeProvider saat) : base(olaylar)
     {
         (_oturum, _hesaplar, _analiz, _butceler, _abonelikler) = (oturum, hesaplar, analiz, butceler, abonelikler);
-        (_borclar, _tahminci, _uyarilar, _saat) = (borclar, tahminci, uyarilar, saat);
+        (_borclar, _tahminci, _uyarilar, _nakitAkisi, _saat) = (borclar, tahminci, uyarilar, nakitAkisi, saat);
 
         var soru = new SoruKutusu("Paran hakkında bir şey sor", 400);
         soru.Soruldu += (_, metin) => Git(typeof(AsistanSayfasi), metin);
@@ -108,6 +109,8 @@ public sealed class OzetSayfasi : Modul
         Grafikler.GelirGider(_gelirGider, _aylar);
 
         var ilgilen = IlgilenilecekleriTopla(await _uyarilar.BulAsync(), butceler, borclar, bugun);
+        if ((await _nakitAkisi.HesaplaAsync(YaklasanGun)).EksiyeDustuguGun is { } eksi)
+            ilgilen.Insert(0, new($"Paran {Bicim.GunAy(eksi.Tarih)} günü bitiyor", "Nakit akışına bak", Nokta: Tema.Renkler.Hata, Tiklaninca: () => Git(typeof(NakitAkisiSayfasi), "")));
         _ilgilenKarti.Sayac = ilgilen.Count;
         _ilgilen.Goster(ilgilen);
 
@@ -324,14 +327,16 @@ public sealed class OzetSayfasi : Modul
     {
         public GelirGiderKarti() : base("Gelir ve gider") => Duz = true;
 
-        protected override void IcerigiCiz(Graphics g, RectangleF alan) => LejantCiz(g, Width - 20 * Olcek, 17 * Olcek, Olcek);
+        protected override void IcerigiCiz(Graphics g, RectangleF alan) =>
+            LejantCiz(g, Width - 20 * Olcek, 17 * Olcek, Olcek, ("Gider", Tema.Renkler.Gri), ("Gelir", Tema.Renkler.VurguUst));
     }
 
-    internal static void LejantCiz(Graphics g, float sag, float y, float k)
+    /// <param name="ogeler">Sağdan sola doğru adlar ve renkleri.</param>
+    internal static void LejantCiz(Graphics g, float sag, float y, float k, params (string Ad, Color Renk)[] ogeler)
     {
         var p = Tema.Renkler;
         var font = YaziTipi.Orta(13 * k);
-        foreach (var (ad, renk) in new[] { ("Gider", p.Gri), ("Gelir", p.VurguUst) })
+        foreach (var (ad, renk) in ogeler)
         {
             var en = Cizim.Genislik(g, ad, font);
             Cizim.Metin(g, ad, font, p.SolukMetin, new RectangleF(sag - en, y, en + 4 * k, 26 * k));

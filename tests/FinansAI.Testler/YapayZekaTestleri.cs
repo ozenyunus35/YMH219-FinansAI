@@ -207,7 +207,7 @@ public class UyariTestleri : OrtamliTest
     public async Task Tanitim_hesabindaki_iki_tuzak_da_bulunur()
     {
         await O.Ornek.TanitimiAcAsync();
-        var uyarilar = await new UyariServisi(O.Analiz, UyariServisi.TumKurallar(), new AyarServisi(O.Fabrika), O.Saat).BulAsync();
+        var uyarilar = await new UyariServisi(O.Analiz, UyariServisi.TumKurallar(), new KapatilanlarDefteri(new AyarServisi(O.Fabrika)), O.Saat).BulAsync();
         Assert.Contains(uyarilar, u => u.Baslik == "Alışılmadık harcama" && u.Aciklama.Contains("TEKNOSA"));
         Assert.Contains(uyarilar, u => u.Baslik.StartsWith("Aynı işlem") && u.Aciklama.Contains("MIGROS"));
         Assert.DoesNotContain(uyarilar, u => u.Aciklama.Contains("KIRA"));

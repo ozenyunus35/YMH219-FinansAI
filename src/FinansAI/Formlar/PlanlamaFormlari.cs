@@ -3,6 +3,7 @@ using FinansAI.Bilesenler;
 using FinansAI.Core.Ortak;
 using FinansAI.Core.Servisler;
 using FinansAI.Core.Varliklar;
+using FinansAI.YapayZeka;
 
 namespace FinansAI.Formlar;
 
@@ -80,6 +81,39 @@ public sealed class KatkiFormu : KayitFormu
     }
 }
 
+/// <summary>Alınması düşünülen bir şeyin nakit akışına etkisini denemek için. Hiçbir şey kaydetmez.</summary>
+public sealed class DenemeFormu : KayitFormu
+{
+    private readonly Action<DenemeHarcama> _dene;
+    private readonly TextEdit _ad;
+    private readonly TextEdit _tutar;
+    private readonly SpinEdit _taksit;
+    private readonly DateEdit _tarih;
+
+    public DenemeFormu(DateOnly bugun, Action<DenemeHarcama> dene)
+    {
+        _dene = dene;
+        _ad = Metin("txtAd", "Ne almayı düşünüyorsun?", ipucu: "Örneğin telefon", enFazla: 40);
+        _tutar = Tutar("txtTutar", "Tutar (TL)");
+        _taksit = Sayi("taksit", "Kaç taksit?", 1, 1, 36);
+        _tarih = Tarih("tarih", "İlk ödeme günü", bugun);
+        YanYana(_taksit, _tarih);
+        Tamamla("Etkisini göster");
+    }
+
+    protected override Task KaydetAsync()
+    {
+        var ad = _ad.Text.Trim();
+        var tutar = TutarOku(_tutar, "Tutarı");
+        if (tutar <= 0) throw new DogrulamaHatasi("Tutar", "Tutar sıfırdan büyük olmalı.");
+        _dene(new DenemeHarcama(ad.Length == 0 ? "Denenen harcama" : ad, tutar, TarihOku(_tarih), (int)_taksit.Value));
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>Formu önceden doldurmak için, kayıtlardan bulunan bir ödeme.</summary>
+public sealed record OdemeTaslagi(string Ad, decimal Tutar, DateOnly Tarih, int HesapId, int? KategoriId);
+
 /// <summary>Kira, abonelik ve fatura gibi tekrarlayan ödemeler.</summary>
 public sealed class DuzenliOdemeFormu : KayitFormu
 {
@@ -92,16 +126,16 @@ public sealed class DuzenliOdemeFormu : KayitFormu
     private readonly LookUpEdit _hesap;
     private readonly LookUpEdit _kategori;
 
-    public DuzenliOdemeFormu(AbonelikServisi abonelikler, IReadOnlyCollection<ListeOgesi> hesaplar, IReadOnlyCollection<ListeOgesi> kategoriler, DateOnly bugun, Abonelik? eski = null)
+    public DuzenliOdemeFormu(AbonelikServisi abonelikler, IReadOnlyCollection<ListeOgesi> hesaplar, IReadOnlyCollection<ListeOgesi> kategoriler, DateOnly bugun, Abonelik? eski = null, OdemeTaslagi? taslak = null)
     {
         (_abonelikler, _eski) = (abonelikler, eski);
-        _ad = Metin("txtAd", "Ad", eski?.Ad, "Örneğin kira", 60);
-        _tutar = Tutar("txtTutar", "Tutar", eski?.Tutar);
+        _ad = Metin("txtAd", "Ad", eski?.Ad ?? taslak?.Ad, "Örneğin kira", 60);
+        _tutar = Tutar("txtTutar", "Tutar", eski?.Tutar ?? taslak?.Tutar);
         _periyot = Secim("periyot", "Ne sıklıkla?", eski?.Periyot ?? OdemePeriyodu.Aylik,
             ("Her hafta", OdemePeriyodu.Haftalik), ("Her ay", OdemePeriyodu.Aylik), ("Üç ayda bir", OdemePeriyodu.UcAylik), ("Her yıl", OdemePeriyodu.Yillik));
-        _ilk = Tarih("tarih", "Sıradaki ödeme günü", eski?.SonrakiOdeme ?? bugun);
-        _hesap = Liste("lstHesap", "Hangi hesaptan?", hesaplar, eski?.HesapId ?? hesaplar.FirstOrDefault()?.Id);
-        _kategori = Liste("lstKategori", "Kategori", kategoriler, eski?.KategoriId, "Kategorisiz");
+        _ilk = Tarih("tarih", "Sıradaki ödeme günü", eski?.SonrakiOdeme ?? taslak?.Tarih ?? bugun);
+        _hesap = Liste("lstHesap", "Hangi hesaptan?", hesaplar, eski?.HesapId ?? taslak?.HesapId ?? hesaplar.FirstOrDefault()?.Id);
+        _kategori = Liste("lstKategori", "Kategori", kategoriler, eski?.KategoriId ?? taslak?.KategoriId, "Kategorisiz");
         Tamamla(eski is null ? "Ödemeyi ekle" : "Kaydet");
         // Ödeme düzeni değişirse geçmişte işlenen ödemeler yanlış olur; yeni düzen için yeni kayıt açılır.
         if (eski is not null) foreach (var alan in new Control[] { _periyot, _ilk }) Goster(alan, false);

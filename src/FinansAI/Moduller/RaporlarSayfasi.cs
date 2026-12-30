@@ -138,6 +138,7 @@ public sealed class RaporlarSayfasi : Modul
     {
         public GrafikKarti() : base("Gelir ve gider") => Duz = true;
 
-        protected override void IcerigiCiz(Graphics g, RectangleF alan) => OzetSayfasi.LejantCiz(g, Width - 20 * Olcek, 17 * Olcek, Olcek);
+        protected override void IcerigiCiz(Graphics g, RectangleF alan) => OzetSayfasi.LejantCiz(g, Width - 20 * Olcek, 17 * Olcek, Olcek,
+            ("Gider", Tema.Renkler.Gri), ("Gelir", Tema.Renkler.VurguUst));
     }
 }

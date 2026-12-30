@@ -16,7 +16,7 @@ public class AsistanTestleri : OrtamliTest
 
     private readonly SahteClaude _sunucu = new();
     private HarcamaTahmincisi Tahminci => new(O.Analiz, O.Saat);
-    private UyariServisi Uyarilar => new(O.Analiz, UyariServisi.TumKurallar(), Ayarlar, O.Saat);
+    private UyariServisi Uyarilar => new(O.Analiz, UyariServisi.TumKurallar(), new KapatilanlarDefteri(Ayarlar), O.Saat);
     private AyarServisi Ayarlar => new(O.Fabrika);
 
     private YerelAsistan Yerel() => new(O.Hesaplar, O.Islemler, O.Analiz, O.Butceler, O.Hedefler, O.Abonelikler, O.Borclar, Tahminci, Uyarilar, O.Saat);

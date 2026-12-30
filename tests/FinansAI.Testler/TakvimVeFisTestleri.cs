@@ -32,6 +32,29 @@ public class FisCozucuTestleri
     public void Genel_toplam_ara_toplama_tercih_edilir() =>
         Assert.Equal(1234.56m, FisCozucu.Coz("LOKANTA\nTOPLAM 1.100,00\nGENEL TOPLAM 1.234,56\nKREDİ KARTI 1.234,56", _bugun).Tutar);
 
+    [Theory]
+    [InlineData("TOPLAM 59 , oo", 59.00)]
+    [InlineData("TOPLAM *1.5øø, 30", 1500.30)]
+    [InlineData("TOPLAM 284 75", 284.75)]
+    [InlineData("TOPLAM 1 234,50", 1234.50)]
+    public void Kusurlu_okunan_tutar_duzeltilir(string satir, double beklenen) => Assert.Equal((decimal)beklenen, FisCozucu.Coz("KAFE\n" + satir, _bugun).Tutar);
+
+    [Fact]
+    public void Tutarin_onundeki_yildiz_silinir_harfin_noktasi_silinmez()
+    {
+        // 12 rakam (dolu dikdörtgen), aralarında virgül, ilkinin solunda yıldız; ayrıca noktası üstünde duran bir harf.
+        const int en = 700, boy = 120;
+        var gri = Enumerable.Repeat((byte)240, en * boy).ToArray();
+        void Ciz(int x, int y, int w, int h) { for (var j = y; j < y + h; j++) gri.AsSpan(j * en + x, w).Clear(); }
+        for (var i = 0; i < 12; i++) Ciz(200 + i * 30, 40, 16, 30);
+        Ciz(280, 64, 6, 9);
+        Ciz(178, 42, 12, 12);
+        Ciz(60, 48, 16, 22);
+        Ciz(62, 36, 8, 8);
+        Assert.Equal(1, FisGoruntusu.YildizlariSil(gri, en, boy));
+        Assert.Equal((240, 0), (gri[48 * en + 184], gri[40 * en + 66]));
+    }
+
     [Fact]
     public void Alt_satira_dusen_tutar_bulunur() => Assert.Equal(89.90m, FisCozucu.Coz("KAFE\nTOPLAM\n*89,90", _bugun).Tutar);
 
@@ -120,7 +143,7 @@ public class UyariKapatmaTestleri : OrtamliTest
     public async Task Kapatilan_uyari_bir_daha_cikmaz_digerleri_kalir()
     {
         await O.Ornek.TanitimiAcAsync();
-        var servis = new UyariServisi(O.Analiz, UyariServisi.TumKurallar(), new AyarServisi(O.Fabrika), O.Saat);
+        var servis = new UyariServisi(O.Analiz, UyariServisi.TumKurallar(), new KapatilanlarDefteri(new AyarServisi(O.Fabrika)), O.Saat);
         var once = await servis.BulAsync();
         Assert.True(once.Count >= 2);
         await servis.KapatAsync(once[0]);
@@ -132,21 +155,23 @@ public class UyariKapatmaTestleri : OrtamliTest
     public async Task Kapatilanlar_geri_getirilir()
     {
         await O.Ornek.TanitimiAcAsync();
-        var servis = new UyariServisi(O.Analiz, UyariServisi.TumKurallar(), new AyarServisi(O.Fabrika), O.Saat);
+        var defter = new KapatilanlarDefteri(new AyarServisi(O.Fabrika));
+        var servis = new UyariServisi(O.Analiz, UyariServisi.TumKurallar(), defter, O.Saat);
         var once = await servis.BulAsync();
         foreach (var u in once) await servis.KapatAsync(u);
         Assert.Empty(await servis.BulAsync());
-        Assert.Equal(once.Count, await servis.KapatilanSayisiAsync());
-        await servis.GeriGetirAsync();
+        await defter.TemizleAsync();
         Assert.Equal(once.Count, (await servis.BulAsync()).Count);
     }
 
     [Fact]
-    public async Task Cok_sayida_kapatma_ayar_sinirini_asmaz()
+    public async Task Cok_sayida_kapatma_ayar_sinirini_asmaz_son_kapatilan_kalir()
     {
         await O.Ornek.TanitimiAcAsync();
-        var servis = new UyariServisi(O.Analiz, UyariServisi.TumKurallar(), new AyarServisi(O.Fabrika), O.Saat);
-        for (var i = 0; i < 300; i++) await servis.KapatAsync(new Uyari(UyariOnemi.Bilgi, "Alışılmadık harcama", "", 100_000 + i));
-        Assert.InRange(await servis.KapatilanSayisiAsync(), 50, 299);
+        var defter = new KapatilanlarDefteri(new AyarServisi(O.Fabrika));
+        for (var i = 0; i < 300; i++) await defter.EkleAsync($"i{100_000 + i}|Alı");
+        var liste = await defter.OkuAsync();
+        Assert.InRange(liste.Count, 50, 299);
+        Assert.Equal("i100299 Alı", liste[^1]);
     }
 }

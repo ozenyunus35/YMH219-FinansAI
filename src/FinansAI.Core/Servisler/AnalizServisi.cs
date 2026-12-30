@@ -6,7 +6,7 @@ namespace FinansAI.Core.Servisler;
 
 /// <summary>Analizlerde kullanılan sade hareket: transferler hariç, tutar TL.</summary>
 public sealed record Hareket(int Id, DateOnly Tarih, bool Gelir, decimal Tl, string Aciklama,
-    int? KategoriId, string Kategori, string Renk, int? UstKategoriId, string AnaKategori, string AnaRenk, IslemKaynagi Kaynak);
+    int? KategoriId, string Kategori, string Renk, int? UstKategoriId, string AnaKategori, string AnaRenk, IslemKaynagi Kaynak, int HesapId = 0);
 
 public sealed record AySonucu(DateOnly Ay, decimal Gelir, decimal Gider)
 {
@@ -47,7 +47,7 @@ public sealed class AnalizServisi(ICalismaBirimiFabrikasi fabrika, KurServisi ku
             var kategori = s.KategoriId is { } id ? kategoriler[id] : null;
             var ana = kategori?.UstKategoriId is { } ust ? kategoriler[ust] : kategori;
             sonuc.Add(new Hareket(s.Id, s.Tarih, s.Gelir, tl, s.Aciklama, s.KategoriId, kategori?.Ad ?? Kategorisiz, kategori?.Renk ?? KategorisizRenk,
-                kategori?.UstKategoriId, ana?.Ad ?? Kategorisiz, ana?.Renk ?? KategorisizRenk, s.Kaynak));
+                kategori?.UstKategoriId, ana?.Ad ?? Kategorisiz, ana?.Renk ?? KategorisizRenk, s.Kaynak, s.HesapId));
         }
         return sonuc;
     }

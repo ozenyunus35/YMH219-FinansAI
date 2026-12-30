@@ -6,6 +6,7 @@ using FinansAI.Core.Ortak;
 using FinansAI.Core.Servisler;
 using FinansAI.Core.Varliklar;
 using FinansAI.Formlar;
+using FinansAI.YapayZeka;
 
 namespace FinansAI.Moduller;
 
@@ -23,10 +24,13 @@ public sealed class DuzenliOdemelerSayfasi : Modul
     private readonly HapDugme _sil;
     private readonly Liste _yaklasan = new() { Dock = DockStyle.Fill, BosMetin = "30 gün içinde ödeme görünmüyor." };
     private readonly Kart _yaklasanKarti = new("Önümüzdeki 30 gün");
+    private readonly TekrarBulucu _tekrarlar;
+    private readonly Liste _oneri = new() { Dock = DockStyle.Fill, BosMetin = "Kayıtlarında eklenmemiş düzenli bir ödeme görünmüyor.", KapatIpucu = "Bunu bir daha önerme" };
+    private readonly Kart _oneriKarti = new("Bunları da ekle");
 
-    public DuzenliOdemelerSayfasi(VeriOlaylari olaylar, AbonelikServisi abonelikler, HesapServisi hesaplar, KategoriServisi kategoriler, TimeProvider saat) : base(olaylar)
+    public DuzenliOdemelerSayfasi(VeriOlaylari olaylar, AbonelikServisi abonelikler, HesapServisi hesaplar, KategoriServisi kategoriler, TekrarBulucu tekrarlar, TimeProvider saat) : base(olaylar)
     {
-        (_abonelikler, _hesaplar, _kategoriler, _saat) = (abonelikler, hesaplar, kategoriler, saat);
+        (_abonelikler, _hesaplar, _kategoriler, _tekrarlar, _saat) = (abonelikler, hesaplar, kategoriler, tekrarlar, saat);
         _durdur = Dugmeler.Yan("Durdur", "repeat", (_, _) => DurdurSurdur());
         _duzenle = Dugmeler.Yan("Düzenle", "pencil", (_, _) => FormuAc(_gorunum!.Secili<Satir>()?.Kayit));
         _sil = Dugmeler.Tehlikeli("Sil", "trash-2", (_, _) => Sil());
@@ -47,9 +51,10 @@ public sealed class DuzenliOdemelerSayfasi : Modul
         var liste = new Kart { Duz = true, IcBosluk = 8 };
         liste.Controls.Add(_izgara);
         _yaklasanKarti.Controls.Add(_yaklasan);
+        _oneriKarti.Controls.Add(_oneri);
 
         Sayfa.Satir(62, Ust);
-        Sayfa.DolanSatir(430, (liste, 1.9f), (_yaklasanKarti, 1f));
+        Sayfa.DolanSatir(560, (liste, 1.9f), (new IkiKat(_yaklasanKarti, _oneriKarti, 330), 1f));
     }
 
     protected override async Task YukleAsync()
@@ -67,6 +72,17 @@ public sealed class DuzenliOdemelerSayfasi : Modul
         _yaklasan.Goster([.. yaklasan.Select(y => new ListeSatiri(y.Abonelik.Ad,
             (y.Tarih.DayNumber - bugun.DayNumber) switch { 0 => "Bugün", 1 => "Yarın", var gun => $"{Bicim.GunAy(y.Tarih)}, {gun} gün sonra" },
             Bicim.Para(y.Abonelik.Tutar, y.Birim), y.Tarih.DayNumber - bugun.DayNumber <= 3 ? Tema.Renkler.Uyari : null))]);
+        await OnerileriYukleAsync(bugun);
+    }
+
+    /// <summary>Her ay tekrarladığı kayıtlardan anlaşılan ama düzenli ödeme olarak eklenmemiş giderler.</summary>
+    private async Task OnerileriYukleAsync(DateOnly bugun)
+    {
+        var oneriler = await _tekrarlar.KayitsizOdemelerAsync();
+        _oneriKarti.Not = oneriler.Count == 0 ? "" : "Her ay ödüyorsun";
+        _oneri.Goster([.. oneriler.Select(t => new ListeSatiri(t.Ad, $"{t.Adet} aydır, ayda yaklaşık {Bicim.TlKisa(t.Tutar)}",
+            Tiklaninca: () => FormuAc(null, new OdemeTaslagi(t.Ad, t.Tutar, t.Siradaki(bugun), t.HesapId, t.KategoriId)),
+            Kapat: () => Degistir(() => _tekrarlar.KapatAsync(t), "Öneri kapatıldı")))]);
     }
 
     private void DugmeleriAyarla()
@@ -77,12 +93,12 @@ public sealed class DuzenliOdemelerSayfasi : Modul
         Ust.PerformLayout();
     }
 
-    private void FormuAc(Abonelik? eski) => Guvenli.Calistir(this, async () =>
+    private void FormuAc(Abonelik? eski, OdemeTaslagi? taslak = null) => Guvenli.Calistir(this, async () =>
     {
         var hesaplar = (await _hesaplar.ListeleAsync()).Select(h => new ListeOgesi(h.Hesap.Id, h.Hesap.Ad)).ToList();
         if (hesaplar.Count == 0) throw new DogrulamaHatasi("Hesap", "Önce Hesaplar sayfasından bir hesap ekle.");
         var kategoriler = (await _kategoriler.ListeleAsync(KategoriTuru.Gider)).Select(k => new ListeOgesi(k.Id, k.Ad)).OrderBy(k => k.Ad, StringComparer.Create(Bicim.Tr, true)).ToList();
-        FormAc(eski is null ? "Düzenli ödeme ekle" : "Düzenli ödemeyi düzenle", new DuzenliOdemeFormu(_abonelikler, hesaplar, kategoriler, _saat.Bugun(), eski));
+        FormAc(eski is null ? "Düzenli ödeme ekle" : "Düzenli ödemeyi düzenle", new DuzenliOdemeFormu(_abonelikler, hesaplar, kategoriler, _saat.Bugun(), eski, taslak));
     });
 
     private void DurdurSurdur()

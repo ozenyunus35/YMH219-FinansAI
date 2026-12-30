@@ -91,6 +91,58 @@ internal static class Grafikler
         diyagram.AxisX.WholeRange.SideMarginsValue = 0.15;
     }
 
+    /// <summary>Gün gün kalması beklenen para. Bir harcama deneniyorsa onunla oluşacak durum ikinci çizgidir.</summary>
+    public static void Akis(ChartControl grafik, IReadOnlyList<(DateOnly Gun, decimal Bakiye)> asil, IReadOnlyList<(DateOnly Gun, decimal Bakiye)>? deneme)
+    {
+        var p = Tema.Renkler;
+        var seri = Seri("Şimdiki gidiş", ViewType.Area, asil);
+        var alan = (AreaSeriesView)seri.View;
+        alan.Color = Cizim.Seffaf(p.VurguUst, 44);
+        alan.Transparency = 0;
+        alan.Border.Visibility = DefaultBoolean.True;
+        alan.Border.Color = p.Metin;
+        alan.Border.Thickness = 2;
+        alan.MarkerVisibility = DefaultBoolean.False;
+        alan.FillStyle.FillMode = FillMode.Gradient;
+        var gecis = (PolygonGradientFillOptions)alan.FillStyle.Options;
+        gecis.GradientMode = PolygonGradientMode.TopToBottom;
+        gecis.Color2 = Cizim.Seffaf(p.VurguUst, 0);
+        grafik.Series.Clear();
+        grafik.Series.Add(seri);
+        if (deneme is not null)
+        {
+            var ikinci = Seri("Bunu alırsan", ViewType.Line, deneme);
+            var cizgi = (LineSeriesView)ikinci.View;
+            cizgi.Color = p.Uyari;
+            cizgi.LineStyle.Thickness = 2;
+            cizgi.MarkerVisibility = DefaultBoolean.False;
+            grafik.Series.Add(ikinci);
+        }
+        EksenleriBoya(grafik);
+        var d = (XYDiagram)grafik.Diagram;
+        d.AxisX.DateTimeScaleOptions.MeasureUnit = DateTimeMeasureUnit.Day;
+        d.AxisX.DateTimeScaleOptions.GridAlignment = DateTimeGridAlignment.Day;
+        d.AxisX.DateTimeScaleOptions.AutoGrid = false;
+        d.AxisX.DateTimeScaleOptions.GridSpacing = Math.Max(1, asil.Count / 6);
+        d.AxisX.Label.TextPattern = "{A:d MMM}";
+        d.AxisX.WholeRange.AutoSideMargins = false;
+        d.AxisX.WholeRange.SideMarginsValue = 0.5;
+        d.AxisY.ConstantLines.Clear();
+        if (asil.Concat(deneme ?? []).Any(g => g.Bakiye < 0))
+        {
+            var sifir = new ConstantLine("Sıfır", 0) { Color = p.Hata, ShowInLegend = false };
+            sifir.Title.Visible = false;
+            d.AxisY.ConstantLines.Add(sifir);
+        }
+
+        static Series Seri(string ad, ViewType tur, IReadOnlyList<(DateOnly Gun, decimal Bakiye)> noktalar)
+        {
+            var seri = new Series(ad, tur) { ArgumentScaleType = ScaleType.DateTime, CrosshairLabelPattern = "{S}: {V:N0} TL" };
+            foreach (var (gun, bakiye) in noktalar) seri.Points.Add(new SeriesPoint(gun.Zaman(), (double)bakiye));
+            return seri;
+        }
+    }
+
     private static void EksenleriBoya(ChartControl grafik)
     {
         var p = Tema.Renkler;
