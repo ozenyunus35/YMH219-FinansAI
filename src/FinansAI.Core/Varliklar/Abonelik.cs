@@ -59,7 +59,14 @@ public sealed class Abonelik : KullaniciyaAitVarlik
 
     public void OdemeyiIsle() => OdenenSayisi++;
     public void Durdur() => Aktif = false;
-    public void Surdur() => Aktif = true;
+
+    /// <summary>Ödemeyi yeniden başlatır. Durdurulduğu sürede geçen günler ödenmiş gibi atlanır, geriye dönük gider yazılmaz.</summary>
+    public void Surdur(DateOnly bugun)
+    {
+        if (Aktif) return;
+        while (SonrakiOdeme < bugun) OdenenSayisi++;
+        Aktif = true;
+    }
 
     /// <summary>
     /// n. ödemenin tarihi. Hep ilk tarihten sayılır; böylece 31 Ocak'ta başlayan bir ödeme

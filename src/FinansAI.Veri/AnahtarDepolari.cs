@@ -23,13 +23,27 @@ public abstract class DosyadaAnahtarDeposu(UygulamaYollari yollar) : IAnahtarDep
             return _anahtar ??= File.Exists(yollar.Anahtar) ? Oku() : Uret();
     }
 
-    /// <summary>Yedekten dönerken anahtarı değiştirir. Eski anahtar dosyası ".onceki" adıyla saklanır.</summary>
-    internal void Degistir(byte[] yeniAnahtar)
+    private string Hazirlanan => yollar.Anahtar + ".yeni";
+
+    /// <summary>Yedekten dönmeden önce yeni anahtarı diske yazar. Şu an kullanılan anahtara dokunmaz.</summary>
+    internal void YeniyiHazirla(byte[] yeniAnahtar) => File.WriteAllBytes(Hazirlanan, Koru(yeniAnahtar));
+
+    /// <summary>Hazırlanan anahtarı kullanıma alır. Bir adım başarısız olursa eski anahtar yerine geri konur.</summary>
+    /// <param name="eskiAd">Eski anahtar dosyasının adına eklenecek son ek.</param>
+    internal void YeniyeGec(byte[] yeniAnahtar, string eskiAd)
     {
         lock (_kilit)
         {
-            if (File.Exists(yollar.Anahtar)) File.Move(yollar.Anahtar, yollar.Anahtar + ".onceki", overwrite: true);
-            Yaz(yeniAnahtar);
+            File.Move(yollar.Anahtar, yollar.Anahtar + eskiAd);
+            try
+            {
+                File.Move(Hazirlanan, yollar.Anahtar);
+            }
+            catch
+            {
+                File.Move(yollar.Anahtar + eskiAd, yollar.Anahtar);
+                throw;
+            }
             _anahtar = yeniAnahtar;
         }
     }

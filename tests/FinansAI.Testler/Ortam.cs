@@ -44,9 +44,9 @@ public sealed class Ortam : IAsyncLifetime
         Denetim = new DenetimServisi(Fabrika, new HmacImzalayici(anahtarlar), Saat);
         Kimlik = new KimlikServisi(Fabrika, new ParolaOzetleyici(), Oturum, Denetim, Saat);
         Kurlar = new KurServisi(Fabrika, KurKaynagi, Saat);
-        Hesaplar = new HesapServisi(Fabrika, Kurlar);
+        Hesaplar = new HesapServisi(Fabrika, Kurlar, Saat);
         Kategoriler = new KategoriServisi(Fabrika);
-        Islemler = new IslemServisi(Fabrika);
+        Islemler = new IslemServisi(Fabrika, Saat);
         Analiz = new AnalizServisi(Fabrika, Kurlar, Saat);
         Butceler = new ButceServisi(Fabrika, Analiz);
         Hedefler = new HedefServisi(Fabrika, Saat);

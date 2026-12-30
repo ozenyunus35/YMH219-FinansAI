@@ -30,7 +30,7 @@ public sealed record IslemSatiri(
     int HesapId, string Hesap, int? KarsiHesapId, string? KarsiHesap, decimal Tutar, decimal? KarsiTutar, ParaBirimi ParaBirimi,
     string Etiketler, string? Not, double? TahminGuveni, IslemKaynagi Kaynak);
 
-public sealed class IslemServisi(ICalismaBirimiFabrikasi fabrika)
+public sealed class IslemServisi(ICalismaBirimiFabrikasi fabrika, TimeProvider saat)
 {
     private const string KategorisizRenk = "#94A3B8";
 
@@ -74,7 +74,8 @@ public sealed class IslemServisi(ICalismaBirimiFabrikasi fabrika)
     {
         await using var birim = fabrika.Olustur();
         var islem = await OlusturAsync(birim, girdi, kaynak, iptal);
-        await BakiyeleriDenetleAsync(birim, null, islem, iptal);
+        await ArsivdeyseEngelleAsync(birim, islem, null, iptal);
+        await BakiyeleriDenetleAsync(birim, null, islem, saat.Bugun(), iptal);
         birim.Depo<Islem>().Ekle(islem);
         await birim.KaydetAsync(iptal);
         return islem.Id;
@@ -87,7 +88,8 @@ public sealed class IslemServisi(ICalismaBirimiFabrikasi fabrika)
         TaksitIseEngelle(eski);
         // Tür değişebildiği için (gider -> transfer gibi) satır yenisiyle değiştirilir.
         var yeni = await OlusturAsync(birim, girdi, eski.Kaynak, iptal);
-        await BakiyeleriDenetleAsync(birim, eski, yeni, iptal);
+        await ArsivdeyseEngelleAsync(birim, yeni, eski, iptal);
+        await BakiyeleriDenetleAsync(birim, eski, yeni, saat.Bugun(), iptal);
         await birim.AtomikAsync(async () =>
         {
             birim.Depo<Islem>().Sil(eski);
@@ -101,7 +103,7 @@ public sealed class IslemServisi(ICalismaBirimiFabrikasi fabrika)
         await using var birim = fabrika.Olustur();
         var islem = await BulAsync(birim, id, iptal);
         TaksitIseEngelle(islem);
-        await BakiyeleriDenetleAsync(birim, islem, null, iptal);
+        await BakiyeleriDenetleAsync(birim, islem, null, saat.Bugun(), iptal);
         birim.Depo<Islem>().Sil(islem);
         await birim.KaydetAsync(iptal);
     }
@@ -168,17 +170,29 @@ public sealed class IslemServisi(ICalismaBirimiFabrikasi fabrika)
 
     /// <summary>
     /// Değişiklikten sonra etkilenen hesapların sınırı aşılıyorsa hata verir. Bakiye zaten sınırın
-    /// altındaysa durumu iyileştiren değişikliklere izin verilir.
+    /// altındaysa durumu iyileştiren değişikliklere izin verilir. Yarının geliriyle bugün harcama yapılamaz;
+    /// ileri tarihli bir gider de bugünkü harcamayı engellemez, kendi günündeki bakiyeye göre denetlenir.
     /// </summary>
-    internal static async Task BakiyeleriDenetleAsync(ICalismaBirimi birim, Islem? eski, Islem? yeni, CancellationToken iptal)
+    internal static async Task BakiyeleriDenetleAsync(ICalismaBirimi birim, Islem? eski, Islem? yeni, DateOnly bugun, CancellationToken iptal)
     {
-        var bakiyeler = await Bakiyeler.HesaplaAsync(birim, iptal: iptal);
+        var gun = yeni is not null && yeni.Tarih > bugun ? yeni.Tarih : bugun;
+        var bakiyeler = await Bakiyeler.HesaplaAsync(birim, gun, iptal);
         foreach (var id in new[] { eski?.HesapId, (eski as TransferIslemi)?.KarsiHesapId, yeni?.HesapId, (yeni as TransferIslemi)?.KarsiHesapId }
                      .OfType<int>().Distinct())
         {
-            var fark = (yeni?.HesapEtkisi(id) ?? 0) - (eski?.HesapEtkisi(id) ?? 0);
+            var fark = Etki(yeni, id) - Etki(eski, id);
             if (fark < 0) (await HesapServisi.BulAsync(birim, id, iptal)).BakiyeyiDenetle(bakiyeler[id] + fark);
         }
+
+        decimal Etki(Islem? islem, int hesapId) => islem is null || islem.Tarih > gun ? 0 : islem.HesapEtkisi(hesapId);
+    }
+
+    /// <summary>Arşivlenmiş hesaba yeni kayıt girilmez; hesabın eski kaydı düzenlenebilir.</summary>
+    private static async Task ArsivdeyseEngelleAsync(ICalismaBirimi birim, Islem yeni, Islem? eski, CancellationToken iptal)
+    {
+        foreach (var id in new[] { yeni.HesapId, (yeni as TransferIslemi)?.KarsiHesapId }.OfType<int>())
+            if (id != eski?.HesapId && id != (eski as TransferIslemi)?.KarsiHesapId && await HesapServisi.BulAsync(birim, id, iptal) is { Arsivlendi: true } hesap)
+                throw new DogrulamaHatasi("Hesap", $"\"{hesap.Ad}\" arşivde. Önce arşivden çıkar ya da başka bir hesap seç.");
     }
 
     private static void TaksitIseEngelle(Islem islem)

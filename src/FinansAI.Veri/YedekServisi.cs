@@ -31,6 +31,7 @@ public sealed class YedekServisi(UygulamaYollari yollar, DosyadaAnahtarDeposu an
         YoneticiOlmali();
         ParolaKurallari.Denetle(parola, oturum.Zorunlu.KullaniciAdi);
         var gecici = Path.Combine(yollar.Klasor, $"yedek-{Guid.NewGuid():N}.tmp");
+        var yarim = hedef + ".tmp";
         try
         {
             // Uygulama çalışırken bile tutarlı bir kopya verir; kopya da aynı anahtarla şifrelidir.
@@ -45,7 +46,9 @@ public sealed class YedekServisi(UygulamaYollari yollar, DosyadaAnahtarDeposu an
             using (var aes = new AesGcm(await AnahtarTuretAsync(parola, tuz), Etiket))
                 aes.Encrypt(nonce, acik, sifreli, etiket, _imza);
             CryptographicOperations.ZeroMemory(acik);
-            await File.WriteAllBytesAsync(hedef, [.. _imza, .. tuz, .. nonce, .. etiket, .. sifreli], iptal);
+            // Yazma yarıda kalırsa aynı adlı eski yedek bozulmasın diye önce yanına yazılır.
+            await File.WriteAllBytesAsync(yarim, [.. _imza, .. tuz, .. nonce, .. etiket, .. sifreli], iptal);
+            File.Move(yarim, hedef, overwrite: true);
         }
         catch (Exception hata) when (hata is IOException or UnauthorizedAccessException)
         {
@@ -54,12 +57,14 @@ public sealed class YedekServisi(UygulamaYollari yollar, DosyadaAnahtarDeposu an
         finally
         {
             File.Delete(gecici);
+            File.Delete(yarim);
         }
         await denetim.YazAsync(DenetimOlayi.YedekAlindi, oturum.Zorunlu.KullaniciAdi, iptal: iptal);
     }
 
     /// <summary>
-    /// Yedeği açıp geçerliyse şu anki verinin yerine koyar. Eski veritabanı ".onceki" adıyla saklanır.
+    /// Yedeği açıp geçerliyse şu anki verinin yerine koyar. Eski veritabanı ve anahtarı, adına tarih
+    /// eklenerek saklanır; arka arkaya iki kez geri yüklense de ilk veri kaybolmaz.
     /// Bağlantı ayarları değiştiği için ardından uygulama yeniden başlatılmalıdır.
     /// </summary>
     public async Task GeriYukleAsync(string kaynak, string parola, CancellationToken iptal = default)
@@ -79,15 +84,14 @@ public sealed class YedekServisi(UygulamaYollari yollar, DosyadaAnahtarDeposu an
                 await deneme.Database.ExecuteSqlRawAsync("PRAGMA wal_checkpoint(TRUNCATE)", iptal);
             }
 
+            anahtarlar.YeniyiHazirla(yeniAnahtar);
             SqliteConnection.ClearAllPools();
             foreach (var ek in new[] { "-wal", "-shm" })
             {
                 File.Delete(yollar.Veritabani + ek);
                 File.Delete(gecici + ek);
             }
-            File.Move(yollar.Veritabani, yollar.Veritabani + ".onceki", overwrite: true);
-            File.Move(gecici, yollar.Veritabani);
-            anahtarlar.Degistir(yeniAnahtar);
+            VeriyiDegistir(gecici, yeniAnahtar);
         }
         catch (Exception hata) when (hata is IOException or UnauthorizedAccessException)
         {
@@ -96,6 +100,23 @@ public sealed class YedekServisi(UygulamaYollari yollar, DosyadaAnahtarDeposu an
         finally
         {
             File.Delete(gecici);
+        }
+    }
+
+    /// <summary>Veritabanı ile anahtarı birlikte değiştirir; ikisinden biri olmazsa eski ikisi de yerine döner.</summary>
+    private void VeriyiDegistir(string yeniVeritabani, byte[] yeniAnahtar)
+    {
+        var eskiAd = $".onceki-{saat.GetLocalNow():yyyyMMdd-HHmmss-fff}";
+        File.Move(yollar.Veritabani, yollar.Veritabani + eskiAd);
+        try
+        {
+            File.Move(yeniVeritabani, yollar.Veritabani);
+            anahtarlar.YeniyeGec(yeniAnahtar, eskiAd);
+        }
+        catch
+        {
+            File.Move(yollar.Veritabani + eskiAd, yollar.Veritabani, overwrite: true);
+            throw;
         }
     }
 

@@ -18,13 +18,14 @@ public sealed record NetVarlik(decimal Varliklar, decimal Borclar, bool EksikKur
     public decimal Net => Varliklar - Borclar;
 }
 
-public sealed class HesapServisi(ICalismaBirimiFabrikasi fabrika, KurServisi kurlar)
+public sealed class HesapServisi(ICalismaBirimiFabrikasi fabrika, KurServisi kurlar, TimeProvider saat)
 {
     public async Task<List<HesapOzeti>> ListeleAsync(bool arsivDahil = false, CancellationToken iptal = default)
     {
         var kur = await kurlar.SonKurlarAsync(iptal);
         await using var birim = fabrika.Olustur();
-        var bakiyeler = await Bakiyeler.HesaplaAsync(birim, iptal: iptal);
+        // İleri tarihli kayıtlar günü gelene kadar bakiyeye katılmaz.
+        var bakiyeler = await Bakiyeler.HesaplaAsync(birim, saat.Bugun(), iptal);
         var hesaplar = await birim.Depo<Hesap>().SecAsync(s => s.Where(h => arsivDahil || !h.Arsivlendi).OrderBy(h => h.Id), iptal);
         return [.. hesaplar.Select(h => new HesapOzeti(h, bakiyeler[h.Id], kur.TlyeCevir(bakiyeler[h.Id], h.ParaBirimi)))];
     }
@@ -52,11 +53,11 @@ public sealed class HesapServisi(ICalismaBirimiFabrikasi fabrika, KurServisi kur
         await using var birim = fabrika.Olustur();
         var hesap = await BulAsync(birim, id, iptal);
         degisiklik(hesap);
-        hesap.BakiyeyiDenetle((await Bakiyeler.HesaplaAsync(birim, iptal: iptal))[id]);
+        hesap.BakiyeyiDenetle((await Bakiyeler.HesaplaAsync(birim, saat.Bugun(), iptal))[id]);
         await birim.KaydetAsync(iptal);
     }
 
-    /// <summary>Hiç hareketi olmayan hesabı siler, hareketi olanı arşivler. Silindiyse true döner.</summary>
+    /// <summary>Hiç hareketi olmayan hesabı siler, hareketi olanı arşivler ve düzenli ödemelerini durdurur. Silindiyse true döner.</summary>
     public async Task<bool> KaldirAsync(int id, CancellationToken iptal = default)
     {
         await using var birim = fabrika.Olustur();
@@ -64,7 +65,12 @@ public sealed class HesapServisi(ICalismaBirimiFabrikasi fabrika, KurServisi kur
         var kullaniliyor =
             await birim.Depo<Islem>().VarMiAsync(i => i.HesapId == id || (i is TransferIslemi && ((TransferIslemi)i).KarsiHesapId == id), iptal) ||
             await birim.Depo<Abonelik>().VarMiAsync(a => a.HesapId == id, iptal);
-        if (kullaniliyor) hesap.Arsivle();
+        if (kullaniliyor)
+        {
+            hesap.Arsivle();
+            // Görünmeyen bir hesaptan ödeme işlenmeye devam etmesin.
+            foreach (var abonelik in await birim.Depo<Abonelik>().ListeleAsync(a => a.HesapId == id && a.Aktif, iptal)) abonelik.Durdur();
+        }
         else birim.Depo<Hesap>().Sil(hesap);
         await birim.KaydetAsync(iptal);
         return !kullaniliyor;

@@ -35,6 +35,9 @@ public abstract class Islem : KullaniciyaAitVarlik
     public string? Not { get; private set; }
     public IslemKaynagi Kaynak { get; private set; }
 
+    /// <summary>Bağlı olduğu borç silinince işlem, elle girilmiş gibi düzenlenebilir olur.</summary>
+    public void BagimsizYap() => Kaynak = IslemKaynagi.Elle;
+
     public IReadOnlyCollection<Etiket> Etiketler => _etiketler;
 
     /// <summary>Arayüzde gösterilen tür adı.</summary>

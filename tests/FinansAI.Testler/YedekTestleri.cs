@@ -41,13 +41,28 @@ public class YedekTestleri : OrtamliTest
             await using var vt = new FinansVeritabani(yeni, O.Saat, O.Oturum.Aktif!.KullaniciId);
             Assert.Equal("yunus", (await vt.Kullanicilar.SingleAsync()).KullaniciAdi);
             Assert.Equal(34.56m, (await vt.Islemler.SingleAsync()).Tutar);
-            Assert.True(File.Exists(diger.Yollar.Veritabani + ".onceki"));
+            Assert.Single(Directory.GetFiles(diger.Yollar.Klasor, Path.GetFileName(diger.Yollar.Veritabani) + ".onceki-*"));
             Assert.Empty(Directory.GetFiles(diger.Yollar.Klasor, "*.tmp*"));
         }
         finally
         {
             await diger.DisposeAsync();
         }
+    }
+
+    [Fact]
+    public async Task Anahtar_degistirilemezse_eski_veri_aynen_kalir()
+    {
+        await O.Kimlik.KayitOlAsync("yunus", "Yunus", Ortam.Parola);
+        var dosya = Path.Combine(O.Yollar.Klasor, "y" + YedekServisi.Uzanti);
+        await Servis(O).YedekleAsync(dosya, YedekParolasi);
+        await O.Hesaplar.EkleAsync(new BankaHesabi("Yedekten sonra", acilisBakiyesi: 10));
+
+        // Anahtarın hazırlanacağı yerde aynı adlı bir klasör var: yazma başarısız olur.
+        Directory.CreateDirectory(O.Yollar.Anahtar + ".yeni");
+        await Assert.ThrowsAsync<DepolamaHatasi>(() => Servis(O).GeriYukleAsync(dosya, YedekParolasi));
+        Assert.Contains(await O.Hesaplar.ListeleAsync(), h => h.Hesap.Ad == "Yedekten sonra");
+        Assert.True(File.Exists(O.Yollar.Anahtar));
     }
 
     [Fact]

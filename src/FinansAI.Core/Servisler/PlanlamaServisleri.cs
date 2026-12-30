@@ -169,7 +169,7 @@ public sealed class AbonelikServisi(ICalismaBirimiFabrikasi fabrika, KurServisi 
         var abonelik = await BulAsync(birim, id, iptal);
         var hesap = await HesapServisi.BulAsync(birim, hesapId, iptal);
         abonelik.Duzenle(ad, tutar, hesap.Id, kategoriId is { } k ? await KategoriServisi.BulAsync(birim, k, iptal) : null);
-        if (aktif) abonelik.Surdur();
+        if (aktif) abonelik.Surdur(saat.Bugun());
         else abonelik.Durdur();
         await birim.KaydetAsync(iptal);
     }
@@ -196,7 +196,7 @@ public sealed class AbonelikServisi(ICalismaBirimiFabrikasi fabrika, KurServisi 
                 var odeme = new GiderIslemi(a.HesapId, a.Tutar, a.SonrakiOdeme, a.Ad, a.Kategori, IslemKaynagi.Abonelik);
                 try
                 {
-                    await IslemServisi.BakiyeleriDenetleAsync(birim, null, odeme, iptal);
+                    await IslemServisi.BakiyeleriDenetleAsync(birim, null, odeme, bugun, iptal);
                 }
                 catch (DogrulamaHatasi hata)
                 {
@@ -240,12 +240,13 @@ public sealed class BorcServisi(ICalismaBirimiFabrikasi fabrika, TimeProvider sa
         var borc = await BulAsync(birim, borcId, iptal);
         var taksit = borc.Taksitler.FirstOrDefault(t => t.Sira == sira) ?? throw new KayitBulunamadiHatasi("Taksit bulunamadı.");
         var hesap = await HesapServisi.BulAsync(birim, hesapId, iptal);
+        if (hesap.ParaBirimi != ParaBirimi.TRY) throw new DogrulamaHatasi("Hesap", "Borç ve alacak TL olarak tutulur. TL hesaplarından birini seç.");
         var bugun = saat.Bugun();
         var aciklama = $"{borc.KisiVeyaKurum} - {sira}. taksit";
         Islem islem = borc.Yon == BorcYonu.Borcum
             ? new GiderIslemi(hesap.Id, taksit.Tutar, bugun, aciklama, kaynak: IslemKaynagi.Taksit)
             : new GelirIslemi(hesap.Id, taksit.Tutar, bugun, aciklama, kaynak: IslemKaynagi.Taksit);
-        hesap.BakiyeyiDenetle((await Bakiyeler.HesaplaAsync(birim, iptal: iptal))[hesap.Id] + islem.HesapEtkisi(hesap.Id));
+        await IslemServisi.BakiyeleriDenetleAsync(birim, null, islem, bugun, iptal);
 
         await birim.AtomikAsync(async () =>
         {
@@ -261,15 +262,22 @@ public sealed class BorcServisi(ICalismaBirimiFabrikasi fabrika, TimeProvider sa
         await using var birim = fabrika.Olustur();
         var borc = await BulAsync(birim, borcId, iptal);
         if (borc.OdemeyiGeriAl(sira) is { } islemId && await birim.Depo<Islem>().BulAsync(i => i.Id == islemId, iptal) is { } islem)
+        {
+            // Tahsil edilen para harcandıysa geri almak hesabı eksiye düşürür.
+            await IslemServisi.BakiyeleriDenetleAsync(birim, islem, null, saat.Bugun(), iptal);
             birim.Depo<Islem>().Sil(islem);
+        }
         await birim.KaydetAsync(iptal);
     }
 
-    /// <summary>Borcu siler. Yapılmış ödemeler hesap hareketlerinde kalır.</summary>
+    /// <summary>Borcu siler. Yapılmış ödemeler hesap hareketlerinde sıradan işlem olarak kalır, istenirse silinebilir.</summary>
     public async Task SilAsync(int id, CancellationToken iptal = default)
     {
         await using var birim = fabrika.Olustur();
-        birim.Depo<Borc>().Sil(await BulAsync(birim, id, iptal));
+        var borc = await BulAsync(birim, id, iptal);
+        foreach (var islemId in borc.Taksitler.Select(t => t.IslemId).OfType<int>().ToList())
+            (await birim.Depo<Islem>().BulAsync(i => i.Id == islemId, iptal))?.BagimsizYap();
+        birim.Depo<Borc>().Sil(borc);
         await birim.KaydetAsync(iptal);
     }
 
