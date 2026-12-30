@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
+using DevExpress.XtraCharts;
 using DevExpress.XtraEditors;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Views.Grid;
@@ -15,6 +16,7 @@ using FinansAI.Formlar;
 using FinansAI.Giris;
 using FinansAI.Moduller;
 using FinansAI.Veri;
+using FinansAI.YapayZeka;
 using FinansAI.YapayZeka.Uyarilar;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -136,6 +138,7 @@ internal static class ArayuzTesti
         await IslemEklemeSenaryosu(kap, form);
         await FisSenaryosu(form);
         await TakvimSenaryosu(form);
+        await NakitAkisiSenaryosu(form);
         await UyariKapatmaSenaryosu(kap, form);
         await EkstreSenaryosu(kap, form);
         await AsistanVeRaporSenaryosu(form);
@@ -189,6 +192,18 @@ internal static class ArayuzTesti
         TusBas(takvim, Keys.Home);
         await Task.Delay(800);
         Kaydet("Home tuşu bugüne döner", takvim.Secili == once);
+    }
+
+    private static async Task NakitAkisiSenaryosu(FrmAna form)
+    {
+        form.Ac(typeof(NakitAkisiSayfasi));
+        await Task.Delay(1000);
+        var sayfa = (NakitAkisiSayfasi)form.AcikSayfa!;
+        sayfa.Dene(new DenemeHarcama("Yeni telefon", 210_000, DateOnly.FromDateTime(DateTime.Now).AddDays(3), 2));
+        await Task.Delay(700);
+        Kaydet("Denenen harcama ikinci çizgi olarak çizilir", ((ChartControl)Bul(sayfa, "grafikNakitAkisi")!).Series.Count == 2);
+        Yakala(form, "47-nakit-akisi-deneme");
+        sayfa.Dene(null);
     }
 
     private static async Task UyariKapatmaSenaryosu(IServiceProvider kap, FrmAna form)
@@ -260,6 +275,7 @@ internal static class ArayuzTesti
             ("54-butce-formu", "Bütçeyi düzenle", () => new ButceFormu(Al<ButceServisi>(), new DateOnly(bugun.Year, bugun.Month, 1), giderler, butce)),
             ("55-katki-formu", hedef.Ad, () => new KatkiFormu(Al<HedefServisi>(), hedef, hedef.GerekenAylikTutar(bugun))),
             ("56-duzenli-odeme-formu", "Düzenli ödeme ekle", () => new DuzenliOdemeFormu(Al<AbonelikServisi>(), hesaplar, giderler, bugun)),
+            ("48-deneme-formu", "Bir harcamayı dene", () => new DenemeFormu(bugun, _ => { })),
             ("57-taksit-formu", $"{borc.KisiVeyaKurum}, sıradaki taksit", () => new TaksitFormu(Al<BorcServisi>(), borc, borc.SiradakiTaksit!, hesaplar)),
             ("58-parola-formu", "Parolayı değiştir", () => new ParolaFormu(Al<KimlikServisi>())),
             ("59-kategori-formu", "Kategori ekle", () => new KategoriFormu(Al<KategoriServisi>(), kategoriler))
