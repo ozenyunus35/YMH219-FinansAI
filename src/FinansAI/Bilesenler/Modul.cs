@@ -48,7 +48,12 @@ public abstract class Modul : XtraUserControl
 
     protected void Yenile() => Guvenli.Calistir(this, async () =>
     {
-        if (_yukleniyor) return;
+        if (_yukleniyor)
+        {
+            // Süzgeç yükleme sürerken değiştiyse istek kaybolmasın; biten yükleme yenisini başlatır.
+            _bayat = true;
+            return;
+        }
         _yukleniyor = true;
         _bayat = false;
         try
@@ -60,7 +65,7 @@ public abstract class Modul : XtraUserControl
             _yukleniyor = false;
         }
         // Yükleme sürerken yeni bir değişiklik geldiyse bir kez daha yüklenir.
-        if (_bayat && Visible) Yenile();
+        if (_bayat && Visible && !IsDisposed) Yenile();
     });
 
     /// <summary>Bir işi yapar, bütün sayfalara verinin değiştiğini bildirir ve kısa bir onay gösterir.</summary>

@@ -16,9 +16,14 @@ public static class Guvenli
         {
             // Kullanıcı vazgeçti; gösterilecek bir hata yok.
         }
+        catch (Exception hata) when (sahip.IsDisposed || sahip.Disposing)
+        {
+            // Pencere iş bitmeden kapandı (çıkış, kilit); kullanıcıya gösterilecek bir şey yok, izi günlükte kalır.
+            if (hata is not (FinansHatasi or ObjectDisposedException)) HataGunlugu.Yaz(hata);
+        }
         catch (Exception hata)
         {
-            HatayiGoster(sahip.IsDisposed ? null : sahip.FindForm(), hata);
+            HatayiGoster(sahip.FindForm(), hata);
         }
     }
 

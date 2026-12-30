@@ -130,9 +130,11 @@ public sealed class FrmAna : XtraForm
         }
         foreach (var uyari in islenen.Uyarilar.Take(1)) Bildirim.Goster(this, uyari);
 
+        if (IsDisposed) return;
         var ornekler = await _kap.GetRequiredService<IslemServisi>().EgitimOrnekleriAsync();
         var tahminci = _kap.GetRequiredService<IKategoriTahminci>();
         await Task.Run(() => tahminci.EgitAsync(ornekler));
+        if (IsDisposed) return;
 
         var kurlar = _kap.GetRequiredService<KurServisi>();
         if (await kurlar.SonGuncellemeAsync() is { } son && son >= _kap.GetRequiredService<TimeProvider>().Bugun()) return;

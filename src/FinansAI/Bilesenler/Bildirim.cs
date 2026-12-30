@@ -17,7 +17,7 @@ public sealed class Bildirim : CizimKontrolu
 
     public static void Goster(Control sahip, string metin)
     {
-        if (sahip.FindForm() is not { } form) return;
+        if (sahip.IsDisposed || sahip.FindForm() is not { IsDisposed: false } form) return;
         foreach (var eski in form.Controls.OfType<Bildirim>().ToList()) eski.Dispose();
         var b = new Bildirim(metin);
         form.Controls.Add(b);
