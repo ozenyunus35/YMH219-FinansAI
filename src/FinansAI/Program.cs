@@ -62,6 +62,7 @@ public static class Program
         YaziTipi.Yukle();
         WindowsFormsSettings.DefaultFont = YaziTipi.Punto("Metin", 9.75f);
         WindowsFormsSettings.ScrollUIMode = ScrollUIMode.Fluent;
+        SakinImlec.Baslat();
     }
 
     /// <summary>Giriş penceresi, ardından ana pencere. Çıkış yapılınca yeniden girişe dönülür.</summary>

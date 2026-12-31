@@ -7,7 +7,7 @@ namespace FinansAI.Bilesenler;
 /// <summary>Finans asistanına soru yazılan hap biçimli kutu.</summary>
 public sealed class SoruKutusu : CizimKontrolu
 {
-    private readonly TextEdit _kutu = new() { Name = "txtSoru", BorderStyle = BorderStyles.NoBorder, AccessibleName = "Asistana sorulacak soru" };
+    private readonly TextEdit _kutu = new() { Name = "txtSoru", AccessibleName = "Asistana sorulacak soru" };
     private readonly HapDugme _gonder;
 
     public SoruKutusu(string ipucu, int genislik = 0, int yukseklik = 42)
@@ -15,7 +15,7 @@ public sealed class SoruKutusu : CizimKontrolu
         (Genislik, Yukseklik) = (genislik, yukseklik);
         _kutu.Properties.NullValuePrompt = ipucu;
         _kutu.Properties.MaxLength = 500;
-        _kutu.Properties.AutoHeight = false;
+        _kutu.Sadelestir();
         _gonder = new HapDugme("Gönder", "send", DugmeTuru.Ana, (_, _) => Gonder()) { YalnizSimge = true, Name = "btnSor", Yukseklik = yukseklik - 12 };
         _kutu.KeyDown += (_, e) =>
         {

@@ -62,7 +62,7 @@ public sealed class SecimDugmesi<T> : HapDugme
 /// <summary>Hap biçimli arama kutusu. Yazma durunca haber verir.</summary>
 public sealed class AramaKutusu : CizimKontrolu
 {
-    private readonly TextEdit _kutu = new() { Name = "txtAra", BorderStyle = BorderStyles.NoBorder };
+    private readonly TextEdit _kutu = new() { Name = "txtAra" };
     private readonly System.Windows.Forms.Timer _bekleme = new() { Interval = 250 };
     private readonly int _genislik;
 
@@ -71,7 +71,7 @@ public sealed class AramaKutusu : CizimKontrolu
         _genislik = genislik;
         _kutu.AccessibleName = AccessibleName = ipucu;
         _kutu.Properties.NullValuePrompt = ipucu;
-        _kutu.Properties.AutoHeight = false;
+        _kutu.Sadelestir();
         _kutu.EditValueChanged += (_, _) => { _bekleme.Stop(); _bekleme.Start(); };
         _bekleme.Tick += (_, _) => { _bekleme.Stop(); Aranan?.Invoke(this, EventArgs.Empty); };
         _kutu.GotFocus += (_, _) => Invalidate();

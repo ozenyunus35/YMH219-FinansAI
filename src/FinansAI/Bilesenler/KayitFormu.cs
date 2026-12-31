@@ -117,8 +117,7 @@ public abstract class KayitFormu : UserControl
         if (kutu is BaseEdit duzenleyici)
         {
             // Kutunun yuvarlak çerçevesini form kendisi çizer; DevExpress kutusu onun içinde kenarsız durur.
-            duzenleyici.Properties.AutoHeight = false;
-            duzenleyici.Properties.BorderStyle = BorderStyles.NoBorder;
+            duzenleyici.Sadelestir();
             duzenleyici.EditValueChanged += (_, _) => HatayiGizle();
             duzenleyici.Enter += (_, _) => Invalidate();
             duzenleyici.Leave += (_, _) => Invalidate();

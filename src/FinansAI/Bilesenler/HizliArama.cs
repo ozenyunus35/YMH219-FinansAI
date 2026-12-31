@@ -15,7 +15,7 @@ public sealed class HizliArama : XtraForm
 
     private readonly IReadOnlyList<AramaSonucu> _sabitler;
     private readonly Func<string, Task<IReadOnlyList<AramaSonucu>>> _kayitAra;
-    private readonly TextEdit _kutu = new() { Name = "txtArama", BorderStyle = BorderStyles.NoBorder, AccessibleName = "Ara" };
+    private readonly TextEdit _kutu = new() { Name = "txtArama", AccessibleName = "Ara" };
     private readonly SonucListesi _liste;
     private readonly System.Windows.Forms.Timer _bekleme = new() { Interval = 220 };
     private AramaSonucu? _secilen;
@@ -29,7 +29,7 @@ public sealed class HizliArama : XtraForm
         StartPosition = FormStartPosition.Manual;
         KeyPreview = true;
         Text = "Ara";
-        _kutu.Properties.AutoHeight = false;
+        _kutu.Sadelestir();
         _kutu.Properties.NullValuePrompt = "Sayfa, iş ya da işlem ara";
         _liste = new SonucListesi(Sec);
         Controls.Add(_kutu);
