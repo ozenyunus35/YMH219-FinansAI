@@ -17,7 +17,7 @@ Fırat Üniversitesi Yazılım Mühendisliği, YMH219 Nesne Tabanlı Programlama
 | Bölüm | İçinde |
 |---|---|
 | **Özet** | Net varlık, ayın geliri ve gideri, ay sonu tahmini, finans sağlığı puanı, ilgilenilmesi gerekenler |
-| **Hareketler** | Gelir, gider ve transferler; banka, kart ve nakit hesaplar; Excel ve CSV ekstre yükleme; fiş fotoğrafından kayıt |
+| **Hareketler** | Gelir, gider ve transferler; banka, kart ve nakit hesaplar; Excel ve CSV ekstre yükleme; fiş fotoğrafından kayıt; silineni geri alma |
 | **Planlama** | Kategori bütçeleri, birikim hedefleri, düzenli ödemeler, taksitli borç ve alacaklar, ay takvimi, nakit akışı |
 | **Raporlar** | Aylık rapor, yıllık rapor ve hesap özeti; PDF ve Excel çıktısı |
 | **Asistan** | "Bu ay neden çok harcadım?" gibi soruları kayıtlarına bakarak yanıtlar |
@@ -73,10 +73,11 @@ Diyagramlar `belgeler/uml` klasöründedir.
 |---|---|
 | Kapsülleme | `Hesap.BakiyeyiDenetle`: bakiye kuralı sınıfın içindedir, alanlar dışarıdan değiştirilemez |
 | Kalıtım | `TemelVarlik` → `KullaniciyaAitVarlik` → `Hesap` → `KrediKarti` |
-| Çok biçimlilik | `Hesap.EnDusukBakiye`, `Islem.HesapEtkisi`, `UyariKurali.Bul` |
+| Çok biçimlilik | `Hesap.EnDusukBakiye`, `Islem.HesapEtkisi`, `UyariKurali.Bul`; fişi Windows'ta ve Mac'te farklı sınıfların okuduğu `IYaziTanima` |
 | Soyut sınıf | `EkstreOkuyucu` (şablon metot), `KayitFormu`, `Modul` |
 | Arayüz (interface) | `IDepo<T>`, `ICalismaBirimi`, `IKategoriTahminci`, `IAsistan` |
 | Generic ve koleksiyonlar | `IDepo<T>`, `SecimDugmesi<T>` |
+| Tasarım deseni | `GeriAlma` (Memento): silinen kayıt, kendini geri kuracak bilgiyi bırakır |
 | Hata yönetimi | `FinansHatasi` ve alt sınıfları, `Guvenli.Calistir` |
 
 ## Güvenlik
@@ -101,9 +102,21 @@ dotnet test tests/FinansAI.Testler
 DevExpress anahtarı kişiye özeldir ve depoda yer almaz. Uygulamayı denemek için giriş ekranındaki
 **Örnek hesapla gez** düğmesi yeterlidir; uydurma verilerle dolu bir hesap açar.
 
+### Mac'te açmak
+
+Program bir Windows uygulamasıdır; Mac'te de Windows kurmadan, açık kaynak Wine uyumluluk katmanıyla açılır.
+`kurulum/mac-paketle.sh` aynı derlemeden çift tıklanan bir `FinansAI.app` hazırlar:
+
+```bash
+kurulum/mac-paketle.sh wine-stable-11.0_1-macos-x64.tar.xz ~/Applications
+```
+
+Fiş okumayı orada Windows yerine macOS'un kendi yazı tanıması yapar. Arayüz testleri iki sistemde de çalıştırılır.
+
 ## Açık kaynak bileşenler
 
 Inter ve Inter Tight yazı tipleri (SIL OFL 1.1), Lucide simgeleri (ISC), SQLite3 Multiple Ciphers (MIT), ML.NET (MIT).
+Mac paketi ayrıca Wine (LGPL 2.1) içerir.
 
 ## Geliştiren
 

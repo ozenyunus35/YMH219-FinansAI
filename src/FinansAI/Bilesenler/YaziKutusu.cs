@@ -1,5 +1,7 @@
+using DevExpress.Utils;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
+using DevExpress.XtraEditors.Repository;
 
 namespace FinansAI.Bilesenler;
 
@@ -11,5 +13,7 @@ internal static class YaziKutusu
     {
         kutu.Properties.AutoHeight = false;
         kutu.Properties.BorderStyle = BorderStyles.NoBorder;
+        // Seçim animasyonu, seçim yokken de kutuyu sürekli yeniden çizdirir; imleçle ilgili öbür yarısı SakinImlec'tedir.
+        if (kutu.Properties is RepositoryItemTextEdit yazi) yazi.AdvancedModeOptions.AllowSelectionAnimation = DefaultBoolean.False;
     }
 }

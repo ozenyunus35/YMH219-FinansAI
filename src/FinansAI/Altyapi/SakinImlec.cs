@@ -3,17 +3,14 @@ using DevExpress.Utils.Drawing.Animation;
 namespace FinansAI.Altyapi;
 
 /// <summary>
-/// DevExpress'in yumuşak yanıp sönen imleci, odaktaki kutuyu saniyede yüz kez yeniden çizdirir. Windows'ta fark edilmez,
-/// Mac'te işlemciyi sürekli çalıştırıp pili bitirir. Orada imleç, yarım saniyede bir yanıp sönen sıradan haline getirilir.
+/// DevExpress'in yumuşak yanıp sönen imleci, odaktaki kutuyu saniyede yüz kez yeniden çizdirir ve işlemciyi boşuna çalıştırır.
+/// İmleç, yarım saniyede bir yanıp sönen sıradan haline getirilir.
 /// </summary>
 internal static class SakinImlec
 {
     private const int YarimSaniye = 5_000_000;
 
-    public static void Baslat()
-    {
-        if (CalismaOrtami.Wine) Application.Idle += (_, _) => Yavaslat();
-    }
+    public static void Baslat() => Application.Idle += (_, _) => Yavaslat();
 
     private static void Yavaslat()
     {
