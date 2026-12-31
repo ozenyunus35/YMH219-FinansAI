@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.WindowsRuntime;
 using FinansAI.Core.Ortak;
 using FinansAI.YapayZeka;
@@ -33,9 +34,19 @@ public sealed class FisOkuyucu(TimeProvider saat)
     }
 
     /// <summary>Türkçe varsa o, yoksa Windows'un kurulu dillerinden biri; rakamlar her dilde aynı okunur.</summary>
-    private static OcrEngine? Tanima() =>
-        OcrEngine.TryCreateFromLanguage(new Language("tr")) ?? OcrEngine.TryCreateFromUserProfileLanguages()
-        ?? OcrEngine.AvailableRecognizerLanguages.Select(OcrEngine.TryCreateFromLanguage).FirstOrDefault();
+    private static OcrEngine? Tanima()
+    {
+        try
+        {
+            return OcrEngine.TryCreateFromLanguage(new Language("tr")) ?? OcrEngine.TryCreateFromUserProfileLanguages()
+                ?? OcrEngine.AvailableRecognizerLanguages.Select(OcrEngine.TryCreateFromLanguage).FirstOrDefault();
+        }
+        catch (Exception hata) when (hata is COMException or TypeLoadException or NotImplementedException)
+        {
+            // Bileşen bazı Windows sürümlerinde (N, sunucu) ve Wine'da hiç yoktur; fiş okuma dışındaki her şey çalışmayı sürdürür.
+            return null;
+        }
+    }
 
     private static async Task<(byte[] Gri, int En, int Boy)> GriTonlaAcAsync(Stream fotograf)
     {
