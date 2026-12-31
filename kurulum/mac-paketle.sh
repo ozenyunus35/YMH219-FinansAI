@@ -17,7 +17,8 @@ kaynak="$app/Contents/Resources"
 [ ! -e "$app" ] || { echo "$app zaten var. Önce onu taşı."; exit 1; }
 
 mkdir -p "$app/Contents/MacOS" "$kaynak"
-dotnet publish "$kok/src/FinansAI" -c Release -r win-x64 --self-contained -p:DebugType=none -o "$kaynak/program"
+# ReadyToRun: kod önceden derlenir, program çevirmenle çalıştığı Mac'te daha çabuk açılır.
+dotnet publish "$kok/src/FinansAI" -c Release -r win-x64 --self-contained -p:DebugType=none -p:PublishReadyToRun=true -o "$kaynak/program"
 tar -xf "$arsiv" -C "$kaynak" --strip-components 3 "Wine Stable.app/Contents/Resources/wine"
 
 cp "$kaynak/wine/bin/wine" "$kaynak/wine/bin/FinansAI"   # Dock'ta ve menü çubuğunda programın kendi adı görünsün

@@ -54,7 +54,6 @@ public sealed class FrmAna : XtraForm
 
     public void Ac(Type tur, string istek = "")
     {
-        using var cizim = new TekSeferdeCiz(this);
         var eski = AcikSayfa;
         _acik = Sayfalar.Bul(tur);
         if (!_sayfalar.TryGetValue(tur, out var sayfa))
