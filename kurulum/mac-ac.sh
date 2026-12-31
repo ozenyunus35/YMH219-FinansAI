@@ -1,0 +1,25 @@
+#!/bin/bash
+# FinansAI.app açılınca çalışır. İlk açılışta programın Mac'teki klasörünü bir kez hazırlar, sonra programı açar.
+kaynak=$(cd "$(dirname "$0")/../Resources" && pwd)
+wine="$kaynak/wine/bin/wine"
+veri="$HOME/Library/Application Support/FinansAI"
+export WINEPREFIX="$veri/windows" WINEDEBUG=-all LANG=tr_TR.UTF-8 WINEDLLOVERRIDES="mshtml="
+mkdir -p "$veri"
+
+if [ ! -f "$veri/hazir-1" ]; then
+    osascript -e 'display notification "İlk açılış hazırlanıyor, bir dakika kadar sürebilir." with title "FinansAI"' 2>/dev/null
+    WINEDLLOVERRIDES="mscoree,mshtml=" "$wine" wineboot -i
+    "$wine" winecfg -v win11
+    # Retina ekranda yazılar net dursun.
+    "$wine" reg add 'HKCU\Software\Wine\Mac Driver' /v RetinaMode /d Y /f
+    "$wine" reg add 'HKCU\Control Panel\Desktop' /v LogPixels /t REG_DWORD /d 192 /f
+    # Wine bu Windows parçasını yarım sunar; hiç yokmuş gibi davranınca veritabanı bileşeni sorunsuz açılır.
+    "$wine" reg delete 'HKLM\Software\Microsoft\WindowsRuntime\ActivatableClassId\Windows.Storage.ApplicationData' /f
+    cp "$kaynak"/yazilar/*.ttf "$WINEPREFIX/drive_c/windows/Fonts/"
+    "$wine" reg add 'HKCU\Software\Wine\WineDbg' /v ShowCrashDialog /t REG_DWORD /d 0 /f
+    [ -f "$WINEPREFIX/system.reg" ] && touch "$veri/hazir-1"
+fi >"$veri/hazirlik.log" 2>&1
+
+# Fiş fotoğrafındaki yazıyı macOS'un kendi yazı tanıması okur.
+export FINANSAI_FIS_OKU="$kaynak/fis-oku" FINANSAI_GECICI="${TMPDIR:-/tmp}"
+exec "$wine" "$kaynak/program/FinansAI.exe" >"$veri/son-calisma.log" 2>&1

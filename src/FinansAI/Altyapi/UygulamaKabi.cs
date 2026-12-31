@@ -64,6 +64,7 @@ public static class UygulamaKabi
         servisler.AddSingleton<TekrarBulucu>();
         servisler.AddSingleton<BenzerIslemler>();
         servisler.AddSingleton<NakitAkisiTahmincisi>();
+        servisler.AddSingleton<IYaziTanima>(_ => MacYaziTanima.Kullanilabilir ? new MacYaziTanima() : new WindowsYaziTanima());
         servisler.AddSingleton<FisOkuyucu>();
 
         servisler.AddSingleton<FinansAraci, HesaplarAraci>();

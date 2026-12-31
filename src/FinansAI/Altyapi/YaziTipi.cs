@@ -45,7 +45,8 @@ public static class YaziTipi
             Marshal.Copy(veri, 0, bellek, veri.Length);
             _aileler.AddMemoryFont(bellek, veri.Length);
             AddFontMemResourceEx(bellek, (uint)veri.Length, IntPtr.Zero, out _);
-            DXFontRepository.Instance.AddFont(new MemoryStream(veri));
+            // Wine, DevExpress'in yazı tipi yükleme biçimini desteklemez; orada yazı tipleri paket hazırlanırken sisteme kurulur.
+            if (!CalismaOrtami.Wine) DXFontRepository.Instance.AddFont(new MemoryStream(veri));
         }
     }
 

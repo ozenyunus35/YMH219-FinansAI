@@ -18,7 +18,7 @@ public sealed class ParolaOzetleyici : IParolaOzetleyici
     public string Ozetle(string parola)
     {
         var tuz = RandomNumberGenerator.GetBytes(TuzUzunlugu);
-        var ozet = Turet(parola, tuz, Yineleme, OzetUzunlugu);
+        var ozet = AnahtarTuretici.ParoladanTuret(parola, tuz, Yineleme, OzetUzunlugu);
         return string.Join('$', Etiket, Yineleme.ToString(CultureInfo.InvariantCulture),
             Convert.ToBase64String(tuz), Convert.ToBase64String(ozet));
     }
@@ -43,11 +43,8 @@ public sealed class ParolaOzetleyici : IParolaOzetleyici
         if (beklenen.Length == 0) return ParolaSonucu.Yanlis;
 
         // Sabit süreli karşılaştırma: cevap süresinden parolanın ne kadarının tuttuğu anlaşılamaz.
-        var hesaplanan = Turet(parola, tuz, yineleme, beklenen.Length);
+        var hesaplanan = AnahtarTuretici.ParoladanTuret(parola, tuz, yineleme, beklenen.Length);
         if (!CryptographicOperations.FixedTimeEquals(hesaplanan, beklenen)) return ParolaSonucu.Yanlis;
         return yineleme < Yineleme ? ParolaSonucu.DogruAmaYenilenmeli : ParolaSonucu.Dogru;
     }
-
-    private static byte[] Turet(string parola, byte[] tuz, int yineleme, int uzunluk) =>
-        Rfc2898DeriveBytes.Pbkdf2(parola, tuz, yineleme, HashAlgorithmName.SHA512, uzunluk);
 }

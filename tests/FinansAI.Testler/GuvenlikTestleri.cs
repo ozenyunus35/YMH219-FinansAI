@@ -22,6 +22,17 @@ public class GuvenlikTestleri
     public void Ayni_parolanin_ozeti_her_seferinde_farklidir() =>
         Assert.NotEqual(_ozetleyici.Ozetle("aynı parola"), _ozetleyici.Ozetle("aynı parola"));
 
+    [Theory]
+    [InlineData("Çok gizli şifre 1", 1, 32)]
+    [InlineData("parola", 5000, 64)]
+    [InlineData("", 1000, 20)]
+    public void Yazilimla_turetilen_anahtar_isletim_sisteminkiyle_aynidir(string parola, int yineleme, int uzunluk)
+    {
+        var tuz = Encoding.UTF8.GetBytes("0123456789abcdef");
+        Assert.Equal(System.Security.Cryptography.Rfc2898DeriveBytes.Pbkdf2(parola, tuz, yineleme, System.Security.Cryptography.HashAlgorithmName.SHA512, uzunluk),
+            AnahtarTuretici.ParoladanTuretYazilimla(parola, tuz, yineleme, uzunluk));
+    }
+
     [Fact]
     public void Eski_ayarla_uretilen_ozet_yenilenmeli_der()
     {

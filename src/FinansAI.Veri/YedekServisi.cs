@@ -154,7 +154,7 @@ public sealed class YedekServisi(UygulamaYollari yollar, DosyadaAnahtarDeposu an
     }
 
     private static Task<byte[]> AnahtarTuretAsync(string parola, byte[] tuz) =>
-        Task.Run(() => Rfc2898DeriveBytes.Pbkdf2(parola, tuz, Yineleme, HashAlgorithmName.SHA512, Anahtar));
+        Task.Run(() => AnahtarTuretici.ParoladanTuret(parola, tuz, Yineleme, Anahtar));
 
     /// <summary>Yedek bütün kullanıcıların verisini içerdiği için yalnızca yönetici alabilir.</summary>
     private void YoneticiOlmali()

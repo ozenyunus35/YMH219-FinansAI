@@ -137,7 +137,7 @@ internal static class ArayuzTesti
         }
         await IslemEklemeSenaryosu(kap, form);
         await GeriAlmaSenaryosu(kap, form);
-        await FisSenaryosu(form);
+        await FisSenaryosu(kap, form);
         await TakvimSenaryosu(form);
         await NakitAkisiSenaryosu(form);
         await UyariKapatmaSenaryosu(kap, form);
@@ -199,11 +199,11 @@ internal static class ArayuzTesti
     }
 
     /// <summary>Örnek fişin görüntüsünü Windows'un yazı tanımasıyla okur; formun doğru dolmasını bekler.</summary>
-    private static async Task FisSenaryosu(FrmAna form)
+    private static async Task FisSenaryosu(IServiceProvider kap, FrmAna form)
     {
         var dun = DateOnly.FromDateTime(DateTime.Now).AddDays(-1);
         using (var fis = OrnekFis.Ciz(dun)) File.WriteAllBytes(Path.Combine(_klasor, "ornek-fis.png"), fis.ToArray());
-        using (var fis = OrnekFis.Ciz(dun)) File.WriteAllText(Path.Combine(_klasor, "ornek-fis.txt"), await FisOkuyucu.MetniOkuAsync(fis));
+        using (var fis = OrnekFis.Ciz(dun)) File.WriteAllText(Path.Combine(_klasor, "ornek-fis.txt"), await kap.GetRequiredService<FisOkuyucu>().MetniOkuAsync(fis));
         form.Ac(typeof(IslemlerSayfasi), "ornek-fis");
         var sayfa = form.AcikSayfa!;
         await Bekle(() => ((BaseEdit)Bul(sayfa, "txtTutar")!).EditValue is decimal t && t == OrnekFis.Tutar, "Fişin tutarı fotoğraftan okunur");
