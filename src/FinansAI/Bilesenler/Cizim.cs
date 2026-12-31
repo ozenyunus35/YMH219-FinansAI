@@ -42,8 +42,8 @@ internal static class Cizim
     public static void Yuzey(Graphics g, RectangleF r, float yaricap, Color ust, Color alt, Color? kenar = null, Color? isik = null)
     {
         if (r.Width < 1 || r.Height < 1) return;
-        using var yol = YuvarlakKose(r, yaricap);
-        using (var dolgu = new LinearGradientBrush(RectangleF.Inflate(r, 1, 1), ust, alt, LinearGradientMode.Vertical)) g.FillPath(dolgu, yol);
+        if (ust == alt) Dolgu(g, r, yaricap, ust);
+        else YuzeyOnbellegi.Doldur(g, r, yaricap, ust, alt);
         if (kenar is { } k)
         {
             // Wine kenar çizgisini yarım piksel sağa ve alta kaydırır; pay bırakılmazsa o iki kenar dışarıda kalır.
