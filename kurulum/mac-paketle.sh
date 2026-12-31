@@ -20,6 +20,7 @@ mkdir -p "$app/Contents/MacOS" "$kaynak"
 dotnet publish "$kok/src/FinansAI" -c Release -r win-x64 --self-contained -p:DebugType=none -o "$kaynak/program"
 tar -xf "$arsiv" -C "$kaynak" --strip-components 3 "Wine Stable.app/Contents/Resources/wine"
 
+cp "$kaynak/wine/bin/wine" "$kaynak/wine/bin/FinansAI"   # Dock'ta ve menü çubuğunda programın kendi adı görünsün
 cp -R "$kok/src/FinansAI/Yazilar" "$kaynak/yazilar"
 swiftc -O "$kok/kurulum/mac-fis-oku.swift" -o "$kaynak/fis-oku"
 

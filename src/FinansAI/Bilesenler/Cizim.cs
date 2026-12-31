@@ -45,7 +45,12 @@ internal static class Cizim
         using var yol = YuvarlakKose(r, yaricap);
         using (var dolgu = new LinearGradientBrush(RectangleF.Inflate(r, 1, 1), ust, alt, LinearGradientMode.Vertical)) g.FillPath(dolgu, yol);
         if (kenar is { } k)
-            using (var kalem = new Pen(k)) g.DrawPath(kalem, yol);
+        {
+            // Wine kenar çizgisini yarım piksel sağa ve alta kaydırır; pay bırakılmazsa o iki kenar dışarıda kalır.
+            using var cerceve = YuvarlakKose(CalismaOrtami.Wine ? r with { Width = r.Width - 1, Height = r.Height - 1 } : r, yaricap);
+            using var kalem = new Pen(k);
+            g.DrawPath(kalem, cerceve);
+        }
         if (isik is not { } renk || r.Width <= yaricap * 2) return;
         using var cizgi = new Pen(renk);
         var x = Math.Min(yaricap, r.Height / 2);

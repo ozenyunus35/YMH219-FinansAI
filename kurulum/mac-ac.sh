@@ -3,7 +3,7 @@
 kaynak=$(cd "$(dirname "$0")/../Resources" && pwd)
 wine="$kaynak/wine/bin/wine"
 veri="$HOME/Library/Application Support/FinansAI"
-export WINEPREFIX="$veri/windows" WINEDEBUG=-all LANG=tr_TR.UTF-8 WINEDLLOVERRIDES="mshtml="
+export WINELOADER="$kaynak/wine/bin/FinansAI" WINEPREFIX="$veri/windows" WINEDEBUG=-all LANG=tr_TR.UTF-8 WINEDLLOVERRIDES="mshtml="
 mkdir -p "$veri"
 
 if [ ! -f "$veri/hazir-1" ]; then
@@ -22,4 +22,4 @@ fi >"$veri/hazirlik.log" 2>&1
 
 # Fiş fotoğrafındaki yazıyı macOS'un kendi yazı tanıması okur.
 export FINANSAI_FIS_OKU="$kaynak/fis-oku" FINANSAI_GECICI="${TMPDIR:-/tmp}"
-exec "$wine" "$kaynak/program/FinansAI.exe" >"$veri/son-calisma.log" 2>&1
+exec -a wine "$WINELOADER" "$kaynak/program/FinansAI.exe" >"$veri/son-calisma.log" 2>&1

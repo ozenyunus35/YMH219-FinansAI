@@ -70,6 +70,7 @@ internal static class ArayuzTesti
     {
         await Bekle(() => Bul(form, "txtAdSoyad") is not null, "İlk açılışta kayıt ekranı gelir");
         Yakala(form, "01-kayit-koyu");
+        await BostaDinlensin("Giriş ekranı");
 
         Yaz(form, "txtAdSoyad", "Yunus Emre Özen");
         Yaz(form, "txtYeniKullanici", "yunus");
@@ -122,6 +123,7 @@ internal static class ArayuzTesti
         await Bekle(() => form.AcikSayfa is OzetSayfasi, "Ana pencere Özet sayfasıyla açılır");
         await Task.Delay(1200);
         Yakala(form, "10-ozet-koyu");
+        await BostaDinlensin("Özet");
         Tema.Uygula(TemaTuru.Acik);
         await Task.Delay(1200);
         Yakala(form, "11-ozet-acik");
@@ -144,6 +146,18 @@ internal static class ArayuzTesti
         await EkstreSenaryosu(kap, form);
         await AsistanVeRaporSenaryosu(form);
         await PencereSenaryosu(kap, form);
+    }
+
+    /// <summary>Kimse dokunmuyorken program kendi kendine çalışıp durmamalı; pili ve işlemciyi boşa harcar.</summary>
+    private static async Task BostaDinlensin(string ekran)
+    {
+        await Task.Delay(1500);
+        using var surec = Process.GetCurrentProcess();
+        var (once, sure) = (surec.TotalProcessorTime, Stopwatch.StartNew());
+        await Task.Delay(3000);
+        surec.Refresh();
+        var oran = (surec.TotalProcessorTime - once) / sure.Elapsed;
+        Kaydet($"{ekran} boştayken işlemciyi yormaz", oran < 0.3, $"(%{oran * 100:N0})");
     }
 
     /// <summary>Forma yazarak işlem ekler; kategoriyi yapay zekânın doldurmasını bekler.</summary>
@@ -169,6 +183,8 @@ internal static class ArayuzTesti
     {
         var islemler = kap.GetRequiredService<IslemServisi>();
         var kayitlar = Listele();
+        var tutar = ((GridView)((GridControl)Bul(form, "islemler")!).MainView).Columns[nameof(IslemSatiri.Tutar)];
+        Kaydet("Tutar sütunu ekran ölçeğine göre genişler", tutar.Width >= 130 * form.DeviceDpi / 96, $"({tutar.Width} piksel)");
         var silinecek = kayitlar.First(i => i.Aciklama == "Migros market alışverişi");
         form.Ac(typeof(IslemlerSayfasi), $"islem:{silinecek.Id}");
         var sayfa = form.AcikSayfa!;

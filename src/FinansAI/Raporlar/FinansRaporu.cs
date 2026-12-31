@@ -54,9 +54,9 @@ public sealed class FinansRaporu : XtraReport
             Sizing = ImageSizeMode.ZoomImage,
             BoundsF = Alan(Genislik - 90, 0, 90, 90)
         });
-        Ekle(veri.Baslik, "Baslik", 20, _metin, 0, 0, Genislik - 200, 90);
-        Ekle($"{veri.Donem}   ·   {kisi}", "Metin", 10, _soluk, 0, 92, Genislik - 200, 50);
-        _y = 180;
+        Ekle(veri.Baslik, "Baslik", 20, _metin, 0, 0, Genislik - 200, 112);
+        Ekle($"{veri.Donem}   ·   {kisi}", "Metin", 10, _soluk, 0, 112, Genislik - 200, 56);
+        _y = 190;
     }
 
     /// <summary>Dört büyük rakam, yan yana.</summary>
@@ -66,18 +66,18 @@ public sealed class FinansRaporu : XtraReport
         var en = Genislik / ozet.Count;
         for (var i = 0; i < ozet.Count; i++)
         {
-            Ekle(ozet[i].Ad, "Metin", 8.5f, _soluk, i * en, _y + 24, en - 10, 42);
-            Ekle(ozet[i].Deger, "Baslik", 13, _metin, i * en, _y + 64, en - 10, 62);
+            Ekle(ozet[i].Ad, "Metin", 8.5f, _soluk, i * en, _y + 20, en - 10, 48);
+            Ekle(ozet[i].Deger, "Baslik", 13, _metin, i * en, _y + 68, en - 10, 74);
         }
-        _y += 150;
+        _y += 158;
         Cizgi(_y);
         _y += 50;
     }
 
     private void TabloKur(RaporTablosu tablo)
     {
-        Ekle(tablo.Baslik, "Orta", 11, _metin, 0, _y, Genislik, 56);
-        _y += 64;
+        Ekle(tablo.Baslik, "Orta", 11, _metin, 0, _y, Genislik, 62);
+        _y += 66;
         var xr = new XRTable { LocationF = new PointF(0, _y * Birim), WidthF = Genislik * Birim };
         xr.BeginInit();
         Satir(tablo.Sutunlar, "Orta", 8.5f, _soluk, 1.4f);
@@ -114,8 +114,8 @@ public sealed class FinansRaporu : XtraReport
     private void NotlariKur(IReadOnlyList<string> notlar)
     {
         if (notlar.Count == 0) return;
-        Ekle("Dikkat çekenler", "Orta", 11, _metin, 0, _y, Genislik, 56);
-        _y += 62;
+        Ekle("Dikkat çekenler", "Orta", 11, _metin, 0, _y, Genislik, 62);
+        _y += 66;
         foreach (var not in notlar)
         {
             var etiket = Ekle("•  " + not, "Metin", 9, _metin, 0, _y, Genislik, 48);
@@ -146,6 +146,7 @@ public sealed class FinansRaporu : XtraReport
         return bant;
     }
 
+    /// <summary>Tek satırlık yazı. Kutu, yazının boyundan belirgin biçimde yüksek olmalıdır; dar kutuda satır hiç çizilmeyebilir.</summary>
     private XRLabel Ekle(string metin, string aile, float punto, Color renk, float x, float y, float en, float boy)
     {
         var etiket = new XRLabel

@@ -14,6 +14,7 @@ internal static class Izgara
 
     public static (GridControl Izgara, GridView Gorunum) Olustur(string ad)
     {
+        var olcek = 1f;
         var izgara = new GridControl { Name = ad, Dock = DockStyle.Fill };
         var gorunum = new GridView(izgara) { Name = ad + "Gorunum" };
         izgara.MainView = gorunum;
@@ -41,6 +42,13 @@ internal static class Izgara
             var k = izgara.DeviceDpi / 96f;
             gorunum.RowHeight = (int)(SatirBoyu * k);
             gorunum.ColumnPanelRowHeight = (int)(40 * k);
+            // Sütun genişlikleri %100 ölçeğe göre yazılır; büyük ölçekli ekranda tarih ve tutar sığsın diye onlar da büyütülür.
+            foreach (GridColumn s in gorunum.Columns)
+            {
+                s.MinWidth = (int)(20 * k);
+                s.Width = (int)MathF.Round(s.Width * k / olcek);
+            }
+            olcek = k;
         }
     }
 
