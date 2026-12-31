@@ -98,14 +98,60 @@ public sealed class IslemServisi(ICalismaBirimiFabrikasi fabrika, TimeProvider s
         }, iptal);
     }
 
-    public async Task SilAsync(int id, CancellationToken iptal = default)
+    public async Task<GeriAlma> SilAsync(int id, CancellationToken iptal = default)
     {
         await using var birim = fabrika.Olustur();
         var islem = await BulAsync(birim, id, iptal);
         TaksitIseEngelle(islem);
         await BakiyeleriDenetleAsync(birim, islem, null, saat.Bugun(), iptal);
+        var geriAl = SilmeyiGeriAl(islem);
         birim.Depo<Islem>().Sil(islem);
         await birim.KaydetAsync(iptal);
+        return geriAl;
+    }
+
+    private GeriAlma SilmeyiGeriAl(Islem silinen)
+    {
+        var (transfer, kategorili) = (silinen as TransferIslemi, silinen as KategoriliIslem);
+        var girdi = new IslemGirdisi(TurOf(silinen), silinen.HesapId, silinen.Tutar, silinen.Tarih, silinen.Aciklama,
+            KarsiHesapId: transfer?.KarsiHesapId, KarsiTutar: transfer?.KarsiTutar, Not: silinen.Not, Etiketler: [.. silinen.Etiketler.Select(e => e.Ad)]);
+        var (kaynak, kategoriId, guven) = (silinen.Kaynak, kategorili?.KategoriId, kategorili?.TahminGuveni);
+        return new GeriAlma(fabrika, async (birim, iptal) =>
+        {
+            var islem = await OlusturAsync(birim, girdi, kaynak, iptal);
+            // Kategori bu arada silindiyse işlem kategorisiz döner.
+            if (islem is KategoriliIslem k && await birim.Depo<Kategori>().BulAsync(x => x.Id == kategoriId, iptal) is { } kategori)
+            {
+                if (guven is { } g) k.TahminiUygula(kategori, g);
+                else k.KategoriyiDegistir(kategori);
+            }
+            await BakiyeleriDenetleAsync(birim, null, islem, saat.Bugun(), iptal);
+            birim.Depo<Islem>().Ekle(islem);
+        });
+    }
+
+    /// <summary>Verilen işlemlerin hepsine aynı kategoriyi yazar. Transferler ve türü uymayanlar atlanır.</summary>
+    public async Task<GeriAlma> TopluKategoriAsync(IReadOnlyCollection<int> idler, int kategoriId, CancellationToken iptal = default)
+    {
+        await using var birim = fabrika.Olustur();
+        var kategori = await KategoriServisi.BulAsync(birim, kategoriId, iptal);
+        var tur = kategori.Tur == KategoriTuru.Gelir ? IslemTuru.Gelir : IslemTuru.Gider;
+        var islemler = (await birim.Depo<KategoriliIslem>().ListeleAsync(i => idler.Contains(i.Id), iptal)).Where(i => TurOf(i) == tur).ToList();
+        var eskiler = islemler.ToDictionary(i => i.Id, i => (i.KategoriId, i.TahminGuveni));
+        islemler.ForEach(i => i.KategoriyiDegistir(kategori));
+        await birim.KaydetAsync(iptal);
+
+        return new GeriAlma(fabrika, async (yeniBirim, yeniIptal) =>
+        {
+            var kategoriler = (await yeniBirim.Depo<Kategori>().ListeleAsync(iptal: yeniIptal)).ToDictionary(k => k.Id);
+            foreach (var i in await yeniBirim.Depo<KategoriliIslem>().ListeleAsync(i => eskiler.Keys.Contains(i.Id), yeniIptal))
+            {
+                var (eskiId, guven) = eskiler[i.Id];
+                var eski = eskiId is { } id ? kategoriler.GetValueOrDefault(id) : null;
+                if (eski is not null && guven is { } g) i.TahminiUygula(eski, g);
+                else i.KategoriyiDegistir(eski);
+            }
+        });
     }
 
     /// <summary>Yalnızca kategoriyi değiştirir ve kullanıcının onayladığı olarak işaretler.</summary>

@@ -9,6 +9,9 @@ using FinansAI.YapayZeka;
 
 namespace FinansAI.Formlar;
 
+/// <summary>Kullanıcının bir işlem için elle seçtiği kategori.</summary>
+public sealed record KategoriSecimi(string Aciklama, IslemTuru Tur, int KategoriId, string Kategori);
+
 /// <summary>
 /// İşlem ekleme ve düzenleme. Açıklama yazılırken yapay zekâ kategoriyi önerir;
 /// kullanıcı kendisi bir kategori seçtiyse öneri onun seçimini değiştirmez.
@@ -66,6 +69,9 @@ public sealed class IslemFormu : KayitFormu
 
     /// <summary>Formdaki kaydı silme düğmesine basılınca. Onayı sayfa ister.</summary>
     public event EventHandler? SilIstendi;
+
+    /// <summary>Son kayıtta kullanıcının kendi seçtiği kategori; seçmediyse null.</summary>
+    public KategoriSecimi? KategoriSecimi { get; private set; }
 
     public int? DuzenlenenId => _duzenlenen?.Id;
 
@@ -148,6 +154,8 @@ public sealed class IslemFormu : KayitFormu
             _duzenlenen?.Not, _etiketler.Text.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
         if (_duzenlenen is { } eski) await _islemler.GuncelleAsync(eski.Id, girdi);
         else await _islemler.EkleAsync(girdi);
+        var secildi = _duzenlenen is { } onceki ? onceki.KategoriId != girdi.KategoriId : _kategoriElle;
+        KategoriSecimi = secildi && girdi.KategoriId is { } id ? new KategoriSecimi(girdi.Aciklama, tur, id, _kategoriler.First(k => k.Id == id).Ad) : null;
     }
 
     private void TureGoreDuzenle()

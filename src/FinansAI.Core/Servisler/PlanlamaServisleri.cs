@@ -54,11 +54,14 @@ public sealed class ButceServisi(ICalismaBirimiFabrikasi fabrika, AnalizServisi 
         return eklenecek.Count;
     }
 
-    public async Task SilAsync(int id, CancellationToken iptal = default)
+    public async Task<GeriAlma> SilAsync(int id, CancellationToken iptal = default)
     {
         await using var birim = fabrika.Olustur();
-        birim.Depo<Butce>().Sil(await birim.Depo<Butce>().BulAsync(b => b.Id == id, iptal) ?? throw new KayitBulunamadiHatasi());
+        var silinen = await birim.Depo<Butce>().BulAsync(b => b.Id == id, iptal) ?? throw new KayitBulunamadiHatasi();
+        birim.Depo<Butce>().Sil(silinen);
         await birim.KaydetAsync(iptal);
+        return new GeriAlma(fabrika, async (yeni, i) => yeni.Depo<Butce>().Ekle(
+            new Butce(await KategoriServisi.BulAsync(yeni, silinen.KategoriId, i), silinen.Yil, silinen.Ay, silinen.Limit, silinen.UyariYuzdesi)));
     }
 }
 
@@ -86,11 +89,18 @@ public sealed class HedefServisi(ICalismaBirimiFabrikasi fabrika, TimeProvider s
     public Task KatkiEkleAsync(int id, decimal tutar, CancellationToken iptal = default) =>
         DegistirAsync(id, h => h.KatkiEkle(tutar, saat.Bugun()), iptal);
 
-    public async Task SilAsync(int id, CancellationToken iptal = default)
+    public async Task<GeriAlma> SilAsync(int id, CancellationToken iptal = default)
     {
         await using var birim = fabrika.Olustur();
-        birim.Depo<Hedef>().Sil(await BulAsync(birim, id, iptal));
+        var silinen = await BulAsync(birim, id, iptal);
+        var kopya = silinen.Kopyala();
+        birim.Depo<Hedef>().Sil(silinen);
         await birim.KaydetAsync(iptal);
+        return new GeriAlma(fabrika, (yeni, _) =>
+        {
+            yeni.Depo<Hedef>().Ekle(kopya.Kopyala());
+            return Task.CompletedTask;
+        });
     }
 
     private async Task DegistirAsync(int id, Action<Hedef> degisiklik, CancellationToken iptal)
@@ -174,11 +184,15 @@ public sealed class AbonelikServisi(ICalismaBirimiFabrikasi fabrika, KurServisi 
         await birim.KaydetAsync(iptal);
     }
 
-    public async Task SilAsync(int id, CancellationToken iptal = default)
+    public async Task<GeriAlma> SilAsync(int id, CancellationToken iptal = default)
     {
         await using var birim = fabrika.Olustur();
-        birim.Depo<Abonelik>().Sil(await BulAsync(birim, id, iptal));
+        var silinen = await BulAsync(birim, id, iptal);
+        var kategoriId = silinen.KategoriId;
+        birim.Depo<Abonelik>().Sil(silinen);
         await birim.KaydetAsync(iptal);
+        return new GeriAlma(fabrika, async (yeni, i) =>
+            yeni.Depo<Abonelik>().Ekle(silinen.Kopyala(await yeni.Depo<Kategori>().BulAsync(k => k.Id == kategoriId, i))));
     }
 
     /// <summary>Günü gelen ödemeleri gider olarak yazar. Uygulama her açıldığında çağrılır.</summary>
@@ -271,14 +285,26 @@ public sealed class BorcServisi(ICalismaBirimiFabrikasi fabrika, TimeProvider sa
     }
 
     /// <summary>Borcu siler. Yapılmış ödemeler hesap hareketlerinde sıradan işlem olarak kalır, istenirse silinebilir.</summary>
-    public async Task SilAsync(int id, CancellationToken iptal = default)
+    public async Task<GeriAlma> SilAsync(int id, CancellationToken iptal = default)
     {
         await using var birim = fabrika.Olustur();
         var borc = await BulAsync(birim, id, iptal);
+        var kopya = borc.Kopyala();
         foreach (var islemId in borc.Taksitler.Select(t => t.IslemId).OfType<int>().ToList())
             (await birim.Depo<Islem>().BulAsync(i => i.Id == islemId, iptal))?.BagimsizYap();
         birim.Depo<Borc>().Sil(borc);
         await birim.KaydetAsync(iptal);
+        return new GeriAlma(fabrika, async (yeni, i) =>
+        {
+            var eski = kopya.Kopyala();
+            // Ödemelerin hesap hareketleri duruyorsa taksitlere yeniden bağlanır.
+            foreach (var t in eski.Taksitler.Where(t => t.IslemId is not null))
+            {
+                if (await yeni.Depo<Islem>().BulAsync(x => x.Id == t.IslemId, i) is { } islem) islem.TaksiteBagla();
+                else t.IslemBaginiKopar();
+            }
+            yeni.Depo<Borc>().Ekle(eski);
+        });
     }
 
     private static async Task<Borc> BulAsync(ICalismaBirimi birim, int id, CancellationToken iptal) =>

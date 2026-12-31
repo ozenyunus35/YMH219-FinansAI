@@ -58,6 +58,14 @@ public sealed class Borc : KullaniciyaAitVarlik
         return islemId;
     }
 
+    /// <summary>Ödenmiş taksitleriyle birlikte, henüz kaydedilmemiş bir kopyası. Silineni geri getirmek için kullanılır.</summary>
+    internal Borc Kopyala()
+    {
+        var kopya = new Borc(KisiVeyaKurum, Yon, Toplam, _taksitler.Count, _taksitler.Min(t => t.Vade), Aciklama);
+        foreach (var t in _taksitler.Where(t => t.Odendi)) kopya.TaksitBul(t.Sira).Ode(t.OdemeTarihi!.Value, t.IslemId);
+        return kopya;
+    }
+
     private Taksit TaksitBul(int sira) =>
         _taksitler.Find(t => t.Sira == sira) ?? throw new DogrulamaHatasi("Taksit", $"{sira}. taksit yok.");
 
@@ -102,6 +110,8 @@ public sealed class Taksit
         OdemeTarihi = tarih;
         IslemId = islemId;
     }
+
+    internal void IslemBaginiKopar() => IslemId = null;
 
     internal void GeriAl()
     {

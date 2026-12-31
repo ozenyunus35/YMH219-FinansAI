@@ -38,6 +38,9 @@ public abstract class Islem : KullaniciyaAitVarlik
     /// <summary>Bağlı olduğu borç silinince işlem, elle girilmiş gibi düzenlenebilir olur.</summary>
     public void BagimsizYap() => Kaynak = IslemKaynagi.Elle;
 
+    /// <summary>Silinen borç geri getirilince işlem yeniden onun taksit ödemesi olur.</summary>
+    internal void TaksiteBagla() => Kaynak = IslemKaynagi.Taksit;
+
     public IReadOnlyCollection<Etiket> Etiketler => _etiketler;
 
     /// <summary>Arayüzde gösterilen tür adı.</summary>

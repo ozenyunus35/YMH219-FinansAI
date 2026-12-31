@@ -136,6 +136,7 @@ internal static class ArayuzTesti
             Yakala(form, $"{sira++}-{sayfa.Tur.Name.Replace("Sayfasi", "").ToLowerInvariant()}");
         }
         await IslemEklemeSenaryosu(kap, form);
+        await GeriAlmaSenaryosu(kap, form);
         await FisSenaryosu(form);
         await TakvimSenaryosu(form);
         await NakitAkisiSenaryosu(form);
@@ -161,6 +162,40 @@ internal static class ArayuzTesti
         await Bekle(() => islemler.ListeleAsync(new IslemFiltresi()).GetAwaiter().GetResult().Count == once + 1, "Formdan işlem eklenir");
         await Task.Delay(700);
         Yakala(form, "41-islem-eklendi");
+    }
+
+    /// <summary>Kaydı siler ve "Geri al" ile döndürür; ardından bir kategoriyi düzeltip aynı yerin öbür kayıtlarına uygular.</summary>
+    private static async Task GeriAlmaSenaryosu(IServiceProvider kap, FrmAna form)
+    {
+        var islemler = kap.GetRequiredService<IslemServisi>();
+        var kayitlar = Listele();
+        var silinecek = kayitlar.First(i => i.Aciklama == "Migros market alışverişi");
+        form.Ac(typeof(IslemlerSayfasi), $"islem:{silinecek.Id}");
+        var sayfa = form.AcikSayfa!;
+        await Bekle(() => Bul(sayfa, "btnSil") is { Visible: true }, "Seçilen kayıt formda açılır");
+        ((IButtonControl)Bul(sayfa, "btnSil")!).PerformClick();
+        await Bekle(() => Listele().Count == kayitlar.Count - 1 && Bul(form, "bildirim") is not null, "Kayıt sorulmadan silinir, geri alma düğmesi çıkar");
+        Yakala(form, "49-silindi-geri-al");
+        Kaydet("Geri al düğmesi basılabilir", Bildirim.EylemiCalistir(form));
+        await Bekle(() => Listele().Count == kayitlar.Count, "Silinen kayıt geri gelir");
+
+        // Aynı yerden en az üç kaydı olan bir gider; kategorisi değiştirilince ötekiler için de önerilir.
+        var grup = Listele().Where(i => i.Tur == IslemTuru.Gider && i.Kaynak == IslemKaynagi.Elle && i.KategoriId is not null).GroupBy(i => (i.Aciklama, i.KategoriId)).First(g => g.Count() >= 3);
+        await Task.Delay(600);
+        form.Ac(typeof(IslemlerSayfasi), $"islem:{grup.First().Id}");
+        await Bekle(() => Bul(sayfa, "txtAciklama")!.Text == grup.Key.Aciklama, "Düzeltilecek kayıt açılır");
+        var baska = (await kap.GetRequiredService<KategoriServisi>().ListeleAsync(KategoriTuru.Gider)).First(k => k.Id != grup.Key.KategoriId);
+        ((BaseEdit)Bul(sayfa, "lstKategori")!).EditValue = baska.Id;
+        Tikla(sayfa);
+        await Bekle(() => Bul(form, "bildirim")?.Text.Contains("kayıt daha var") == true, "Aynı yerin öbür kayıtları için öneri çıkar");
+        Yakala(form, "50-hepsine-uygula");
+        Bildirim.EylemiCalistir(form);
+        await Bekle(() => Listele().Where(i => i.Aciklama == grup.Key.Aciklama).All(i => i.KategoriId == baska.Id), "Kategori hepsine uygulanır");
+        await Bekle(() => Bul(form, "bildirim")?.Text.EndsWith("oldu") == true, "Toplu değişiklik de geri alınabilir");
+        Bildirim.EylemiCalistir(form);
+        await Bekle(() => Listele().Count(i => i.Aciklama == grup.Key.Aciklama && i.KategoriId == grup.Key.KategoriId) >= grup.Count() - 1, "Toplu değişiklik geri alınır");
+
+        List<IslemSatiri> Listele() => islemler.ListeleAsync(new IslemFiltresi()).GetAwaiter().GetResult();
     }
 
     /// <summary>Örnek fişin görüntüsünü Windows'un yazı tanımasıyla okur; formun doğru dolmasını bekler.</summary>

@@ -110,7 +110,7 @@ public sealed class DuzenliOdemelerSayfasi : Modul
     private void Sil()
     {
         if (_gorunum.Secili<Satir>()?.Kayit is not { } a) return;
-        if (Guvenli.Onayla(this, $"\"{a.Ad}\" silinsin mi?\nDaha önce işlenen ödemeler kayıtlarında kalır.", "Düzenli ödemeyi sil")) Degistir(() => _abonelikler.SilAsync(a.Id), "Ödeme silindi");
+        Degistir(() => _abonelikler.SilAsync(a.Id), $"{a.Ad} silindi, eski ödemeler duruyor", $"{a.Ad} geri geldi");
     }
 
     private sealed class Satir(Abonelik kayit, Hesap? hesap)

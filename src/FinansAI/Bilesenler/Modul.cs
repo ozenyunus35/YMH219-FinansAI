@@ -1,5 +1,6 @@
 using DevExpress.XtraEditors;
 using FinansAI.Altyapi;
+using FinansAI.Core.Servisler;
 
 namespace FinansAI.Bilesenler;
 
@@ -38,7 +39,7 @@ public abstract class Modul : XtraUserControl
     protected virtual void RenkleriUygula() { }
 
     /// <summary>Sayfa öne gelince çağrılır; veri değişmediyse yeniden yüklemez.</summary>
-    public void Goster()
+    public void OneGel()
     {
         if (_bayat) Yenile();
     }
@@ -80,6 +81,14 @@ public abstract class Modul : XtraUserControl
         await isler();
         _olaylar.Bildir();
         if (bildirim.Length > 0) Bildirim.Goster(this, bildirim);
+    });
+
+    /// <summary>Geri alınabilen bir işi yapar. Onay yazısının yanındaki "Geri al" düğmesi ya da Ctrl+Z eski hali getirir.</summary>
+    protected void Degistir(Func<Task<GeriAlma>> isler, string bildirim, string geriAlindi = "Geri alındı") => Guvenli.Calistir(this, async () =>
+    {
+        var geriAl = await isler();
+        _olaylar.Bildir();
+        Bildirim.Goster(this, bildirim, "Geri al", () => Degistir(() => geriAl.UygulaAsync(), geriAlindi));
     });
 
     /// <summary>Kayıt formunu pencere içinde açar; kaydedildiyse sayfaları yeniler.</summary>

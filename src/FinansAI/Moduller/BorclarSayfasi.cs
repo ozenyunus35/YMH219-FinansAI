@@ -108,7 +108,7 @@ public sealed class BorclarSayfasi : Modul
     private void Sil()
     {
         if (_gorunum.Secili<Satir>()?.Kayit is not { } b) return;
-        if (Guvenli.Onayla(this, $"\"{b.KisiVeyaKurum}\" kaydı ve taksitleri silinsin mi?\nBu işlem geri alınamaz.", "Kaydı sil")) Degistir(() => _borclar.SilAsync(b.Id), "Kayıt silindi");
+        if (Guvenli.Onayla(this, $"\"{b.KisiVeyaKurum}\" kaydı ve taksitleri silinsin mi?", "Kaydı sil")) Degistir(() => _borclar.SilAsync(b.Id), "Kayıt silindi", "Kayıt geri geldi");
     }
 
     private sealed class Satir(Borc kayit, DateOnly bugun)

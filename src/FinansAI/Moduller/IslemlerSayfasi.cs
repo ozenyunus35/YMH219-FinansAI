@@ -11,6 +11,7 @@ using FinansAI.Core.Ortak;
 using FinansAI.Core.Servisler;
 using FinansAI.Core.Varliklar;
 using FinansAI.Formlar;
+using FinansAI.YapayZeka.Kategori;
 
 namespace FinansAI.Moduller;
 
@@ -30,13 +31,14 @@ public sealed class IslemlerSayfasi : Modul
     private readonly Kart _formKarti = new("Yeni işlem");
     private readonly IslemFormu _form;
     private readonly FisOkuyucu _fisOkuyucu;
+    private readonly BenzerIslemler _benzerler;
     private readonly HapDugme _fis;
     private int? _acilacak;
 
-    public IslemlerSayfasi(VeriOlaylari olaylar, IslemServisi islemler, HesapServisi hesaplar, KategoriServisi kategoriler, IKategoriTahminci tahminci, FisOkuyucu fisOkuyucu, TimeProvider saat) : base(olaylar)
+    public IslemlerSayfasi(VeriOlaylari olaylar, IslemServisi islemler, HesapServisi hesaplar, KategoriServisi kategoriler, IKategoriTahminci tahminci, FisOkuyucu fisOkuyucu, BenzerIslemler benzerler, TimeProvider saat) : base(olaylar)
     {
         (_islemler, _hesaplar, _kategoriler, _saat) = (islemler, hesaplar, kategoriler, saat);
-        _fisOkuyucu = fisOkuyucu;
+        (_fisOkuyucu, _benzerler) = (fisOkuyucu, benzerler);
         _fis = new HapDugme("Fiş oku", "scan-text", tiklaninca: (_, _) => FisMenusunuAc()) { OkGoster = true };
 
         Ust.Goster("İşlemler");
@@ -74,6 +76,7 @@ public sealed class IslemlerSayfasi : Modul
         {
             var yeni = _form.DuzenlenenId is null;
             Degistir(() => Task.CompletedTask, yeni ? "İşlem eklendi" : "İşlem güncellendi");
+            if (_form.KategoriSecimi is { } secim) BenzerlereSor(secim);
             YeniIslem();
         };
         _form.SilIstendi += (_, _) => { if (_gorunum.Secili<IslemSatiri>() is { } s) Sil(s); };
@@ -238,10 +241,18 @@ public sealed class IslemlerSayfasi : Modul
 
     private void Sil(IslemSatiri satir)
     {
-        if (!Guvenli.Onayla(this, $"{Bicim.Tarih(satir.Tarih)} tarihli {satir.Aciklama} ({Bicim.Para(satir.Tutar, satir.ParaBirimi)}) silinsin mi?\nBu işlem geri alınamaz.", "İşlemi sil")) return;
         YeniIslem();
-        Degistir(() => _islemler.SilAsync(satir.Id), "İşlem silindi");
+        Degistir(() => _islemler.SilAsync(satir.Id), $"{satir.Aciklama} silindi", $"{satir.Aciklama} geri geldi");
     }
+
+    /// <summary>Kategori elle değiştiyse aynı yerin başka kategorideki kayıtları için de uygulanması önerilir.</summary>
+    private void BenzerlereSor(KategoriSecimi secim) => Guvenli.Calistir(this, async () =>
+    {
+        var benzerler = await _benzerler.BulAsync(secim.Aciklama, secim.Tur, secim.KategoriId);
+        if (benzerler.Count == 0 || IsDisposed) return;
+        Bildirim.Goster(this, $"{secim.Aciklama} için {benzerler.Count} kayıt daha var", $"Hepsini {secim.Kategori} yap",
+            () => Degistir(() => _islemler.TopluKategoriAsync(benzerler, secim.KategoriId), $"{benzerler.Count} kayıt {secim.Kategori} oldu"));
+    });
 
     private void ExceleAktar()
     {

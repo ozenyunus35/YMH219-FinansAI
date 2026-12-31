@@ -44,7 +44,7 @@ public sealed class HedeflerSayfasi : Modul
 
     private void Sil(Hedef h)
     {
-        if (Guvenli.Onayla(this, $"\"{h.Ad}\" hedefi silinsin mi?\nHesaplarındaki para değişmez.", "Hedefi sil")) Degistir(() => _hedefler.SilAsync(h.Id), "Hedef silindi");
+        Degistir(() => _hedefler.SilAsync(h.Id), $"{h.Ad} silindi, hesaplarındaki para değişmedi", $"{h.Ad} geri geldi");
     }
 
     private void YuksekligiAyarla()

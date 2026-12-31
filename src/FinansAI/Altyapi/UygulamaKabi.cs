@@ -62,6 +62,7 @@ public static class UygulamaKabi
         servisler.AddSingleton<KapatilanlarDefteri>();
         servisler.AddSingleton<UyariServisi>();
         servisler.AddSingleton<TekrarBulucu>();
+        servisler.AddSingleton<BenzerIslemler>();
         servisler.AddSingleton<NakitAkisiTahmincisi>();
         servisler.AddSingleton<FisOkuyucu>();
 

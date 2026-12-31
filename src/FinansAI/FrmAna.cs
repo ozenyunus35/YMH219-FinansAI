@@ -68,7 +68,7 @@ public sealed class FrmAna : XtraForm
         sayfa.Visible = true;
         sayfa.BringToFront();
         if (eski is not null && eski != sayfa) eski.Visible = false;
-        sayfa.Goster();
+        sayfa.OneGel();
         if (istek.Length > 0) sayfa.Istek(istek);
     }
 
@@ -100,6 +100,8 @@ public sealed class FrmAna : XtraForm
             case Keys.Control | Keys.K: Ara(); return true;
             case Keys.Control | Keys.N: Ac(typeof(IslemlerSayfasi), "yeni"); return true;
             case Keys.Control | Keys.L: OturumuKapat(); return true;
+            // Yazı kutusunda Ctrl+Z kutunun kendi geri almasıdır; ona dokunulmaz.
+            case Keys.Control | Keys.Z when FromHandle(msg.HWnd) is not TextBoxBase && Bildirim.EylemiCalistir(this): return true;
         }
         var sira = (int)(tus & Keys.KeyCode) - (int)Keys.D1;
         if ((tus & Keys.Modifiers) == Keys.Control && sira >= 0 && sira < Sayfalar.Bolumler.Length)

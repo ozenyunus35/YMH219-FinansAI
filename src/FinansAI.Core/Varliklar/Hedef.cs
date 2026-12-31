@@ -46,6 +46,14 @@ public sealed class Hedef : KullaniciyaAitVarlik
         _katkilar.Add(new HedefKatkisi(tutar, tarih));
     }
 
+    /// <summary>Hedefin katkılarıyla birlikte, henüz kaydedilmemiş bir kopyası. Silineni geri getirmek için kullanılır.</summary>
+    internal Hedef Kopyala()
+    {
+        var kopya = new Hedef(Ad, HedefTutar, SonTarih, Renk);
+        kopya._katkilar.AddRange(_katkilar.OrderBy(k => k.Id).Select(k => new HedefKatkisi(k.Tutar, k.Tarih)));
+        return kopya;
+    }
+
     /// <summary>Son tarihe yetişmek için ayda biriktirilmesi gereken tutar. Tarih yoksa ya da geçtiyse null.</summary>
     public decimal? GerekenAylikTutar(DateOnly bugun)
     {

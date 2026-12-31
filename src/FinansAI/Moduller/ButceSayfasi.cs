@@ -72,7 +72,7 @@ public sealed class ButceSayfasi : Modul
 
     private void Sil(ButceSatiri b)
     {
-        if (Guvenli.Onayla(this, $"{b.Kategori} bütçesi kaldırılsın mı?\nHarcamaların silinmez.", "Bütçeyi kaldır")) Degistir(() => _butceler.SilAsync(b.Id), "Bütçe kaldırıldı");
+        Degistir(() => _butceler.SilAsync(b.Id), $"{b.Kategori} bütçesi kaldırıldı", $"{b.Kategori} bütçesi geri geldi");
     }
 
     private void Kopyala()

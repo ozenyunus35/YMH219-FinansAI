@@ -68,6 +68,10 @@ public sealed class Abonelik : KullaniciyaAitVarlik
         Aktif = true;
     }
 
+    /// <summary>Kaldığı yerden sürecek, henüz kaydedilmemiş bir kopyası. Silineni geri getirmek için kullanılır.</summary>
+    internal Abonelik Kopyala(Kategori? kategori) =>
+        new(Ad, Tutar, Periyot, IlkOdeme, HesapId, kategori) { OdenenSayisi = OdenenSayisi, Aktif = Aktif };
+
     /// <summary>
     /// n. ödemenin tarihi. Hep ilk tarihten sayılır; böylece 31 Ocak'ta başlayan bir ödeme
     /// şubatta 28'ine kaysa bile martta yeniden 31'ine döner.
