@@ -115,7 +115,8 @@ Program bir Windows uygulamasıdır; Mac'te de Windows kurmadan, açık kaynak W
 kurulum/mac-paketle.sh wine-stable-11.0_1-macos-x64.tar.xz ~/Applications
 ```
 
-Fiş okumayı orada Windows yerine macOS'un kendi yazı tanıması yapar. Arayüz testleri iki sistemde de çalıştırılır.
+Fiş okumayı orada Windows yerine macOS'un kendi yazı tanıması yapar. `kurulum/mac-ekran.m`, pencere görüntüsündeki renk
+dönüşümünü işlemciden ekran kartına aktarır; Retina ekranda kaydırma bu sayede saniyede 60 kareye çıkar. Arayüz testleri iki sistemde de çalıştırılır.
 
 ## Açık kaynak bileşenler
 

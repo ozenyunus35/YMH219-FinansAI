@@ -24,6 +24,7 @@ tar -xf "$arsiv" -C "$kaynak" --strip-components 3 "Wine Stable.app/Contents/Res
 cp "$kaynak/wine/bin/wine" "$kaynak/wine/bin/FinansAI"   # Dock'ta ve menü çubuğunda programın kendi adı görünsün
 cp -R "$kok/src/FinansAI/Yazilar" "$kaynak/yazilar"
 swiftc -O "$kok/kurulum/mac-fis-oku.swift" -o "$kaynak/fis-oku"
+clang -arch x86_64 -O2 -dynamiclib -mmacosx-version-min=12.0 -lobjc -o "$kaynak/mac-ekran.dylib" "$kok/kurulum/mac-ekran.m"   # Wine x86_64 çalışır
 
 simge=$(mktemp -d)/FinansAI.iconset
 mkdir "$simge"

@@ -27,4 +27,6 @@ defaults write tr.finansai.mac NSAppSleepDisabled -bool YES
 
 # Fiş fotoğrafındaki yazıyı macOS'un kendi yazı tanıması okur.
 export FINANSAI_FIS_OKU="$kaynak/fis-oku" FINANSAI_GECICI="${TMPDIR:-/tmp}"
+# Her karede yapılan renk dönüşümünü işlemciden ekran kartına aktarır (bkz. mac-ekran.m).
+export DYLD_INSERT_LIBRARIES="$kaynak/mac-ekran.dylib"
 exec -a wine "$WINELOADER" "$kaynak/program/FinansAI.exe" >"$veri/son-calisma.log" 2>&1
