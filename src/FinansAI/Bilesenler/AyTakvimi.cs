@@ -101,20 +101,20 @@ public sealed class AyTakvimi : CizimKontrolu
     protected override void Ciz(Graphics g)
     {
         if (_gunler.Count == 0) return;
-        var (k, p) = (Olcek, Tema.Renkler);
+        var (k, p, kirpma) = (Olcek, Tema.Renkler, g.ClipBounds);
         for (var i = 0; i < 7; i++)
             Cizim.Metin(g, _gunAdlari[i], YaziTipi.Orta(12.5f * k), p.SilikMetin, Kutu(i) with { Y = 0, Height = (BaslikBoyu - 6) * k }, StringAlignment.Center);
-        for (var i = 0; i < _gunler.Count; i++) GunuCiz(g, _gunler[i], Kutu(i + Kaydirma), i == _uzerindeki, k, p);
+        for (var i = 0; i < _gunler.Count; i++)
+            if (Kutu(i + Kaydirma) is var kutu && kutu.IntersectsWith(kirpma)) GunuCiz(g, _gunler[i], kutu, i == _uzerindeki, k, p);
     }
 
     private void GunuCiz(Graphics g, TakvimGunu gun, RectangleF r, bool uzerinde, float k, Palet p)
     {
         var secili = gun.Tarih == Secili;
-        Cizim.Dolgu(g, r, 11 * k, p.Girdi);
-        if (gun.Gider > 0 && _enCok > 0) Cizim.Dolgu(g, r, 11 * k, Cizim.Seffaf(p.VurguUst, 8 + (int)(38 * Math.Min(1, gun.Gider / _enCok))));
-        if (uzerinde) Cizim.Dolgu(g, r, 11 * k, p.SatirSecili);
-        using (var yol = Cizim.YuvarlakKose(r, 11 * k))
-        using (var kalem = new Pen(secili ? p.Metin : p.Kenar, secili ? 1.6f * k : 1)) g.DrawPath(kalem, yol);
+        var zemin = p.Girdi;
+        if (gun.Gider > 0 && _enCok > 0) zemin = Cizim.Karistir(Cizim.Seffaf(p.VurguUst, 8 + (int)(38 * Math.Min(1, gun.Gider / _enCok))), zemin);
+        if (uzerinde) zemin = Cizim.Karistir(p.SatirSecili, zemin);
+        Cizim.Yuzey(g, r, 11 * k, zemin, zemin, secili ? p.Metin : p.Kenar, kalinlik: secili ? 1.6f * k : 1);
 
         var (x, en) = (r.X + 10 * k, r.Width - 20 * k);
         var sayi = gun.Tarih.Day.ToString();
@@ -131,7 +131,7 @@ public sealed class AyTakvimi : CizimKontrolu
             // Dar pencerede tutar kesilip yanlış okunmasın; sığana kadar küçülür.
             var (tutar, yer) = ("+" + Bicim.Sayi(gun.Gelir, 0), en - 22 * k);
             var boy = Math.Min(12 * k, 12 * k * yer / Math.Max(1, Cizim.Genislik(g, tutar, YaziTipi.Orta(12 * k))));
-            Cizim.Metin(g, tutar, YaziTipi.Orta(boy), p.Iyi, new RectangleF(x + 20 * k, r.Y + 8 * k, yer + 2 * k, 20 * k), StringAlignment.Far);
+            if (boy >= 7 * k) Cizim.Metin(g, tutar, YaziTipi.Orta(boy), p.Iyi, new RectangleF(x + 20 * k, r.Y + 8 * k, yer + 2 * k, 20 * k), StringAlignment.Far);
         }
         var y = r.Bottom - 26 * k;
         if (gun.Gider > 0)

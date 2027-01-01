@@ -116,9 +116,7 @@ public class HapDugme : CizimKontrolu, IButtonControl
             if (_basili) Cizim.Dolgu(g, r, r.Height / 2, p.SatirSecili);
             yazi = Tur switch { DugmeTuru.Tehlikeli => p.Hata, DugmeTuru.Soluk when !Uzerinde => p.SolukMetin, _ => p.Metin };
         }
-        if (Focused && ShowFocusCues)
-            using (var yol = Cizim.YuvarlakKose(RectangleF.Inflate(r, -2.5f * k, -2.5f * k), r.Height / 2))
-            using (var kalem = new Pen(Cizim.Seffaf(yazi, 130), 1.2f * k)) g.DrawPath(kalem, yol);
+        if (Focused && ShowFocusCues) Cizim.Yuzey(g, RectangleF.Inflate(r, -2.5f * k, -2.5f * k), r.Height / 2, Color.Empty, Color.Empty, Cizim.Seffaf(yazi, 130), kalinlik: 1.2f * k);
 
         yazi = Cizim.Seffaf(yazi, Enabled ? 255 : 140);
         var simgeBoyu = (YalnizSimge ? 17 : 16) * k;
@@ -141,8 +139,7 @@ public class HapDugme : CizimKontrolu, IButtonControl
         if (Kisayol.Length > 0)
         {
             var kutu = new RectangleF(x + metinEni + 10 * k, Height / 2f - 9.5f * k, KisayolEni(k) - 12 * k, 19 * k);
-            using (var yol = Cizim.YuvarlakKose(kutu, 5 * k))
-            using (var kalem = new Pen(p.GucluKenar)) g.DrawPath(kalem, yol);
+            Cizim.Yuzey(g, kutu, 5 * k, Color.Empty, Color.Empty, p.GucluKenar);
             Cizim.Metin(g, Kisayol, YaziTipi.Orta(11 * k), p.SilikMetin, kutu, StringAlignment.Center);
         }
         if (OkGoster) AsagiOk(g, Cizim.Seffaf(p.SilikMetin, saydam), x + metinEni + 9 * k, Height / 2f, k);

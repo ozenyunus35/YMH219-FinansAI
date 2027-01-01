@@ -68,13 +68,18 @@ public class Kart : Panel
 
     public override Rectangle DisplayRectangle => IcAlan;
 
+    /// <summary>Yüzey kartın tamamını kapladığı için arkasını ayrıca boyamak boşuna iştir.</summary>
+    protected override void OnPaintBackground(PaintEventArgs e) { }
+
     protected sealed override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;
-        g.Clear(Tema.Renkler.Zemin);
         Cizim.Hazirla(g);
         var (k, p) = (Olcek, Tema.Renkler);
         Yuzey(g, new RectangleF(0.5f, 0.5f, Width - 1, Height - 1), k, p);
+        // Üstündeki saydam bir bileşen yalnızca arkasındaki yüzeyi istiyorsa yazıları yeniden çizmeye gerek yok.
+        foreach (Control c in Controls)
+            if (c.Visible && c.Bounds.Contains(e.ClipRectangle)) return;
         if (_baslik.Length > 0)
         {
             var yan = Math.Max(IcBosluk, 20) * k;
@@ -86,8 +91,9 @@ public class Kart : Panel
         IcerigiCiz(g, IcAlan);
     }
 
+    /// <summary>Kartın bütün alanını, köşelerin arkası dahil, boyar.</summary>
     protected virtual void Yuzey(Graphics g, RectangleF r, float k, Palet p) =>
-        Cizim.Yuzey(g, r, 18 * k, Duz ? DuzRenk : p.KartUst, Duz ? DuzRenk : p.KartAlt, p.Kenar, p.KenarIsigi);
+        Cizim.Yuzey(g, r, 18 * k, Duz ? DuzRenk : p.KartUst, Duz ? DuzRenk : p.KartAlt, p.Kenar, p.KenarIsigi, p.Zemin);
 
     /// <summary>Alt sınıflar kart yüzeyinin üstüne kendi içeriğini çizer.</summary>
     protected virtual void IcerigiCiz(Graphics g, RectangleF alan) { }

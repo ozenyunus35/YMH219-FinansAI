@@ -18,6 +18,8 @@ internal static class Grafikler
         grafik.CrosshairOptions.ShowArgumentLine = false;
         grafik.CrosshairOptions.GroupHeaderPattern = "{A:MMMM yyyy}";
         grafik.Padding.All = 0;
+        // Çizilen grafik saklanır; fare üstünde gezerken ya da sayfa kayarken baştan hesaplanmaz.
+        grafik.CacheToMemory = true;
         grafik.CustomDrawCrosshair += (_, e) =>
         {
             var yazi = new DXFont("FinansAI Metin", 9);

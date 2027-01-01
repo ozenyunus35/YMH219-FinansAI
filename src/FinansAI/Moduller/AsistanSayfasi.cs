@@ -44,8 +44,9 @@ public sealed class AsistanSayfasi : Modul
         _sohbetKarti.Not = await _asistan.BulutAcikMiAsync() ? "Claude ile yanıtlıyor" : "Veriler bu bilgisayarda kalıyor";
         if (_sohbet.IletiSayisi == 0)
             _sohbet.Ekle("Merhaba. Harcamaların, bütçelerin ve hedeflerin hakkında soru sorabilirsin. Yanıtlarımı senin kayıtlarından hesaplarım.", false);
-        _soru.Odaklan();
     }
+
+    public override void OneGeldi() => _soru.Odaklan();
 
     private void Sor(string soru) => Guvenli.Calistir(this, async () =>
     {

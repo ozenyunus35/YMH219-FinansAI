@@ -8,6 +8,7 @@ namespace FinansAI.Bilesenler;
 /// </summary>
 public abstract class SatirListesi : CizimKontrolu
 {
+    private readonly Tekerlek _tekerlek = new();
     private float _kaydirma;
 
     protected SatirListesi() => AccessibleRole = AccessibleRole.List;
@@ -73,11 +74,11 @@ public abstract class SatirListesi : CizimKontrolu
     protected override void OnMouseWheel(MouseEventArgs e)
     {
         base.OnMouseWheel(e);
-        var yeni = Math.Clamp(_kaydirma - Math.Sign(e.Delta) * SatirBoyu * Olcek, 0, EnCokKaydirma);
         // Listenin sonuna gelindiyse tekerlek sayfayı kaydırsın.
-        if (Math.Abs(yeni - _kaydirma) < 0.5f) return;
-        _kaydirma = yeni;
+        if (e.Delta > 0 ? _kaydirma <= 0 : _kaydirma >= EnCokKaydirma) return;
         if (e is HandledMouseEventArgs islenen) islenen.Handled = true;
+        if (_tekerlek.Kaydir(e.Delta, Olcek) is var piksel && piksel == 0) return;
+        _kaydirma = Math.Clamp(_kaydirma + piksel, 0, EnCokKaydirma);
         UzerindekiniBul(e.X, e.Y);
         Invalidate();
     }
@@ -139,13 +140,14 @@ public abstract class SatirListesi : CizimKontrolu
             Cizim.Metin(g, BosMetin, YaziTipi.Metin(13.5f * k), p.SolukMetin, ClientRectangle, StringAlignment.Center, cokSatir: true);
             return;
         }
+        var kirpma = g.ClipBounds;
         var kayar = EnCokKaydirma > 0;
         var en = Width - (kayar ? 12 * k : 0);
         for (var i = 0; i < SatirAdedi; i++)
         {
             var satir = new RectangleF(0, i * SatirBoyu * k - _kaydirma, en, SatirBoyu * k);
-            if (satir.Bottom <= 0) continue;
-            if (satir.Y >= Height) break;
+            if (satir.Bottom <= kirpma.Y) continue;
+            if (satir.Y >= Math.Min(Height, kirpma.Bottom)) break;
             if (i > 0) Cizim.Cizgi(g, p.Kenar, 0, satir.Y, en, satir.Y);
             SatirCiz(g, i, satir);
         }

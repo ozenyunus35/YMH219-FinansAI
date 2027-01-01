@@ -1,4 +1,3 @@
-using System.Drawing.Drawing2D;
 using FinansAI.Altyapi;
 using FinansAI.Bilesenler;
 using FinansAI.Core.Ortak;
@@ -137,16 +136,7 @@ public sealed class HesaplarSayfasi : Modul
             var (k, p) = (Olcek, Tema.Renkler);
             var (x, en) = (22 * k, Width - 44 * k);
             // Banka kartlarındaki gibi çapraz bir ışık.
-            using (var yol = Cizim.YuvarlakKose(new RectangleF(1, 1, Width - 2, Height - 2), 18 * k))
-            using (var isik = new LinearGradientBrush(new RectangleF(0, 0, Width, Height), Color.Transparent, Color.Transparent, 22f))
-            {
-                isik.InterpolationColors = new ColorBlend
-                {
-                    Colors = [Color.FromArgb(0, p.Metin), Color.FromArgb(0, p.Metin), Color.FromArgb(13, p.Metin), Color.FromArgb(0, p.Metin), Color.FromArgb(0, p.Metin)],
-                    Positions = [0, 0.34f, 0.5f, 0.66f, 1]
-                };
-                g.FillPath(isik, yol);
-            }
+            YuzeyOnbellegi.CaprazIsik(g, new Rectangle(1, 1, Width - 2, Height - 2), 18 * k, Cizim.Seffaf(p.Metin, 13));
             Cizim.Metin(g, Hesap.TurAdi, YaziTipi.Metin(13 * k), p.SolukMetin, new RectangleF(x, 18 * k, en - 30 * k, 20 * k));
             Cizim.Simge(g, Hesap switch { KrediKarti => "credit-card", NakitHesap => "wallet", _ => "landmark" }, p.SolukMetin, Width - 40 * k, 20 * k, 17 * k);
             Cizim.Metin(g, Hesap.Ad, YaziTipi.Baslik(17 * k), p.Metin, new RectangleF(x, 39 * k, en, 26 * k));

@@ -12,6 +12,7 @@ internal static class Cizim
     private static readonly ConcurrentDictionary<(string Ad, int Renk, int Boyut), Bitmap> _simgeler = new();
     private static readonly StringFormat _tekSatir = BicimKur(StringFormatFlags.NoWrap);
     private static readonly StringFormat _cokSatir = BicimKur(0);
+    private static readonly Graphics _olcu = OlcuKur();
 
     /// <summary>Kenarları yumuşak, yazıları okunur çizim için.</summary>
     public static void Hazirla(Graphics g)
@@ -39,22 +40,11 @@ internal static class Cizim
     }
 
     /// <summary>Yukarıdan aşağı renk geçişli, ince kenarlı yuvarlak yüzey: kart, düğme ve menüler.</summary>
-    public static void Yuzey(Graphics g, RectangleF r, float yaricap, Color ust, Color alt, Color? kenar = null, Color? isik = null)
+    /// <param name="zemin">Verilirse köşelerin arkası da bu renkle dolar; arkada korunacak bir görüntü yoksa en hızlısı budur.</param>
+    public static void Yuzey(Graphics g, RectangleF r, float yaricap, Color ust, Color alt, Color? kenar = null, Color? isik = null, Color? zemin = null, float kalinlik = 1)
     {
-        if (r.Width < 1 || r.Height < 1) return;
-        if (ust == alt) Dolgu(g, r, yaricap, ust);
-        else YuzeyOnbellegi.Doldur(g, r, yaricap, ust, alt);
-        if (kenar is { } k)
-        {
-            // Wine kenar çizgisini yarım piksel sağa ve alta kaydırır; pay bırakılmazsa o iki kenar dışarıda kalır.
-            using var cerceve = YuvarlakKose(CalismaOrtami.Wine ? r with { Width = r.Width - 1, Height = r.Height - 1 } : r, yaricap);
-            using var kalem = new Pen(k);
-            g.DrawPath(kalem, cerceve);
-        }
-        if (isik is not { } renk || r.Width <= yaricap * 2) return;
-        using var cizgi = new Pen(renk);
-        var x = Math.Min(yaricap, r.Height / 2);
-        g.DrawLine(cizgi, r.X + x, r.Y + 1, r.Right - x, r.Y + 1);
+        if (r.Width >= 1 && r.Height >= 1)
+            YuzeyOnbellegi.Ciz(g, r, yaricap, new YuzeyGorunumu(ust, alt, kenar ?? Color.Empty, kalinlik, isik ?? Color.Empty, zemin ?? Color.Empty));
     }
 
     public static void Dolgu(Graphics g, RectangleF r, float yaricap, Color renk)
@@ -93,13 +83,7 @@ internal static class Cizim
     public static float Yukseklik(Graphics g, string metin, Font yazi, float genislik) => g.MeasureString(metin, yazi, new SizeF(genislik, 10000), _cokSatir).Height;
 
     /// <summary>Kontrol henüz çizilmeden yazı ölçmek için.</summary>
-    public static float Genislik(string metin, Font yazi)
-    {
-        using var resim = new Bitmap(1, 1);
-        using var g = Graphics.FromImage(resim);
-        Hazirla(g);
-        return Genislik(g, metin, yazi);
-    }
+    public static float Genislik(string metin, Font yazi) => Genislik(_olcu, metin, yazi);
 
     public static void Simge(Graphics g, string ad, Color renk, float x, float y, float boyut)
     {
@@ -157,6 +141,13 @@ internal static class Cizim
     }
 
     public static Color Renk(string kod) => ColorTranslator.FromHtml(kod);
+
+    private static Graphics OlcuKur()
+    {
+        var g = Graphics.FromImage(new Bitmap(1, 1));
+        Hazirla(g);
+        return g;
+    }
 
     private static StringFormat BicimKur(StringFormatFlags ek) => new(StringFormat.GenericTypographic)
     {

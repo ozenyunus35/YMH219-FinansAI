@@ -30,6 +30,7 @@ internal static class ArayuzTesti
     private const string Parola = "Mavi-Kedi-42-Bulut";
 
     private static readonly List<string> _sonuclar = [];
+    private static readonly List<string> _hizlar = [];
     private static string _klasor = "";
     private static int _hata;
 
@@ -62,6 +63,7 @@ internal static class ArayuzTesti
         Dene<FrmGiris>(kap, IkiAdimliGirisSenaryosu);
 
         File.WriteAllLines(Path.Combine(_klasor, "sonuc.txt"), _sonuclar);
+        File.WriteAllLines(Path.Combine(_klasor, "hiz.txt"), _hizlar);
         if (File.Exists(HataGunlugu.Yol)) File.Copy(HataGunlugu.Yol, Path.Combine(_klasor, "hata-gunlugu.txt"), overwrite: true);
         return _hata;
     }
@@ -123,6 +125,9 @@ internal static class ArayuzTesti
         await Bekle(() => form.AcikSayfa is OzetSayfasi, "Ana pencere Özet sayfasıyla açılır");
         await Task.Delay(1200);
         Yakala(form, "10-ozet-koyu");
+        var hazirlik = Stopwatch.StartNew();
+        await Bekle(() => form.SayfalarHazir, "Sayfalar arkada hazırlanır", 60);
+        _hizlar.Add($"Arkada hazırlık: {hazirlik.Elapsed.TotalSeconds:N1} sn");
         await BostaDinlensin("Özet");
         Tema.Uygula(TemaTuru.Acik);
         await Task.Delay(1200);
@@ -145,20 +150,111 @@ internal static class ArayuzTesti
         await UyariKapatmaSenaryosu(kap, form);
         await EkstreSenaryosu(kap, form);
         await AsistanVeRaporSenaryosu(form);
+        await KaydirmaSenaryosu(form);
+        HizSenaryosu(form);
         await PencereSenaryosu(kap, form);
     }
 
     /// <summary>Kimse dokunmuyorken program kendi kendine çalışıp durmamalı; pili ve işlemciyi boşa harcar.</summary>
     private static async Task BostaDinlensin(string ekran)
     {
-        await Task.Delay(1500);
-        using var surec = Process.GetCurrentProcess();
-        var (once, sure) = (surec.TotalProcessorTime, Stopwatch.StartNew());
-        await Task.Delay(3000);
-        surec.Refresh();
-        var oran = (surec.TotalProcessorTime - once) / sure.Elapsed;
+        // Açılışın hemen ardından süren ısınma ve kategori eğitimi bitene kadar birkaç kez bakılır.
+        var oran = 1d;
+        for (var i = 0; i < 6 && oran >= 0.3; i++)
+        {
+            await Task.Delay(1500);
+            using var surec = Process.GetCurrentProcess();
+            var (once, sure) = (surec.TotalProcessorTime, Stopwatch.StartNew());
+            await Task.Delay(3000);
+            surec.Refresh();
+            oran = (surec.TotalProcessorTime - once) / sure.Elapsed;
+        }
         Kaydet($"{ekran} boştayken işlemciyi yormaz", oran < 0.3, $"(%{oran * 100:N0})");
     }
+
+    /// <summary>Kısa pencerede sayfa tekerlekle kayar, dokunmatik yüzeyin küçük adımları kaybolmaz, klavyeyle gelinen kutu görünür.</summary>
+    private static async Task KaydirmaSenaryosu(FrmAna form)
+    {
+        Boyutla(form, form.Width, form.Height * 6 / 10);
+        form.Ac(typeof(OzetSayfasi));
+        await Task.Delay(600);
+        var alan = Hepsi(form.AcikSayfa!).OfType<SayfaAlani>().First();
+        var kart = Hepsi(alan).OfType<Kart>().First();
+        for (var i = 0; i < 10; i++) Tekerlek(kart, -12);
+        Kaydet("Küçük tekerlek adımları birikerek sayfayı kaydırır", alan.Konum > 0, $"({alan.Konum} piksel)");
+        for (var i = 0; i < 40; i++) Tekerlek(kart, -120);
+        var son = alan.Konum;
+        Tekerlek(kart, -120);
+        Kaydet("Sayfa sonunda kaydırma durur", son > 0 && alan.Konum == son);
+        Yakala(form, "45-kaydirma");
+        for (var i = 0; i < 50; i++) Tekerlek(kart, 120);
+        Kaydet("Sayfa başına geri döner", alan.Konum == 0);
+
+        form.Ac(typeof(DuzenliOdemelerSayfasi));
+        await Task.Delay(600);
+        alan = Hepsi(form.AcikSayfa!).OfType<SayfaAlani>().First();
+        Tekerlek(Hepsi(alan).OfType<GridControl>().First(), -120);
+        Kaydet("Kayacak satırı olmayan tablonun üstünde de sayfa kayar", alan.Konum > 0);
+
+        form.Ac(typeof(IslemlerSayfasi), "yeni");
+        await Task.Delay(600);
+        alan = Hepsi(form.AcikSayfa!).OfType<SayfaAlani>().First();
+        var tarih = (BaseEdit)Hepsi(alan).First(c => c is DateEdit);
+        var deger = tarih.EditValue;
+        Tekerlek(tarih, -120);
+        Kaydet("Tekerlek tarihi değiştirmez", Equals(tarih.EditValue, deger));
+        var dugme = Bul(alan, "btnKaydet")!;
+        alan.Git(0);
+        dugme.Focus();
+        alan.OdagiGoster();
+        var yer = form.RectangleToClient(dugme.RectangleToScreen(dugme.ClientRectangle));
+        Kaydet("Klavyeyle gelinen düğme görünür yere gelir", form.ClientRectangle.Contains(yer), $"({yer})");
+        Boyutla(form, form.Width, form.Height * 10 / 6);
+        await Task.Delay(300);
+    }
+
+    /// <summary>
+    /// Aynı ölçüm Windows'ta ve Mac'te çalışır. Sınırlar yavaş bir test makinesine göre geniştir; asıl değerler hiz.txt dosyasındadır.
+    /// </summary>
+    private static void HizSenaryosu(FrmAna form)
+    {
+        var sayfalar = Sayfalar.Tumu.Select(s => (s.Ad, Sure: Sure(() =>
+        {
+            form.Ac(s.Tur);
+            while (form.AcikSayfa!.Parent!.Controls.GetChildIndex(form.AcikSayfa) != 0) Application.DoEvents();
+        }))).ToList();
+        foreach (var (ad, sure) in sayfalar) _hizlar.Add($"{ad}: {sure:N0} ms");
+        Sina("Sayfa geçişi", sayfalar.Average(s => s.Sure), 250);
+
+        form.Ac(typeof(OzetSayfasi));
+        Application.DoEvents();
+        var (en, boy) = (form.Width, form.Height);
+        Sina("Pencere boyutlandırma adımı", Enumerable.Range(0, 8).Average(i => Sure(() => Boyutla(form, en - 160 + i * 20, boy))), 250);
+        Boyutla(form, en, boy * 6 / 10);
+        Application.DoEvents();
+        var alan = Hepsi(form.AcikSayfa!).OfType<SayfaAlani>().First();
+        Sina("Kaydırma adımı", Enumerable.Range(1, 20).Average(i => Sure(() => alan.Git(i * 20))), 40);
+        Boyutla(form, en, boy);
+        Sina("Tema değişimi", Enumerable.Range(0, 2).Average(_ => Sure(Tema.Degistir)), 2500);
+
+        double Sure(Action isler)
+        {
+            var sure = Stopwatch.StartNew();
+            isler();
+            RedrawWindow(form.Handle, IntPtr.Zero, IntPtr.Zero, 0x180);
+            return sure.Elapsed.TotalMilliseconds;
+        }
+
+        static void Sina(string ad, double sure, double sinir)
+        {
+            _hizlar.Add($"{ad}: {sure:N0} ms");
+            Kaydet($"{ad} hızlıdır", sure < sinir, $"({sure:N0} ms)");
+        }
+    }
+
+    private static IEnumerable<Control> Hepsi(Control kok) => kok.Controls.Cast<Control>().SelectMany(c => Hepsi(c).Prepend(c));
+
+    private static void Tekerlek(Control kontrol, int hareket) => SendMessage(kontrol.Handle, 0x20A, (IntPtr)((long)hareket << 16), IntPtr.Zero);
 
     /// <summary>Forma yazarak işlem ekler; kategoriyi yapay zekânın doldurmasını bekler.</summary>
     private static async Task IslemEklemeSenaryosu(IServiceProvider kap, FrmAna form)
@@ -431,10 +527,10 @@ internal static class ArayuzTesti
 
     private static void TusBas(Control kontrol, Keys tus) => SendMessage(kontrol.Handle, 0x100, (IntPtr)tus, IntPtr.Zero);
 
-    private static async Task Bekle(Func<bool> kosul, string ad)
+    private static async Task Bekle(Func<bool> kosul, string ad, int saniye = 10)
     {
         var sure = Stopwatch.StartNew();
-        while (!kosul() && sure.Elapsed.TotalSeconds < 10) await Task.Delay(50);
+        while (!kosul() && sure.Elapsed.TotalSeconds < saniye) await Task.Delay(50);
         Kaydet(ad, kosul());
     }
 
@@ -472,6 +568,9 @@ internal static class ArayuzTesti
 
     [DllImport("user32.dll")]
     private static extern bool SetWindowPos(IntPtr pencere, IntPtr sonra, int x, int y, int en, int boy, int bayrak);
+
+    [DllImport("user32.dll")]
+    private static extern bool RedrawWindow(IntPtr pencere, IntPtr alan, IntPtr bolge, int kip);
 
     [DllImport("user32.dll")]
     private static extern IntPtr SendMessage(IntPtr pencere, int ileti, IntPtr w, IntPtr l);

@@ -73,7 +73,7 @@ public abstract class SecilenKart : Kart
     }
 
     protected override void Yuzey(Graphics g, RectangleF r, float k, Palet p) =>
-        Cizim.Yuzey(g, r, 18 * k, p.KartUst, p.KartAlt, _secili ? p.SolukMetin : _uzerinde || Focused ? p.SilikMetin : p.Kenar, p.KenarIsigi);
+        Cizim.Yuzey(g, r, 18 * k, p.KartUst, p.KartAlt, _secili ? p.SolukMetin : _uzerinde || Focused ? p.SilikMetin : p.Kenar, p.KenarIsigi, p.Zemin);
 
     protected override void OnClick(EventArgs e) { base.OnClick(e); Focus(); Secildi?.Invoke(this, EventArgs.Empty); }
     protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); _uzerinde = true; Invalidate(); }
@@ -102,6 +102,7 @@ public sealed class EkleKarti : SecilenKart
 
     protected override void Yuzey(Graphics g, RectangleF r, float k, Palet p)
     {
+        g.Clear(p.Zemin);
         using var yol = Cizim.YuvarlakKose(r, 18 * k);
         using var kalem = new Pen(p.GucluKenar) { DashPattern = [4, 4] };
         g.DrawPath(kalem, yol);

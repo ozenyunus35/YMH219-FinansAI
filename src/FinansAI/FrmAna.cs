@@ -12,6 +12,11 @@ namespace FinansAI;
 /// <summary>Ana pencere: üst menü, alt sekmeler ve açık sayfa. Sayfalar ilk açıldıklarında oluşturulur, sonra bellekte kalır.</summary>
 public sealed class FrmAna : XtraForm
 {
+    /// <summary>Yeni sayfanın verisi bundan uzun sürerse sayfa beklenmeden gösterilir (milisaniye).</summary>
+    private const int EnUzunBekleme = 400;
+
+    private static readonly TimeSpan BosSayilanSure = TimeSpan.FromMilliseconds(600);
+
     private readonly IServiceProvider _kap;
     private readonly IOturum _oturum;
     private readonly AyarDosyasi _cihaz;
@@ -22,6 +27,7 @@ public sealed class FrmAna : XtraForm
     private readonly Dictionary<Type, Modul> _sayfalar = [];
     private readonly OtomatikKilit _kilit;
     private SayfaTanimi _acik = Sayfalar.Tumu[0];
+    private int _gecis;
 
     public FrmAna(IServiceProvider kap, IOturum oturum, AyarDosyasi cihaz, VeriOlaylari olaylar, TimeProvider saat)
     {
@@ -49,13 +55,32 @@ public sealed class FrmAna : XtraForm
         TemaDegisti(null, EventArgs.Empty);
     }
 
-    /// <summary>Şu an görünen sayfa.</summary>
+    /// <summary>Bütün sayfalar arkada hazırlanıp bitti mi.</summary>
+    public bool SayfalarHazir { get; private set; }
+
+    /// <summary>Açık olan ya da açılmak üzere olan sayfa.</summary>
     public Modul? AcikSayfa => _sayfalar.GetValueOrDefault(_acik.Tur);
 
     public void Ac(Type tur, string istek = "")
     {
-        var eski = AcikSayfa;
         _acik = Sayfalar.Bul(tur);
+        _ust.Menu.SeciliIndeks = Array.IndexOf(Sayfalar.Bolumler, _acik.Bolum);
+        _ust.Update();
+        var sayfa = ArkadaAc(tur);
+        var gecis = ++_gecis;
+        var hazirlik = sayfa.HazirlaAsync();
+        if (hazirlik.IsCompleted) OneGetir(sayfa, istek);
+        else Guvenli.Calistir(this, async () =>
+        {
+            // Sayfa boş gelip sonra dolmasın diye önce verisi yüklenir; uzun sürerse beklenmeden gösterilir.
+            await Task.WhenAny(hazirlik, Task.Delay(EnUzunBekleme));
+            if (gecis == _gecis && !IsDisposed) OneGetir(sayfa, istek);
+        });
+    }
+
+    /// <summary>Sayfayı gerekirse oluşturur ve açık sayfanın arkasında görünür yapar; yerleşimi ve verisi orada hazırlanır.</summary>
+    private Modul ArkadaAc(Type tur)
+    {
         if (!_sayfalar.TryGetValue(tur, out var sayfa))
         {
             sayfa = (Modul)_kap.GetRequiredService(tur);
@@ -63,13 +88,53 @@ public sealed class FrmAna : XtraForm
             _sayfalar[tur] = sayfa;
             _icerik.Controls.Add(sayfa);
         }
-        _ust.Menu.SeciliIndeks = Array.IndexOf(Sayfalar.Bolumler, _acik.Bolum);
-        _sekmeler.Goster(Sayfalar.BolumSayfalari(_acik.Bolum), tur);
-        sayfa.Visible = true;
+        else if (!sayfa.Visible)
+        {
+            sayfa.SendToBack();
+            sayfa.Visible = true;
+        }
+        return sayfa;
+    }
+
+    private void OneGetir(Modul sayfa, string istek)
+    {
+        _sekmeler.Goster(Sayfalar.BolumSayfalari(_acik.Bolum), _acik.Tur);
         sayfa.BringToFront();
-        if (eski is not null && eski != sayfa) eski.Visible = false;
-        sayfa.OneGel();
+        foreach (var diger in _sayfalar.Values)
+            if (diger != sayfa) diger.Visible = false;
+        sayfa.OneGeldi();
         if (istek.Length > 0) sayfa.Istek(istek);
+    }
+
+    /// <summary>
+    /// Kullanıcı bir şeye dokunmuyorken diğer sayfaları sırayla arkada hazırlar; böylece ilk açılışları da anında olur.
+    /// Kullanıcı fareyi ya da klavyeyi kullanmaya başlayınca bekler.
+    /// </summary>
+    private async Task SayfalariHazirlaAsync()
+    {
+        foreach (var tanim in Sayfalar.Tumu)
+        {
+            if (_sayfalar.ContainsKey(tanim.Tur)) continue;
+            await BosAniBekleAsync();
+            if (IsDisposed) return;
+            if (_sayfalar.ContainsKey(tanim.Tur)) continue;
+            var sayfa = ArkadaAc(tanim.Tur);
+            await BosAniBekleAsync();
+            if (IsDisposed) return;
+            await sayfa.HazirlaAsync();
+            await BosAniBekleAsync();
+            if (IsDisposed) return;
+            sayfa.BirKezCiz();
+            if (sayfa != AcikSayfa) sayfa.Visible = false;
+        }
+        SayfalarHazir = true;
+    }
+
+    /// <summary>En az bir nefeslik ara verir; bekleyen tıklama ve çizimler araya girer. Kullanıcı bir şey yapıyorsa bitmesini bekler.</summary>
+    private async Task BosAniBekleAsync()
+    {
+        do await Task.Delay(60);
+        while (!IsDisposed && !BostaMi.Suredir(BosSayilanSure));
     }
 
     protected override void OnLoad(EventArgs e)
@@ -112,6 +177,12 @@ public sealed class FrmAna : XtraForm
         return base.ProcessCmdKey(ref msg, tus);
     }
 
+    protected override void OnKeyUp(KeyEventArgs e)
+    {
+        base.OnKeyUp(e);
+        if (e.KeyCode == Keys.Tab) AcikSayfa?.OdagiGoster();
+    }
+
     private void BolumAc(string bolum) => Ac(Sayfalar.BolumSayfalari(bolum)[0].Tur);
 
     /// <summary>
@@ -132,6 +203,7 @@ public sealed class FrmAna : XtraForm
         if (iletiler.Length > 0) Bildirim.Goster(this, string.Join(". ", iletiler));
 
         if (IsDisposed) return;
+        Guvenli.Calistir(this, SayfalariHazirlaAsync);
         var ornekler = await _kap.GetRequiredService<IslemServisi>().EgitimOrnekleriAsync();
         var tahminci = _kap.GetRequiredService<IKategoriTahminci>();
         await Task.Run(() => tahminci.EgitAsync(ornekler));

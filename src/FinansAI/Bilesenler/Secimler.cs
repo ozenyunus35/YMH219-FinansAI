@@ -8,6 +8,7 @@ public abstract class SecimSeridi : CizimKontrolu
     private string[] _secenekler = [];
     private int _secili;
     private int _uzerindeki = -1;
+    private RectangleF[]? _alanlar;
 
     protected SecimSeridi(params string[] secenekler)
     {
@@ -38,6 +39,7 @@ public abstract class SecimSeridi : CizimKontrolu
     public void SecenekleriDegistir(string[] secenekler, int secili)
     {
         _secenekler = secenekler;
+        _alanlar = null;
         SeciliIndeks = secili;
     }
 
@@ -79,11 +81,18 @@ public abstract class SecimSeridi : CizimKontrolu
         SecimDegisti?.Invoke(this, EventArgs.Empty);
     }
 
+    protected override void OnResize(EventArgs e) { base.OnResize(e); _alanlar = null; }
+
     private int Bul(Point nokta)
     {
-        using var g = CreateGraphics();
-        Cizim.Hazirla(g);
-        return Array.FindIndex(Alanlar(g), a => a.Contains(nokta));
+        // Fare her kımıldadığında yazıları yeniden ölçmemek için alanlar saklanır.
+        if (_alanlar is null)
+        {
+            using var g = CreateGraphics();
+            Cizim.Hazirla(g);
+            _alanlar = Alanlar(g);
+        }
+        return Array.FindIndex(_alanlar, a => a.Contains(nokta));
     }
 }
 

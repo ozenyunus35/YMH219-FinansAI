@@ -6,7 +6,10 @@ namespace FinansAI.Altyapi;
 /// <summary>Düğme olaylarındaki işleri çalıştırır; hatayı yakalayıp anlaşılır biçimde gösterir. Uygulama bu yüzden kapanmaz.</summary>
 public static class Guvenli
 {
-    public static async void Calistir(Control sahip, Func<Task> isler)
+    public static async void Calistir(Control sahip, Func<Task> isler) => await CalistirAsync(sahip, isler);
+
+    /// <summary>Bitişi beklenebilen hali. Dönen görev hata fırlatmaz; hata kullanıcıya burada gösterilir.</summary>
+    public static async Task CalistirAsync(Control sahip, Func<Task> isler)
     {
         try
         {

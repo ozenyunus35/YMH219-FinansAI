@@ -6,7 +6,7 @@
     <TreatWarningsAsErrors Condition="'$(MSBuildProjectName)' != 'FinansAI'">true</TreatWarningsAsErrors>
     <Product>FinansAI</Product>
     <Authors>Yunus Emre Özen</Authors>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <NeutralLanguage>tr-TR</NeutralLanguage>
   </PropertyGroup>
 </Project>

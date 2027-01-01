@@ -12,6 +12,8 @@ internal static class YaziKutusu
     public static void Sadelestir(this BaseEdit kutu)
     {
         kutu.Properties.AutoHeight = false;
+        // Sayfa kaydırılırken fare bir kutunun üstünden geçince tarih ya da kategori kendiliğinden değişmesin.
+        kutu.Properties.AllowMouseWheel = false;
         kutu.Properties.BorderStyle = BorderStyles.NoBorder;
         // Seçim animasyonu, seçim yokken de kutuyu sürekli yeniden çizdirir; imleçle ilgili öbür yarısı SakinImlec'tedir.
         if (kutu.Properties is RepositoryItemTextEdit yazi) yazi.AdvancedModeOptions.AllowSelectionAnimation = DefaultBoolean.False;

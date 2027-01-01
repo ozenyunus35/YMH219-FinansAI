@@ -87,6 +87,10 @@ public static class Tema
         Iyi = Kod(0x157A43), Uyari = Kod(0x8A6100), Hata = Kod(0xC22F2F)
     };
 
+    /// <summary>DevExpress bileşenlerinin iki tema için hazırlanmış renkleri ve bunların takıldığı ana palet.</summary>
+    private static readonly Dictionary<TemaTuru, SvgPalette> _paletler = [];
+    private static SvgPalette? _kok;
+
     public static TemaTuru Aktif { get; private set; } = TemaTuru.Koyu;
     public static Palet Renkler => Aktif == TemaTuru.Koyu ? _koyu : _acik;
 
@@ -95,23 +99,32 @@ public static class Tema
 
     public static void Uygula(TemaTuru tema)
     {
-        Aktif = tema;
-        UserLookAndFeel.Default.SetSkinStyle(tema == TemaTuru.Koyu ? SkinSvgPalette.WXI.Darkness : SkinSvgPalette.WXI.Default);
-        DevExpressPaletiniBoya();
+        if (_paletler.Count == 0)
+        {
+            // Açık pencere yokken iki temanın paleti de hazırlanır; sonradan tema değişince DevExpress bileşenleri bir kez yenilenir.
+            PaletiKur(tema == TemaTuru.Koyu ? TemaTuru.Acik : TemaTuru.Koyu);
+            PaletiKur(tema);
+        }
+        else if (tema != Aktif)
+        {
+            Aktif = tema;
+            _kok!.CustomPalette = _paletler[tema];
+        }
+        LookAndFeelHelper.ForceDefaultLookAndFeelChanged();
         Degisti?.Invoke(null, EventArgs.Empty);
     }
 
     public static void Degistir() => Uygula(Aktif == TemaTuru.Koyu ? TemaTuru.Acik : TemaTuru.Koyu);
 
     /// <summary>Hazır temanın mavi ve gri tonlarını uygulamanın siyah-krom tonlarına çevirir.</summary>
-    private static void DevExpressPaletiniBoya()
+    private static void PaletiKur(TemaTuru tema)
     {
-        var tema = CommonSkins.GetSkin(UserLookAndFeel.Default);
-        if (tema.SvgPalettes[Skin.DefaultSkinPaletteName] is not { } asil) return;
+        Aktif = tema;
+        UserLookAndFeel.Default.SetSkinStyle(tema == TemaTuru.Koyu ? SkinSvgPalette.WXI.Darkness : SkinSvgPalette.WXI.Default);
+        _kok = CommonSkins.GetSkin(UserLookAndFeel.Default).SvgPalettes[Skin.DefaultSkinPaletteName];
         var ozel = new SvgPalette();
-        foreach (var renk in asil.Colors) ozel.Colors.Add(new SvgColor(renk.Name, Cevir(renk.Name, renk.Value)));
-        asil.CustomPalette = ozel;
-        LookAndFeelHelper.ForceDefaultLookAndFeelChanged();
+        foreach (var renk in _kok.Colors) ozel.Colors.Add(new SvgColor(renk.Name, Cevir(renk.Name, renk.Value)));
+        _kok.CustomPalette = _paletler[tema] = ozel;
     }
 
     private static Color Cevir(string ad, Color renk)

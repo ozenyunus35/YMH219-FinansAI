@@ -55,6 +55,12 @@ public sealed class FrmGiris : XtraForm
         else KayitAc(ilkKullanici: true);
     }
 
+    protected override async void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        await Isinma.BaslatAsync(this);
+    }
+
     private void GirisAc() => Goster(new GirisFormu(_kimlik, _ayarlar.Ayarlar.SonKullanici, Sonuclandi, () => KayitAc(false)));
     private void KayitAc(bool ilkKullanici) => Goster(new KayitOlFormu(_kimlik, ilkKullanici, Sonuclandi, GirisAc));
 

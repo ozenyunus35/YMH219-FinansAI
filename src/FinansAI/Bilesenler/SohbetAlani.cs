@@ -8,6 +8,7 @@ public sealed class SohbetAlani : XtraScrollableControl
 {
     private const int Ara = 14;
 
+    private readonly Tekerlek _tekerlek = new();
     private bool _diziyor;
 
     public SohbetAlani()
@@ -43,6 +44,14 @@ public sealed class SohbetAlani : XtraScrollableControl
     {
         foreach (var c in Controls.Cast<Control>().ToList()) c.Dispose();
         Diz();
+    }
+
+    protected override void OnMouseWheelCore(MouseEventArgs e)
+    {
+        if (DisplayRectangle.Height <= ClientSize.Height) return;
+        if (e is HandledMouseEventArgs islenen) islenen.Handled = true;
+        if (_tekerlek.Kaydir(e.Delta, DeviceDpi / 96f) is var piksel && piksel != 0)
+            AutoScrollPosition = new Point(0, Math.Clamp(piksel - AutoScrollPosition.Y, 0, DisplayRectangle.Height - ClientSize.Height));
     }
 
     protected override void OnResize(EventArgs e) { base.OnResize(e); Diz(); }

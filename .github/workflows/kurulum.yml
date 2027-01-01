@@ -25,8 +25,9 @@ jobs:
         with:
           path: ~/.nuget/packages
           key: nuget-kurulum-${{ matrix.mimari }}-${{ hashFiles('**/*.csproj') }}
+      # ReadyToRun: kod önceden derlenir, program kurulduğu bilgisayarda daha çabuk açılır.
       - name: Uygulamayı derle
-        run: dotnet publish src/FinansAI -c Release -r win-${{ matrix.mimari }} --self-contained -p:DebugType=none -o yayin
+        run: dotnet publish src/FinansAI -c Release -r win-${{ matrix.mimari }} --self-contained -p:DebugType=none -p:PublishReadyToRun=true -o yayin
       - name: Inno Setup
         shell: pwsh
         run: |

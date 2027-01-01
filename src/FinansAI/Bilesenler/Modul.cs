@@ -13,6 +13,7 @@ public abstract class Modul : XtraUserControl
     private readonly VeriOlaylari _olaylar;
     private bool _bayat = true;
     private bool _yukleniyor;
+    private Task _yukleme = Task.CompletedTask;
 
     protected Modul(VeriOlaylari olaylar)
     {
@@ -38,28 +39,52 @@ public abstract class Modul : XtraUserControl
     /// <summary>Tema değişince DevExpress'in kendiliğinden boyamadığı bölümler için.</summary>
     protected virtual void RenkleriUygula() { }
 
-    /// <summary>Sayfa öne gelince çağrılır; veri değişmediyse yeniden yüklemez.</summary>
-    public void OneGel()
+    /// <summary>
+    /// Sayfa öne gelmeden çağrılır; veri değişmediyse bir şey yapmaz. Dönen görev, içerik gösterilmeye hazır olunca biter.
+    /// </summary>
+    public Task HazirlaAsync()
     {
-        if (_bayat) Yenile();
+        if (_bayat && !_yukleniyor) _yukleme = Guvenli.CalistirAsync(this, YukleVeGosterAsync);
+        return _yukleme;
     }
+
+    /// <summary>
+    /// Arkadaki sayfayı görünmeyen bir resme çizer. Yazı, simge ve tablo çizimi ilk seferinde yavaştır; bu yük kullanıcı sayfayı açmadan önce alınır.
+    /// </summary>
+    public void BirKezCiz()
+    {
+        if (Width <= 0 || Height <= 0) return;
+        using var resim = new Bitmap(Width, Height);
+        DrawToBitmap(resim, new Rectangle(Point.Empty, Size));
+    }
+
+    /// <summary>Sayfa öne gelince: imleci bir kutuya koymak gibi, yalnızca görünen sayfada yapılacak işler.</summary>
+    public virtual void OneGeldi() { }
+
+    /// <summary>Klavyeyle gezerken odaktaki bileşeni görünür yere getirir.</summary>
+    public void OdagiGoster() => Sayfa.OdagiGoster();
 
     /// <summary>Üst menüdeki aramadan ya da başka bir sayfadan gelen istek (örneğin "yeni işlem").</summary>
     public virtual void Istek(string ad) { }
 
-    protected void Yenile() => Guvenli.Calistir(this, async () =>
+    /// <summary>Veriyi yeniden yükler. Sayfa arkadaysa iş, öne geleceği zamana kalır.</summary>
+    protected void Yenile()
     {
-        if (_yukleniyor)
-        {
-            // Süzgeç yükleme sürerken değiştiyse istek kaybolmasın; biten yükleme yenisini başlatır.
-            _bayat = true;
-            return;
-        }
+        // Süzgeç yükleme sürerken değiştiyse istek kaybolmaz; süren yükleme bitince bir tur daha döner.
+        _bayat = true;
+        if (Visible) HazirlaAsync();
+    }
+
+    private async Task YukleVeGosterAsync()
+    {
         _yukleniyor = true;
-        _bayat = false;
         try
         {
-            await YukleAsync();
+            while (_bayat && !IsDisposed)
+            {
+                _bayat = false;
+                await YukleAsync();
+            }
         }
         catch
         {
@@ -71,9 +96,7 @@ public abstract class Modul : XtraUserControl
         {
             _yukleniyor = false;
         }
-        // Yükleme sürerken yeni bir değişiklik geldiyse bir kez daha yüklenir.
-        if (_bayat && Visible && !IsDisposed) Yenile();
-    });
+    }
 
     /// <summary>Bir işi yapar, bütün sayfalara verinin değiştiğini bildirir ve kısa bir onay gösterir.</summary>
     protected void Degistir(Func<Task> isler, string bildirim = "") => Guvenli.Calistir(this, async () =>
@@ -103,8 +126,7 @@ public abstract class Modul : XtraUserControl
 
     private void VeriDegisti(object? gonderen, EventArgs e)
     {
-        _bayat = true;
-        if (Visible && IsHandleCreated) Yenile();
+        Yenile();
     }
 
     private void TemaDegisti(object? gonderen, EventArgs e)

@@ -90,9 +90,15 @@ public sealed class RaporlarSayfasi : Modul
         };
 
         var eski = _rapor;
-        _rapor = new FinansRaporu(veri, _oturum.Zorunlu.AdSoyad, _saat.GetLocalNow().DateTime);
+        var (sahip, simdi) = (_oturum.Zorunlu.AdSoyad, _saat.GetLocalNow().DateTime);
+        // Belge arka planda hazırlanır; bu sırada pencere donmaz.
+        _rapor = await Task.Run(() =>
+        {
+            var rapor = new FinansRaporu(veri, sahip, simdi);
+            rapor.CreateDocument();
+            return rapor;
+        });
         _onizleme.DocumentSource = _rapor;
-        _rapor.CreateDocument();
         _onizleme.ExecCommand(PrintingSystemCommand.ZoomToPageWidth);
         eski?.Dispose();
 

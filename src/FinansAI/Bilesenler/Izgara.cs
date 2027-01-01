@@ -31,6 +31,7 @@ internal static class Izgara
         izgara.HandleCreated += (_, _) => Boyutla();
         izgara.DpiChangedAfterParent += (_, _) => Boyutla();
         gorunum.CustomDrawColumnHeader += BaslikCiz;
+        gorunum.MouseWheel += SayfayaBirak;
         Tema.Degisti += TemaDegisti;
         izgara.Disposed += (_, _) => Tema.Degisti -= TemaDegisti;
         Boya(gorunum);
@@ -49,6 +50,23 @@ internal static class Izgara
                 s.Width = (int)MathF.Round(s.Width * k / olcek);
             }
             olcek = k;
+        }
+    }
+
+    /// <summary>Tablonun o yönde kayacak satırı kalmadıysa tekerlek sayfayı kaydırır.</summary>
+    private static void SayfayaBirak(object? gonderen, MouseEventArgs e)
+    {
+        var gorunum = (GridView)gonderen!;
+        var bitti = e.Delta > 0
+            ? gorunum.TopRowIndex == 0 && gorunum.TopRowPixel == 0
+            : gorunum.RowCount == 0 || gorunum.IsRowVisible(gorunum.GetVisibleRowHandle(gorunum.RowCount - 1)) == RowVisibleState.Visible;
+        if (!bitti) return;
+        for (Control? c = gorunum.GridControl.Parent; c is not null; c = c.Parent)
+        {
+            if (c is not SayfaAlani sayfa) continue;
+            sayfa.TekerlekleKaydir(e.Delta);
+            DXMouseEventArgs.GetMouseArgs(e).Handled = true;
+            return;
         }
     }
 
@@ -143,8 +161,7 @@ internal static class Izgara
         var font = YaziTipi.Orta(12.5f * k);
         var en = Math.Min(hucre.Width - 6 * k, Cizim.Genislik(g, metin, font) + 32 * k);
         var r = new RectangleF(hucre.X + 1 * k, hucre.Y + (hucre.Height - 24 * k) / 2, en, 24 * k);
-        using (var yol = Cizim.YuvarlakKose(r, r.Height / 2))
-        using (var kalem = new Pen(Cizim.Karistir(Cizim.Seffaf(p.Metin, 34), Kart.DuzRenk))) g.DrawPath(kalem, yol);
+        Cizim.Yuzey(g, r, r.Height / 2, Color.Empty, Color.Empty, Cizim.Karistir(Cizim.Seffaf(p.Metin, 34), Kart.DuzRenk));
         Cizim.Nokta(g, renk, r.X + 10 * k, r.Y + r.Height / 2 - 3.5f * k, 7 * k);
         Cizim.Metin(g, metin, font, p.Metin, new RectangleF(r.X + 23 * k, r.Y, r.Width - 28 * k, r.Height));
     }
