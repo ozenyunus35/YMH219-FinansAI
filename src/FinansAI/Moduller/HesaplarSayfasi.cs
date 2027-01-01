@@ -100,7 +100,7 @@ public sealed class HesaplarSayfasi : Modul
     private void Kaldir()
     {
         if (_kartlar.Controls.OfType<HesapKarti>().FirstOrDefault(k => k.Secili) is not { Hesap: var hesap }) return;
-        if (!Guvenli.Onayla(this, $"\"{hesap.Ad}\" kaldırılsın mı?\nHareketi olan hesap silinmez, arşive alınır; geçmiş kayıtların korunur.", "Hesabı kaldır")) return;
+        if (!Guvenli.Onayla(this, $"\"{hesap.Ad}\" kaldırılsın mı?\nHareketi olan hesap silinmez, arşive alınır; geçmiş kayıtların korunur.", "Hesabı kaldır", "Kaldır")) return;
         Degistir(() => _hesaplar.KaldirAsync(hesap.Id), "Hesap kaldırıldı");
     }
 

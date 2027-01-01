@@ -154,6 +154,7 @@ internal static class ArayuzTesti
         await UyariKapatmaSenaryosu(kap, form);
         await EkstreSenaryosu(kap, form);
         await AsistanVeRaporSenaryosu(form);
+        await AcilirYuzeySenaryosu(form);
         await KaydirmaSenaryosu(form);
         HizSenaryosu(form);
         await PencereSenaryosu(kap, form);
@@ -174,6 +175,119 @@ internal static class ArayuzTesti
             oran = (surec.TotalProcessorTime - once) / sure.Elapsed;
         }
         Kaydet($"{ekran} boştayken işlemciyi yormaz", oran < 0.3, $"(%{oran * 100:N0})");
+    }
+
+    /// <summary>Menüler, seçim listeleri, takvim, renkler, ipucu ve sorular: hepsi programın kendi görünümüyle açılır, klavyeyle de kullanılır.</summary>
+    private static async Task AcilirYuzeySenaryosu(FrmAna form)
+    {
+        foreach (var tema in new[] { TemaTuru.Koyu, TemaTuru.Acik })
+        {
+            Tema.Uygula(tema);
+            var ek = tema == TemaTuru.Koyu ? "koyu" : "acik";
+            form.Ac(typeof(IslemlerSayfasi), "yeni");
+            await Task.Delay(700);
+            var sayfa = form.AcikSayfa!;
+
+            Dugme(sayfa, "Fiş oku").PerformClick();
+            Gor($"80-fis-menusu-{ek}", "Fiş menüsü açılır");
+            Tus(Keys.Escape);
+            Kaydet("Esc menüyü kapatır", Katman() is null);
+
+            var donem = Hepsi(sayfa).OfType<HapDugme>().First(d => d.AccessibleName == "Dönem");
+            var once = donem.Text;
+            donem.PerformClick();
+            Gor($"81-donem-menusu-{ek}", "Dönem listesi açılır");
+            Tus(Keys.Down);
+            Tus(Keys.Enter);
+            await Task.Delay(300);
+            Kaydet("Ok tuşu ve Enter ile seçilir", Katman() is null && donem.Text != once, $"({once} → {donem.Text})");
+
+            ((IButtonControl)Bul(form, "btnProfil")!).PerformClick();
+            Gor($"82-profil-menusu-{ek}", "Profil menüsü açılır");
+            SendMessage(form.Handle, 0, IntPtr.Zero, IntPtr.Zero);
+            Tikla(form.Handle);
+            Kaydet("Dışarı tıklamak menüyü kapatır", Katman() is null);
+
+            var kategori = (PopupBaseEdit)Bul(sayfa, "lstKategori")!;
+            kategori.ShowPopup();
+            Gor($"83-kategori-listesi-{ek}", "Kategori listesi açılır");
+            foreach (var harf in "mar") SendKey(kategori, harf);
+            Tus(Keys.Enter);
+            Kaydet("Harf yazarak kategori bulunur", kategori.Text == "Market", $"({kategori.Text})");
+
+            var tarih = (DateEdit)Hepsi(sayfa).First(c => c is DateEdit);
+            var gun = tarih.DateTime;
+            tarih.ShowPopup();
+            Gor($"84-takvim-{ek}", "Tarih seçici açılır");
+            Tus(Keys.Left);
+            Tus(Keys.Enter);
+            Kaydet("Tarih klavyeyle seçilir", tarih.DateTime == gun.AddDays(-1), $"({tarih.DateTime:d})");
+
+            MenuAc((TextEdit)Bul(sayfa, "txtAciklama")!);
+            Gor($"85-sag-tik-{ek}", "Yazı kutusunun sağ tık menüsü açılır");
+            Tus(Keys.Escape);
+
+            await SoruyuGor(() => Guvenli.Onayla(sayfa, "Formda kaydetmediğin bir işlem var.\nVazgeçip devam etmek istiyor musun?", "Kaydedilmemiş işlem"), $"86-soru-{ek}");
+            await SoruyuGor(() => Guvenli.HatayiGoster(form, new FinansAI.Core.Ortak.DogrulamaHatasi("Tutar", "Bu işlem için hesapta yeterli bakiye yok.")), $"87-uyari-{ek}");
+            ((IslemlerSayfasi)sayfa).Istek("yeni");
+        }
+        Tema.Uygula(TemaTuru.Koyu);
+
+        HapDugme Dugme(Control kok, string metin) => Hepsi(kok).OfType<HapDugme>().First(d => d.Text == metin);
+        Katman? Katman() => form.Controls.OfType<Katman>().FirstOrDefault();
+
+        void Gor(string ad, string denetim)
+        {
+            Application.DoEvents();
+            Kaydet(denetim, Katman() is { Visible: true });
+            Yakala(form, ad);
+        }
+
+        // İleti süzgeci yalnızca kuyruktan gelen iletileri görür; bu yüzden tuşlar doğrudan değil kuyruğa gönderilir.
+        void Tus(Keys tus)
+        {
+            PostMessage(form.Handle, 0x100, (IntPtr)tus, IntPtr.Zero);
+            Application.DoEvents();
+        }
+
+        void SendKey(Control kutu, char harf)
+        {
+            PostMessage(kutu.Handle, 0x102, harf, IntPtr.Zero);
+            Application.DoEvents();
+        }
+
+        void Tikla(IntPtr pencere)
+        {
+            PostMessage(pencere, 0x201, 1, (IntPtr)(20 << 16 | 20));
+            PostMessage(pencere, 0x202, 0, (IntPtr)(20 << 16 | 20));
+            Application.DoEvents();
+        }
+
+        void MenuAc(TextEdit kutu)
+        {
+            kutu.Text = "Market alışverişi";
+            kutu.Focus();
+            kutu.SelectAll();
+            SendMessage(kutu.MaskBox?.Handle ?? kutu.Handle, 0x7B, kutu.Handle, (IntPtr)(-1));
+        }
+
+        async Task SoruyuGor(Action sor, string ad)
+        {
+            // Soru cevaplanana kadar bekletir; görüntüyü zamanlayıcı alır, sonra vazgeçer.
+            using var bak = new System.Windows.Forms.Timer { Interval = 400, Enabled = true };
+            var goruldu = false;
+            bak.Tick += (_, _) =>
+            {
+                if (Application.OpenForms.OfType<SoruPenceresi>().FirstOrDefault() is not { } soru) return;
+                bak.Stop();
+                goruldu = true;
+                Yakala(soru, ad);
+                soru.DialogResult = DialogResult.Cancel;
+            };
+            sor();
+            await Task.Delay(100);
+            Kaydet($"{ad} penceresi açılır ve kapanır", goruldu);
+        }
     }
 
     /// <summary>Kısa pencerede sayfa tekerlekle kayar, dokunmatik yüzeyin küçük adımları kaybolmaz, klavyeyle gelinen kutu görünür.</summary>
@@ -572,6 +686,9 @@ internal static class ArayuzTesti
 
     [DllImport("user32.dll")]
     private static extern bool SetWindowPos(IntPtr pencere, IntPtr sonra, int x, int y, int en, int boy, int bayrak);
+
+    [DllImport("user32.dll")]
+    private static extern bool PostMessage(IntPtr pencere, int ileti, IntPtr w, IntPtr l);
 
     [DllImport("user32.dll")]
     private static extern bool RedrawWindow(IntPtr pencere, IntPtr alan, IntPtr bolge, int kip);

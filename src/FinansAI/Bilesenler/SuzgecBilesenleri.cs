@@ -1,5 +1,3 @@
-using DevExpress.LookAndFeel;
-using DevExpress.Utils.Menu;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
 using FinansAI.Altyapi;
@@ -47,15 +45,14 @@ public sealed class SecimDugmesi<T> : HapDugme
 
     private void MenuyuAc()
     {
-        var menu = new DXPopupMenu();
-        foreach (var (metin, deger) in _secenekler)
-            menu.Items.Add(new DXMenuCheckItem(metin, EqualityComparer<T>.Default.Equals(deger, Secili), null, (_, _) =>
-            {
-                if (EqualityComparer<T>.Default.Equals(deger, Secili)) return;
-                Ayarla(deger);
-                Degisti?.Invoke(this, EventArgs.Empty);
-            }));
-        MenuManagerHelper.ShowMenu(menu, UserLookAndFeel.Default, null, this, new Point(0, Height + 4));
+        AcilirMenu.Ac(this, [.. _secenekler.Select(s => new MenuOgesi(s.Metin, () => Sec(s.Deger), Secili: EqualityComparer<T>.Default.Equals(s.Deger, Secili)))]);
+
+        void Sec(T deger)
+        {
+            if (EqualityComparer<T>.Default.Equals(deger, Secili)) return;
+            Ayarla(deger);
+            Degisti?.Invoke(this, EventArgs.Empty);
+        }
     }
 }
 
@@ -72,6 +69,7 @@ public sealed class AramaKutusu : CizimKontrolu
         _kutu.AccessibleName = AccessibleName = ipucu;
         _kutu.Properties.NullValuePrompt = ipucu;
         _kutu.Sadelestir();
+        _kutu.MenuManager = MenuYoneticisi.Ornek;
         _kutu.EditValueChanged += (_, _) => { _bekleme.Stop(); _bekleme.Start(); };
         _bekleme.Tick += (_, _) => { _bekleme.Stop(); Aranan?.Invoke(this, EventArgs.Empty); };
         _kutu.GotFocus += (_, _) => Invalidate();

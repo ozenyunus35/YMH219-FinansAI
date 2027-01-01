@@ -118,6 +118,7 @@ public abstract class KayitFormu : UserControl
         {
             // Kutunun yuvarlak çerçevesini form kendisi çizer; DevExpress kutusu onun içinde kenarsız durur.
             duzenleyici.Sadelestir();
+            MenuYoneticisi.Bagla(duzenleyici);
             duzenleyici.EditValueChanged += (_, _) => HatayiGizle();
             duzenleyici.Enter += (_, _) => Invalidate();
             duzenleyici.Leave += (_, _) => Invalidate();
@@ -144,14 +145,13 @@ public abstract class KayitFormu : UserControl
         kutu.Properties.MaxLength = 128;
         kutu.Properties.UseSystemPasswordChar = true;
         kutu.Properties.Buttons.Clear();
-        var goz = new EditorButton(ButtonPredefines.Glyph) { ToolTip = "Parolayı göster" };
+        var goz = new EditorButton(ButtonPredefines.Glyph);
         goz.ImageOptions.SvgImageSize = new Size(17, 17);
         kutu.Properties.Buttons.Add(goz);
         GozuBoya(null, EventArgs.Empty);
         kutu.ButtonClick += (_, _) =>
         {
             kutu.Properties.UseSystemPasswordChar = !kutu.Properties.UseSystemPasswordChar;
-            goz.ToolTip = kutu.Properties.UseSystemPasswordChar ? "Parolayı göster" : "Parolayı gizle";
             GozuBoya(null, EventArgs.Empty);
         };
         Tema.Degisti += GozuBoya;
@@ -358,55 +358,40 @@ public abstract class KayitFormu : UserControl
     }
 }
 
-/// <summary>Bir <see cref="KayitFormu"/> gösteren küçük pencere. Esc ile kapanır, Enter ile kaydeder.</summary>
-public sealed class KayitPenceresi : XtraForm
+/// <summary>Bir <see cref="KayitFormu"/> gösteren pencere. Esc ile kapanır, Enter ile kaydeder.</summary>
+public sealed class KayitPenceresi : Kaplama
 {
-    private const int Kenar = 24;
-
     private readonly KayitFormu _form;
-    private readonly HapDugme _kapat = new("Vazgeç") { DialogResult = DialogResult.Cancel, Size = Size.Empty, TabStop = false };
 
-    public KayitPenceresi(string baslik, KayitFormu form)
+    public KayitPenceresi(string baslik, KayitFormu form) : base(baslik)
     {
         _form = form;
-        AutoScaleMode = AutoScaleMode.None;
-        Text = baslik;
-        FormBorderStyle = FormBorderStyle.FixedDialog;
-        MaximizeBox = MinimizeBox = ShowInTaskbar = false;
-        StartPosition = FormStartPosition.CenterParent;
-        IconOptions.ShowIcon = false;
-        BackColor = Kart.DuzRenk;
         Controls.Add(form);
-        Controls.Add(_kapat);
         AcceptButton = form.KaydetDugmesi;
-        CancelButton = _kapat;
         form.Kaydedildi += (_, _) => DialogResult = DialogResult.OK;
-        Boyutla();
     }
 
-    protected override void OnLoad(EventArgs e)
+    protected override Size IcerikBoyutu()
     {
-        Boyutla();
-        base.OnLoad(e);
+        var en = (int)(392 * Olcek);
+        return new Size(en, _form.GetPreferredSize(new Size(en, 0)).Height);
+    }
+
+    protected override void IcerigiYerlestir(Rectangle alan) => _form.Bounds = alan;
+
+    protected override void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        _form.SelectNextControl(null, forward: true, tabStopOnly: true, nested: true, wrap: false);
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         base.OnFormClosing(e);
-        if (DialogResult != DialogResult.OK && e.CloseReason == CloseReason.UserClosing && !_form.KapatilabilirMi())
+        if (DialogResult != DialogResult.OK && e.CloseReason is CloseReason.UserClosing or CloseReason.None && !_form.KapatilabilirMi())
         {
             DialogResult = DialogResult.None;
             e.Cancel = true;
         }
-    }
-
-    /// <summary>Formun alanları değişince pencereyi içeriğine göre yeniden boyutlar.</summary>
-    public void Boyutla()
-    {
-        var k = DeviceDpi / 96f;
-        var en = (int)(392 * k);
-        var boy = _form.GetPreferredSize(new Size(en, 0)).Height;
-        _form.Bounds = new Rectangle((int)(Kenar * k), (int)(Kenar * k), en, boy);
-        ClientSize = new Size(en + (int)(2 * Kenar * k), boy + (int)(2 * Kenar * k));
     }
 }

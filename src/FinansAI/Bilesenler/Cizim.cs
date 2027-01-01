@@ -12,7 +12,10 @@ internal static class Cizim
     private static readonly ConcurrentDictionary<(string Ad, int Renk, int Boyut), Bitmap> _simgeler = new();
     private static readonly StringFormat _tekSatir = BicimKur(StringFormatFlags.NoWrap);
     private static readonly StringFormat _cokSatir = BicimKur(0);
-    private static readonly Graphics _olcu = OlcuKur();
+
+    /// <summary>Bileşen ekranda değilken yazı ölçmek için.</summary>
+    public static Graphics Olcu { get; } = OlcuKur();
+
 
     /// <summary>Kenarları yumuşak, yazıları okunur çizim için.</summary>
     public static void Hazirla(Graphics g)
@@ -83,7 +86,7 @@ internal static class Cizim
     public static float Yukseklik(Graphics g, string metin, Font yazi, float genislik) => g.MeasureString(metin, yazi, new SizeF(genislik, 10000), _cokSatir).Height;
 
     /// <summary>Kontrol henüz çizilmeden yazı ölçmek için.</summary>
-    public static float Genislik(string metin, Font yazi) => Genislik(_olcu, metin, yazi);
+    public static float Genislik(string metin, Font yazi) => Genislik(Olcu, metin, yazi);
 
     public static void Simge(Graphics g, string ad, Color renk, float x, float y, float boyut)
     {
@@ -170,6 +173,9 @@ public abstract class CizimKontrolu : Control
 
     protected float Olcek => DeviceDpi / 96f;
     protected bool Uzerinde { get; private set; }
+
+    /// <summary>Klavyeyle gezen kullanıcı nerede olduğunu görsün; fareyle tıklayana halka gösterilmez.</summary>
+    protected bool OdakGorunur => Focused && KlavyeGezinmesi.Acik;
 
     protected abstract void Ciz(Graphics g);
 

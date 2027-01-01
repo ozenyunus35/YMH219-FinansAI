@@ -136,7 +136,7 @@ public sealed class Segment(params string[] secenekler) : SecimSeridi(secenekler
     {
         var (k, p) = (Olcek, Tema.Renkler);
         var r = new RectangleF(0.5f, 0.5f, Width - 1, Height - 1);
-        Cizim.Yuzey(g, r, r.Height / 2, p.Girdi, p.Girdi, Focused && ShowFocusCues ? p.SilikMetin : p.Kenar, p.KenarIsigi);
+        Cizim.Yuzey(g, r, r.Height / 2, p.Girdi, p.Girdi, OdakGorunur ? p.SilikMetin : p.Kenar, p.KenarIsigi);
         var alanlar = Alanlar(g);
         for (var i = 0; i < alanlar.Length; i++)
         {
@@ -229,7 +229,7 @@ public sealed class Anahtar : CizimKontrolu
         var (k, p) = (Olcek, Tema.Renkler);
         var r = new RectangleF(0.5f, (Height - 26 * k) / 2, 44 * k, 26 * k);
         if (_acik) Cizim.Yuzey(g, r, r.Height / 2, p.AnaUst, p.AnaAlt);
-        else Cizim.Yuzey(g, r, r.Height / 2, p.Iz, p.Iz, Uzerinde || Focused ? p.SilikMetin : p.GucluKenar);
+        else Cizim.Yuzey(g, r, r.Height / 2, p.Iz, p.Iz, Uzerinde || OdakGorunur ? p.SilikMetin : p.GucluKenar);
         var cap = 19 * k;
         Cizim.Nokta(g, _acik ? p.AnaMetin : p.SilikMetin, _acik ? r.Right - cap - 3.5f * k : r.X + 3.5f * k, r.Y + (r.Height - cap) / 2, cap);
     }

@@ -25,7 +25,9 @@ internal static class Izgara
         gorunum.OptionsView.ShowIndicator = false;
         gorunum.OptionsView.ShowVerticalLines = DefaultBoolean.False;
         gorunum.OptionsSelection.EnableAppearanceFocusedCell = false;
-        gorunum.OptionsMenu.EnableColumnMenu = true;
+        gorunum.OptionsMenu.EnableColumnMenu = false;
+        gorunum.OptionsHint.ShowCellHints = gorunum.OptionsHint.ShowColumnHeaderHints = false;
+        izgara.MenuManager = MenuYoneticisi.Ornek;
         gorunum.FocusRectStyle = DrawFocusRectStyle.None;
         gorunum.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
         izgara.HandleCreated += (_, _) => Boyutla();

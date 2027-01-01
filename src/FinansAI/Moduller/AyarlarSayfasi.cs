@@ -222,7 +222,7 @@ public sealed class AyarlarSayfasi : Modul
     private void KategoriSil()
     {
         if (_kategoriGorunum.Secili<KategoriSatiri>()?.Kayit is not { } k) return;
-        if (Guvenli.Onayla(this, $"\"{k.Ad}\" silinsin mi?\nBu kategorideki işlemler silinmez, kategorisiz kalır.", "Kategoriyi sil"))
+        if (Guvenli.Onayla(this, $"\"{k.Ad}\" silinsin mi?\nBu kategorideki işlemler silinmez, kategorisiz kalır.", "Kategoriyi sil", "Sil"))
             Degistir(() => _kategoriler.SilAsync(k.Id), "Kategori silindi");
     }
 
@@ -266,7 +266,7 @@ public sealed class AyarlarSayfasi : Modul
     {
         if (_bulutIzni.Enabled)
         {
-            if (!Guvenli.Onayla(this, "Claude anahtarı silinsin mi?\nAsistan internetsiz motorla çalışmaya devam eder.", "Anahtarı sil")) return;
+            if (!Guvenli.Onayla(this, "Claude anahtarı silinsin mi?\nAsistan internetsiz motorla çalışmaya devam eder.", "Anahtarı sil", "Sil")) return;
             await _ayarlar.YazAsync(AyarAdlari.ClaudeAnahtari, null);
             await _ayarlar.YazAsync(AyarAdlari.BulutAsistanIzni, null);
         }
@@ -303,18 +303,14 @@ public sealed class AyarlarSayfasi : Modul
 
     private void YedekAl()
     {
-        using var kaydet = new SaveFileDialog { Filter = $"FinansAI yedeği|*{YedekServisi.Uzanti}", FileName = _yedek.OnerilenDosyaAdi };
-        if (kaydet.ShowDialog(FindForm()) != DialogResult.OK) return;
-        var yol = kaydet.FileName;
+        if (DosyaSecici.Kaydet(FindForm(), "Yedeği kaydet", "FinansAI yedeği", YedekServisi.Uzanti, _yedek.OnerilenDosyaAdi) is not { } yol) return;
         FormAc("Yedek parolası", new ParolaOnayFormu("Yedeği açacak parola (unutursan yedek açılamaz)", "Yedeği oluştur", p => _yedek.YedekleAsync(yol, p), yeniParola: true), "Yedek alındı");
     }
 
     private void YedektenDon()
     {
-        using var ac = new OpenFileDialog { Filter = $"FinansAI yedeği|*{YedekServisi.Uzanti}" };
-        if (ac.ShowDialog(FindForm()) != DialogResult.OK) return;
-        if (!Guvenli.Onayla(this, "Şu anki bütün kayıtların yerine yedektekiler gelecek.\nDevam edilsin mi?", "Yedekten dön")) return;
-        var yol = ac.FileName;
+        if (DosyaSecici.Ac(FindForm(), "Yedek dosyasını seç", "FinansAI yedeği", [YedekServisi.Uzanti]) is not { } yol) return;
+        if (!Guvenli.Onayla(this, "Şu anki bütün kayıtların yerine yedektekiler gelecek.\nDevam edilsin mi?", "Yedekten dön", "Yedekten dön")) return;
         using var pencere = new KayitPenceresi("Yedek parolası", new ParolaOnayFormu("Yedeği alırken belirlediğin parola", "Yedekten dön", p => _yedek.GeriYukleAsync(yol, p)));
         if (pencere.ShowDialog(FindForm()) != DialogResult.OK) return;
         Guvenli.Bilgi(this, "Yedek geri yüklendi. Uygulama şimdi yeniden açılacak.");

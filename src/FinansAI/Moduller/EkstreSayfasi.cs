@@ -61,6 +61,7 @@ public sealed class EkstreSayfasi : Modul
         Kilitle(tutar);
         foreach (var secim in new[] { _giderSecimi, _gelirSecimi })
         {
+            secim.QueryPopUp += MenuYoneticisi.Ac;
             secim.DisplayMember = nameof(ListeOgesi.Ad);
             secim.ValueMember = nameof(ListeOgesi.Id);
             secim.Columns.Add(new LookUpColumnInfo(nameof(ListeOgesi.Ad)));
@@ -267,8 +268,7 @@ public sealed class EkstreSayfasi : Modul
 
         private void DosyaSec()
         {
-            using var sec = new OpenFileDialog { Filter = $"Banka dökümü|{string.Join(";", _uzantilar.Select(u => "*" + u))}", Title = "Ekstre dosyasını seç" };
-            if (sec.ShowDialog(FindForm()) == DialogResult.OK) DosyaSecildi?.Invoke(this, sec.FileName);
+            if (DosyaSecici.Ac(FindForm(), "Ekstre dosyasını seç", "Banka dökümü", _uzantilar) is { } yol) DosyaSecildi?.Invoke(this, yol);
         }
 
         private static string? Dosya(DragEventArgs e) => (e.Data?.GetData(DataFormats.FileDrop) as string[])?.FirstOrDefault();

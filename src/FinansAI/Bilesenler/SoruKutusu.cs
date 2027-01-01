@@ -16,6 +16,7 @@ public sealed class SoruKutusu : CizimKontrolu
         _kutu.Properties.NullValuePrompt = ipucu;
         _kutu.Properties.MaxLength = 500;
         _kutu.Sadelestir();
+        _kutu.MenuManager = MenuYoneticisi.Ornek;
         _gonder = new HapDugme("Gönder", "send", DugmeTuru.Ana, (_, _) => Gonder()) { YalnizSimge = true, Name = "btnSor", Yukseklik = yukseklik - 12 };
         _kutu.KeyDown += (_, e) =>
         {

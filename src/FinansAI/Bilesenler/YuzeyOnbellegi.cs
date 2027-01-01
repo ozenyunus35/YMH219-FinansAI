@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using FinansAI.Altyapi;
 
 namespace FinansAI.Bilesenler;
 
@@ -21,18 +22,14 @@ internal static class YuzeyOnbellegi
     private const long EnCokPiksel = 8_000_000;
     private const int EnCokAdet = 500;
 
-    // Windows'un çizim sabitleri: COLORONCOLOR, SRCCOPY ve piksel başına saydamlık (AC_SRC_OVER, 255, AC_SRC_ALPHA).
-    private const int RenkleriKoru = 3;
-    private const int OlduguGibi = 0xCC0020;
-    private const int SaydamlikPikselde = 0x01FF0000;
-
     private static readonly Dictionary<Anahtar, LinkedListNode<Parca>> _bul = [];
     private static readonly LinkedList<Parca> _sira = new();
-    private static readonly IntPtr _bellekDc = CreateCompatibleDC(IntPtr.Zero);
     private static long _piksel;
 
+    private enum Tur { Duz, Capraz, Golge }
+
     /// <param name="Yer">Yüzeyin, parçanın sol üst köşesine göre yeri.</param>
-    private readonly record struct Anahtar(RectangleF Yer, float Yaricap, YuzeyGorunumu Gorunum, bool Capraz);
+    private readonly record struct Anahtar(RectangleF Yer, float Yaricap, YuzeyGorunumu Gorunum, Tur Tur = Tur.Duz);
 
     private sealed record Parca(Anahtar Anahtar, IntPtr Resim, int En, int Boy);
 
@@ -44,18 +41,30 @@ internal static class YuzeyOnbellegi
         var kose = (int)MathF.Ceiling(Math.Min(yaricap, r.Height / 2) + pay) + 2;
         var yayilan = Math.Max(0, kutu.Width - (2 * kose + 1));
         var yer = new RectangleF(r.X - kutu.X, r.Y - kutu.Y, r.Width - yayilan, r.Height);
-        var parca = Al(new Anahtar(yer, yaricap, gorunum, false), kutu.Width - yayilan, kutu.Height);
+        var parca = Al(new Anahtar(yer, yaricap, gorunum), kutu.Width - yayilan, kutu.Height);
 
         if (yayilan == 0) Bas(g, parca, kutu.Location, gorunum.Zemin.A == 255, new Dilim(0, parca.En, 0, parca.En));
         else Bas(g, parca, kutu.Location, gorunum.Zemin.A == 255,
             new Dilim(0, kose, 0, kose), new Dilim(kose, yayilan + 1, kose, 1), new Dilim(kose + yayilan + 1, kose, kose + 1, kose));
     }
 
+    /// <summary>Yüzeyin çevresine yayılan yumuşak gölge. Yayılma kadar boşluk bırakılmış bir alana çizilir.</summary>
+    public static void Golge(Graphics g, Rectangle r, float yaricap, int yayilma, Color renk)
+    {
+        var kutu = Rectangle.Inflate(r, yayilma, yayilma);
+        var kose = (int)MathF.Ceiling(yaricap) + yayilma + 1;
+        var yayilan = Math.Max(0, kutu.Width - (2 * kose + 1));
+        var yer = new RectangleF(yayilma, yayilma, r.Width - yayilan, r.Height);
+        var parca = Al(new Anahtar(yer, yaricap, new YuzeyGorunumu(renk, renk, default, yayilma, default, default), Tur.Golge), kutu.Width - yayilan, kutu.Height);
+        if (yayilan == 0) Bas(g, parca, kutu.Location, false, new Dilim(0, parca.En, 0, parca.En));
+        else Bas(g, parca, kutu.Location, false, new Dilim(0, kose, 0, kose), new Dilim(kose, yayilan + 1, kose, 1), new Dilim(kose + yayilan + 1, kose, kose + 1, kose));
+    }
+
     /// <summary>Banka kartlarındaki gibi, yüzeyin ortasından geçen soluk çapraz ışık.</summary>
     public static void CaprazIsik(Graphics g, Rectangle r, float yaricap, Color renk)
     {
         if (r.Width <= 0 || r.Height <= 0) return;
-        var parca = Al(new Anahtar(new RectangleF(0, 0, r.Width, r.Height), yaricap, new YuzeyGorunumu(renk, renk, default, 0, default, default), true), r.Width, r.Height);
+        var parca = Al(new Anahtar(new RectangleF(0, 0, r.Width, r.Height), yaricap, new YuzeyGorunumu(renk, renk, default, 0, default, default), Tur.Capraz), r.Width, r.Height);
         Bas(g, parca, r.Location, false, new Dilim(0, r.Width, 0, r.Width));
     }
 
@@ -65,17 +74,16 @@ internal static class YuzeyOnbellegi
     private static void Bas(Graphics g, Parca parca, Point yer, bool opak, params ReadOnlySpan<Dilim> dilimler)
     {
         // Saydam bileşenler arkadaki kartı kaydırılmış olarak çizdirir; GDI bu kaydırmayı bilmediği için elle eklenir.
-        var donusum = g.TransformElements;
-        var (dx, dy) = ((int)MathF.Round(donusum.M31), (int)MathF.Round(donusum.M32));
+        var (dx, dy) = (Gdi.Kayma(g).X, Gdi.Kayma(g).Y);
         // Kaydırırken çoğu zaman yalnızca ince bir şerit yenilenir; gerisi kopyalanmaz.
         var kirpma = Rectangle.Intersect(Rectangle.Ceiling(RectangleF.Inflate(g.VisibleClipBounds, 1, 1)), new Rectangle(yer.X, yer.Y, int.MaxValue / 4, parca.Boy));
         if (kirpma.Height <= 0) return;
         var (y, ky, boy) = (kirpma.Y + dy, kirpma.Y - yer.Y, kirpma.Height);
         var hedef = g.GetHdc();
-        var eski = SelectObject(_bellekDc, parca.Resim);
+        var eski = Gdi.SelectObject(Gdi.Bellek, parca.Resim);
         try
         {
-            SetStretchBltMode(hedef, RenkleriKoru);
+            Gdi.SetStretchBltMode(hedef, Gdi.RenkleriKoru);
             foreach (var d in dilimler)
             {
                 var sol = Math.Max(yer.X + d.X, kirpma.X);
@@ -83,14 +91,14 @@ internal static class YuzeyOnbellegi
                 if (en <= 0) continue;
                 var yayilir = d.En != d.KaynakEn;
                 var (kx, ken) = yayilir ? (d.KaynakX, d.KaynakEn) : (d.KaynakX + sol - yer.X - d.X, en);
-                if (!opak) GdiAlphaBlend(hedef, sol + dx, y, en, boy, _bellekDc, kx, ky, ken, boy, SaydamlikPikselde);
-                else if (yayilir) StretchBlt(hedef, sol + dx, y, en, boy, _bellekDc, kx, ky, ken, boy, OlduguGibi);
-                else BitBlt(hedef, sol + dx, y, en, boy, _bellekDc, kx, ky, OlduguGibi);
+                if (!opak) Gdi.GdiAlphaBlend(hedef, sol + dx, y, en, boy, Gdi.Bellek, kx, ky, ken, boy, Gdi.SaydamlikPikselde);
+                else if (yayilir) Gdi.StretchBlt(hedef, sol + dx, y, en, boy, Gdi.Bellek, kx, ky, ken, boy, Gdi.OlduguGibi);
+                else Gdi.BitBlt(hedef, sol + dx, y, en, boy, Gdi.Bellek, kx, ky, Gdi.OlduguGibi);
             }
         }
         finally
         {
-            SelectObject(_bellekDc, eski);
+            Gdi.SelectObject(Gdi.Bellek, eski);
             g.ReleaseHdc(hedef);
         }
     }
@@ -113,21 +121,23 @@ internal static class YuzeyOnbellegi
             _sira.RemoveLast();
             _bul.Remove(atilan.Anahtar);
             _piksel -= (long)atilan.En * atilan.Boy;
-            DeleteObject(atilan.Resim);
+            Gdi.DeleteObject(atilan.Resim);
         }
         return parca;
     }
 
     private static IntPtr Hesapla(Anahtar a, int en, int boy)
     {
-        var bilgi = new BitmapBasligi { Boyut = 40, En = en, Boy = -boy, Duzlem = 1, Bit = 32 };
-        var resim = CreateDIBSection(IntPtr.Zero, ref bilgi, 0, out var bellek, IntPtr.Zero, 0);
-        if (resim == IntPtr.Zero) throw new InvalidOperationException("Yüzey için bellek ayrılamadı.");
+        var resim = Gdi.ResimAc(en, boy, out var bellek);
         var satir = new int[en];
         for (var y = 0; y < boy; y++)
         {
-            if (a.Capraz) CaprazSatir(a, y, satir);
-            else YuzeySatiri(a, y, satir);
+            switch (a.Tur)
+            {
+                case Tur.Capraz: CaprazSatir(a, y, satir); break;
+                case Tur.Golge: GolgeSatiri(a, y, satir); break;
+                default: YuzeySatiri(a, y, satir); break;
+            }
             Marshal.Copy(satir, 0, bellek + y * en * 4, en);
         }
         return resim;
@@ -149,6 +159,17 @@ internal static class YuzeyOnbellegi
             if (kenar.A > 0) renk = renk.Ustune(kenar, Math.Clamp(0.5f + v.Kalinlik / 2 - Math.Abs(d), 0, 1));
             if (isikOrani > 0 && x + 0.5f >= r.X + yaricap && x + 0.5f <= r.Right - yaricap) renk = renk.Ustune(isik, isikOrani);
             satir[x] = renk.Kod();
+        }
+    }
+
+    private static void GolgeSatiri(Anahtar a, int y, int[] satir)
+    {
+        var (r, golge, yayilma) = (a.Yer, new Renk(a.Gorunum.Ust), a.Gorunum.Kalinlik);
+        for (var x = 0; x < satir.Length; x++)
+        {
+            // Kenardan uzaklaştıkça önce hızlı, sonra yavaş söner; yüzeyin altı da dolu kalır.
+            var yakinlik = Math.Clamp(1 - Uzaklik(r, a.Yaricap, x + 0.5f, y + 0.5f) / yayilma, 0, 1);
+            satir[x] = default(Renk).Ustune(golge, yakinlik * yakinlik).Kod();
         }
     }
 
@@ -188,36 +209,4 @@ internal static class YuzeyOnbellegi
 
         public int Kod() => (int)(A * 255 + 0.5f) << 24 | (int)(R * 255 + 0.5f) << 16 | (int)(G * 255 + 0.5f) << 8 | (int)(B * 255 + 0.5f);
     }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct BitmapBasligi
-    {
-        public int Boyut, En, Boy;
-        public short Duzlem, Bit;
-        public int Sikistirma, ResimBoyutu, YatayCozunurluk, DikeyCozunurluk, Kullanilan, Onemli;
-    }
-
-    [DllImport("gdi32.dll")]
-    private static extern IntPtr CreateCompatibleDC(IntPtr dc);
-
-    [DllImport("gdi32.dll")]
-    private static extern IntPtr CreateDIBSection(IntPtr dc, ref BitmapBasligi bilgi, uint tur, out IntPtr bellek, IntPtr dosya, uint konum);
-
-    [DllImport("gdi32.dll")]
-    private static extern IntPtr SelectObject(IntPtr dc, IntPtr nesne);
-
-    [DllImport("gdi32.dll")]
-    private static extern bool DeleteObject(IntPtr nesne);
-
-    [DllImport("gdi32.dll")]
-    private static extern int SetStretchBltMode(IntPtr dc, int kip);
-
-    [DllImport("gdi32.dll")]
-    private static extern bool BitBlt(IntPtr hedef, int x, int y, int en, int boy, IntPtr kaynak, int kx, int ky, int islem);
-
-    [DllImport("gdi32.dll")]
-    private static extern bool StretchBlt(IntPtr hedef, int x, int y, int en, int boy, IntPtr kaynak, int kx, int ky, int ken, int kboy, int islem);
-
-    [DllImport("gdi32.dll")]
-    private static extern bool GdiAlphaBlend(IntPtr hedef, int x, int y, int en, int boy, IntPtr kaynak, int kx, int ky, int ken, int kboy, int karisim);
 }

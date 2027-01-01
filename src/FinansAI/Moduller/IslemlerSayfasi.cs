@@ -182,17 +182,17 @@ public sealed class IslemlerSayfasi : Modul
 
     private void FisMenusunuAc()
     {
-        var menu = new DXPopupMenu();
-        menu.Items.Add(new DXMenuItem("Fotoğraf seç", (_, _) => FotografSec()));
-        menu.Items.Add(new DXMenuItem("Panodaki görüntüyü oku", (_, _) => PanoyuOku()) { Enabled = Clipboard.ContainsImage() });
-        menu.Items.Add(new DXMenuItem("Örnek fişle dene", (_, _) => Istek("ornek-fis")) { BeginGroup = true });
-        MenuManagerHelper.ShowMenu(menu, UserLookAndFeel.Default, null, _fis, new Point(0, _fis.Height + 4));
+        AcilirMenu.Ac(_fis,
+        [
+            new("Fotoğraf seç", FotografSec, "file-up"),
+            new("Panodaki görüntüyü oku", PanoyuOku, "copy", Etkin: Clipboard.ContainsImage()),
+            new("Örnek fişle dene", () => Istek("ornek-fis"), "play", Ayrac: true)
+        ]);
     }
 
     private void FotografSec()
     {
-        using var sec = new OpenFileDialog { Filter = $"Fiş fotoğrafı|{string.Join(";", FisOkuyucu.Uzantilar.Select(u => "*" + u))}", Title = "Fişin fotoğrafını seç" };
-        if (sec.ShowDialog(FindForm()) == DialogResult.OK) FisiOku(() => File.OpenRead(sec.FileName));
+        if (DosyaSecici.Ac(FindForm(), "Fişin fotoğrafını seç", "Fiş fotoğrafı", FisOkuyucu.Uzantilar) is { } yol) FisiOku(() => File.OpenRead(yol));
     }
 
     private void PanoyuOku() => FisiOku(() =>
@@ -258,11 +258,10 @@ public sealed class IslemlerSayfasi : Modul
 
     private void ExceleAktar()
     {
-        using var kaydet = new SaveFileDialog { Filter = "Excel dosyası|*.xlsx", FileName = $"FinansAI işlemler, {_donem.Text}.xlsx" };
-        if (kaydet.ShowDialog(FindForm()) != DialogResult.OK) return;
+        if (DosyaSecici.Kaydet(FindForm(), "İşlemleri Excel'e aktar", "Excel dosyası", ".xlsx", $"FinansAI işlemler, {_donem.Text}.xlsx") is not { } yol) return;
         Guvenli.Calistir(this, () =>
         {
-            _gorunum.ExportToXlsx(kaydet.FileName);
+            _gorunum.ExportToXlsx(yol);
             Bildirim.Goster(this, "Excel dosyası kaydedildi");
             return Task.CompletedTask;
         });

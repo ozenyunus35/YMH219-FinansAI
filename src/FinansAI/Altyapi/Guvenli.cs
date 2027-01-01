@@ -1,4 +1,4 @@
-using DevExpress.XtraEditors;
+using FinansAI.Bilesenler;
 using FinansAI.Core.Ortak;
 
 namespace FinansAI.Altyapi;
@@ -30,22 +30,19 @@ public static class Guvenli
         }
     }
 
-    public static void HatayiGoster(IWin32Window? sahip, Exception hata)
+    public static void HatayiGoster(Form? sahip, Exception hata)
     {
         if (hata is FinansHatasi)
         {
-            XtraMessageBox.Show(sahip, hata.Message, "FinansAI", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            SoruPenceresi.Uyari(sahip, hata.Message);
             return;
         }
         HataGunlugu.Yaz(hata);
-        XtraMessageBox.Show(sahip, $"Beklenmeyen bir hata oluştu. Verilerin güvende.\n\nTeknik ayrıntı şuraya kaydedildi:\n{HataGunlugu.Yol}",
-            "FinansAI", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        SoruPenceresi.Hata(sahip, $"Verilerin güvende. Teknik ayrıntı şuraya kaydedildi:\n{HataGunlugu.Yol}");
     }
 
-    /// <summary>Silme gibi geri alınamayan işlerden önce sorar. Varsayılan düğme "Hayır"dır.</summary>
-    public static bool Onayla(Control sahip, string soru, string baslik) =>
-        XtraMessageBox.Show(sahip.FindForm(), soru, baslik, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+    /// <summary>Geri alınamayan işlerden önce sorar. Enter'a dalgınlıkla basmak bir şey yapmasın diye odak "Vazgeç"tedir.</summary>
+    public static bool Onayla(Control sahip, string soru, string baslik, string evet = "Devam et") => SoruPenceresi.Sor(sahip.FindForm(), soru, baslik, evet);
 
-    public static void Bilgi(Control sahip, string mesaj) =>
-        XtraMessageBox.Show(sahip.FindForm(), mesaj, "FinansAI", MessageBoxButtons.OK, MessageBoxIcon.Information);
+    public static void Bilgi(Control sahip, string mesaj) => SoruPenceresi.Bilgi(sahip.FindForm(), mesaj);
 }

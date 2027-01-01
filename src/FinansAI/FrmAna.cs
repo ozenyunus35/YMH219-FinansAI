@@ -43,9 +43,9 @@ public sealed class FrmAna : XtraForm
         _ust.Menu.SecimDegisti += (_, _) => BolumAc(Sayfalar.Bolumler[_ust.Menu.SeciliIndeks]);
         _ust.AraBasildi += (_, _) => Ara();
         _ust.TemaBasildi += (_, _) => TemaDegistir();
-        _ust.ProfileEkle("Ayarlar", () => Ac(typeof(AyarlarSayfasi)), ayrac: true);
-        _ust.ProfileEkle("Güvenlik günlüğü", () => Ac(typeof(AyarlarSayfasi), "guvenlik"));
-        _ust.ProfileEkle("Oturumu kapat", OturumuKapat, ayrac: true);
+        _ust.ProfileEkle("Ayarlar", "settings", () => Ac(typeof(AyarlarSayfasi)), ayrac: true);
+        _ust.ProfileEkle("Güvenlik günlüğü", "shield-check", () => Ac(typeof(AyarlarSayfasi), "guvenlik"));
+        _ust.ProfileEkle("Oturumu kapat", "lock", OturumuKapat, ayrac: true);
         _sekmeler.Secildi += (_, tur) => Ac(tur);
 
         Controls.Add(_icerik);

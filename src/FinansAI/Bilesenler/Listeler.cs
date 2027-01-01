@@ -10,9 +10,9 @@ public sealed record ListeSatiri(string Baslik, string Alt, string Sag = "", Col
 /// <summary>Durum noktalı, iki satırlı kayıt listesi.</summary>
 public sealed class Liste : SatirListesi
 {
-    private readonly ToolTip _ipucu = new();
     private IReadOnlyList<ListeSatiri> _satirlar = [];
     private bool _kapatUstunde;
+    private int _fareY;
 
     /// <summary>Satırdaki çarpının ne yaptığını anlatan ipucu.</summary>
     public string KapatIpucu { get; init; } = "";
@@ -36,12 +36,19 @@ public sealed class Liste : SatirListesi
         else _satirlar[sira].Tiklaninca!();
     }
 
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        _fareY = e.Y;
+        base.OnMouseMove(e);
+    }
+
     protected override void Gez(int sira, int x)
     {
         var kapat = sira >= 0 && _satirlar[sira].Kapat is not null && KapatmaYeri(x);
         if (kapat == _kapatUstunde) return;
         _kapatUstunde = kapat;
-        _ipucu.SetToolTip(this, kapat ? KapatIpucu : "");
+        if (kapat) Ipucu.Iste(this, new Rectangle(Width - (int)(30 * Olcek), 0, (int)(30 * Olcek), (int)Math.Min(Height, _fareY + 14 * Olcek)), KapatIpucu);
+        else Ipucu.Gizle();
         Invalidate();
     }
 
@@ -66,11 +73,6 @@ public sealed class Liste : SatirListesi
 
     private bool KapatmaYeri(int x) => x > Width - 46 * Olcek;
 
-    protected override void Dispose(bool disposing)
-    {
-        if (disposing) _ipucu.Dispose();
-        base.Dispose(disposing);
-    }
 }
 
 /// <param name="Oran">0 ile 1 arası; 1'den büyükse çubuk dolu görünür.</param>

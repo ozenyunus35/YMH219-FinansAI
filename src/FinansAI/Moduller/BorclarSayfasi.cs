@@ -95,7 +95,7 @@ public sealed class BorclarSayfasi : Modul
             TaksitOde(b, t);
             return;
         }
-        if (Guvenli.Onayla(this, $"{t.Sira}. taksidin ödemesi geri alınsın mı?\nBu ödeme için açılan işlem de silinir.", "Ödemeyi geri al"))
+        if (Guvenli.Onayla(this, $"{t.Sira}. taksidin ödemesi geri alınsın mı?\nBu ödeme için açılan işlem de silinir.", "Ödemeyi geri al", "Geri al"))
             Degistir(() => _borclar.OdemeyiGeriAlAsync(b.Id, t.Sira), "Ödeme geri alındı");
     }
 
@@ -108,7 +108,7 @@ public sealed class BorclarSayfasi : Modul
     private void Sil()
     {
         if (_gorunum.Secili<Satir>()?.Kayit is not { } b) return;
-        if (Guvenli.Onayla(this, $"\"{b.KisiVeyaKurum}\" kaydı ve taksitleri silinsin mi?", "Kaydı sil")) Degistir(() => _borclar.SilAsync(b.Id), "Kayıt silindi", "Kayıt geri geldi");
+        if (Guvenli.Onayla(this, $"\"{b.KisiVeyaKurum}\" kaydı ve taksitleri silinsin mi?", "Kaydı sil", "Sil")) Degistir(() => _borclar.SilAsync(b.Id), "Kayıt silindi", "Kayıt geri geldi");
     }
 
     private sealed class Satir(Borc kayit, DateOnly bugun)

@@ -16,16 +16,16 @@ public sealed class MacYaziTanima : IYaziTanima
     /// <summary>Paketi açan betik, yardımcının ve kullanıcının geçici klasörünün yerini bu değişkenlerle bildirir.</summary>
     private static readonly string? _yardimci = Environment.GetEnvironmentVariable("FINANSAI_FIS_OKU"), _gecici = Environment.GetEnvironmentVariable("FINANSAI_GECICI");
 
-    public static bool Kullanilabilir => CalismaOrtami.Wine && _yardimci is not null && _gecici is not null && File.Exists(Dosya(_yardimci));
+    public static bool Kullanilabilir => CalismaOrtami.Wine && _yardimci is not null && _gecici is not null && File.Exists(MacYolu.Wine(_yardimci));
 
     public async Task<IReadOnlyList<IReadOnlyList<OkunanKelime>>> TaniAsync(Stream fotograf)
     {
         var ad = $"{_gecici!.TrimEnd('/')}/finansai-fis-{Guid.NewGuid():N}";
-        var (resim, sonuc) = (Dosya(ad + ".resim"), Dosya(ad + ".txt"));
+        var (resim, sonuc) = (MacYolu.Wine(ad + ".resim"), MacYolu.Wine(ad + ".txt"));
         try
         {
             await using (var dosya = File.Create(resim)) await fotograf.CopyToAsync(dosya);
-            using var surec = Process.Start(new ProcessStartInfo(Dosya(_yardimci!), [ad + ".resim", ad + ".txt"]) { UseShellExecute = false });
+            using var surec = Process.Start(new ProcessStartInfo(MacYolu.Wine(_yardimci!), [ad + ".resim", ad + ".txt"]) { UseShellExecute = false });
             // Wine, Mac programının bittiğini bildirmez; yardımcı sonucu tek seferde yazdığı için dosyanın çıkması beklenir.
             var sure = Stopwatch.StartNew();
             while (!File.Exists(sonuc))
@@ -47,7 +47,4 @@ public sealed class MacYaziTanima : IYaziTanima
             [.. g.Select(p => new OkunanKelime(p[5], Sayi(p[1]), Sayi(p[2]), Sayi(p[3]), Sayi(p[4])))])];
 
     private static double Sayi(string metin) => double.Parse(metin, CultureInfo.InvariantCulture);
-
-    /// <summary>Mac'in dosya sistemi Wine'da Z: sürücüsüdür.</summary>
-    private static string Dosya(string macYolu) => "Z:" + macYolu.Replace('/', '\\');
 }

@@ -8,7 +8,7 @@ namespace FinansAI.Bilesenler;
 public sealed record AramaSonucu(string Ad, string Tur, string Simge, string Aranan, Action Ac);
 
 /// <summary>Ctrl+K ile açılan arama: sayfalar, sık yapılan işler ve kayıtlı işlemler.</summary>
-public sealed class HizliArama : XtraForm
+public sealed class HizliArama : Kaplama
 {
     private const int SatirBoyu = 46;
     private const int EnCok = 8;
@@ -20,16 +20,11 @@ public sealed class HizliArama : XtraForm
     private readonly System.Windows.Forms.Timer _bekleme = new() { Interval = 220 };
     private AramaSonucu? _secilen;
 
-    public HizliArama(IReadOnlyList<AramaSonucu> sabitler, Func<string, Task<IReadOnlyList<AramaSonucu>>> kayitAra)
+    public HizliArama(IReadOnlyList<AramaSonucu> sabitler, Func<string, Task<IReadOnlyList<AramaSonucu>>> kayitAra) : base("Ara")
     {
         (_sabitler, _kayitAra) = (sabitler, kayitAra);
-        AutoScaleMode = AutoScaleMode.None;
-        FormBorderStyle = FormBorderStyle.None;
-        ShowInTaskbar = false;
-        StartPosition = FormStartPosition.Manual;
-        KeyPreview = true;
-        Text = "Ara";
         _kutu.Sadelestir();
+        _kutu.MenuManager = MenuYoneticisi.Ornek;
         _kutu.Properties.NullValuePrompt = "Sayfa, iş ya da işlem ara";
         _liste = new SonucListesi(Sec);
         Controls.Add(_kutu);
@@ -50,9 +45,8 @@ public sealed class HizliArama : XtraForm
                 if (!IsDisposed && _kutu.Text == aranan) _liste.Goster([.. Suz(aranan).Concat(kayitlar).Take(EnCok)]);
             });
         };
-        Deactivate += (_, _) => { if (_secilen is null) Close(); };
-        BackColor = Kart.DuzRenk;
         _kutu.BackColor = Kart.DuzRenk;
+        _kutu.ForeColor = Tema.Renkler.Metin;
         _kutu.Properties.Appearance.Font = YaziTipi.Punto("Metin", 12.5f);
     }
 
@@ -60,31 +54,37 @@ public sealed class HizliArama : XtraForm
     public static void Ac(Form sahip, IReadOnlyList<AramaSonucu> sabitler, Func<string, Task<IReadOnlyList<AramaSonucu>>> kayitAra)
     {
         using var arama = new HizliArama(sabitler, kayitAra);
-        var k = sahip.DeviceDpi / 96f;
-        arama.Size = new Size((int)(600 * k), (int)((64 + EnCok * SatirBoyu + 12) * k));
-        var alan = sahip.RectangleToScreen(sahip.ClientRectangle);
-        arama.Location = new Point(alan.X + (alan.Width - arama.Width) / 2, alan.Y + (int)(90 * k));
         arama.ShowDialog(sahip);
         arama._secilen?.Ac();
     }
 
-    protected override void OnLoad(EventArgs e)
+    protected override bool Baslikli => false;
+    protected override bool DisariTiklayincaKapanir => true;
+
+    protected override Size IcerikBoyutu() => new((int)(552 * Olcek), (int)((32 + EnCok * SatirBoyu) * Olcek));
+
+    /// <summary>Üstte durur; sonuçlar azalıp çoğaldıkça arama kutusu yerinden oynamaz.</summary>
+    protected override Point KartYeri(Size pencere, Size kart) => new((pencere.Width - kart.Width) / 2, Math.Max(0, Math.Min((int)(90 * Olcek), pencere.Height - kart.Height)));
+
+    protected override void IcerigiYerlestir(Rectangle alan)
     {
-        base.OnLoad(e);
-        var k = DeviceDpi / 96f;
-        _kutu.Bounds = Rectangle.Round(new RectangleF(20 * k, 16 * k, Width - 40 * k, 34 * k));
-        _liste.Bounds = Rectangle.Round(new RectangleF(8 * k, 64 * k, Width - 16 * k, Height - 72 * k));
+        var (k, kart) = (Olcek, KartAlani);
+        _kutu.Bounds = Rectangle.Round(new RectangleF(kart.X + 48 * k, kart.Y + 17 * k, kart.Width - 68 * k, 34 * k));
+        _liste.Bounds = Rectangle.Round(new RectangleF(kart.X + 8 * k, kart.Y + 66 * k, kart.Width - 16 * k, kart.Height - 74 * k));
         _liste.Goster(Suz(""));
+    }
+
+    protected override void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
         _kutu.Focus();
     }
 
-    protected override void OnPaint(PaintEventArgs e)
+    protected override void IcerigiCiz(Graphics g)
     {
-        base.OnPaint(e);
-        var (k, p) = (DeviceDpi / 96f, Tema.Renkler);
-        Cizim.Cizgi(e.Graphics, p.Kenar, 0, 60 * k, Width, 60 * k);
-        using var kalem = new Pen(p.GucluKenar);
-        e.Graphics.DrawRectangle(kalem, 0, 0, Width - 1, Height - 1);
+        var (k, p, kart) = (Olcek, Tema.Renkler, KartAlani);
+        Cizim.Simge(g, "search", p.SolukMetin, kart.X + 20 * k, kart.Y + 25 * k, 18 * k);
+        Cizim.Cizgi(g, p.Kenar, kart.X + 1, kart.Y + 60 * k, kart.Right - 1, kart.Y + 60 * k);
     }
 
     protected override bool ProcessCmdKey(ref Message msg, Keys tus)

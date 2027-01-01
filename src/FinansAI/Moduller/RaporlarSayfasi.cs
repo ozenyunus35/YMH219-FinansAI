@@ -45,8 +45,8 @@ public sealed class RaporlarSayfasi : Modul
         Ust.Goster("Raporlar", "Raporu seç, sağda çıktısını gör, PDF ya da Excel olarak kaydet.");
         Ust.Ekle(
             Dugmeler.Yan("Yazdır", "receipt-text", (_, _) => Yazdir()),
-            Dugmeler.Yan("Excel'e aktar", "file-down", (_, _) => DisaAktar("Excel dosyası|*.xlsx", ".xlsx", (r, yol) => r.ExportToXlsx(yol))),
-            Dugmeler.Ana("PDF olarak kaydet", "download", (_, _) => DisaAktar("PDF belgesi|*.pdf", ".pdf", (r, yol) => r.ExportToPdf(yol))));
+            Dugmeler.Yan("Excel'e aktar", "file-down", (_, _) => DisaAktar("Excel dosyası", ".xlsx", (r, yol) => r.ExportToXlsx(yol))),
+            Dugmeler.Ana("PDF olarak kaydet", "download", (_, _) => DisaAktar("PDF belgesi", ".pdf", (r, yol) => r.ExportToPdf(yol))));
 
         var bugun = saat.Bugun();
         var buAy = bugun.AyinIlkGunu();
@@ -118,14 +118,13 @@ public sealed class RaporlarSayfasi : Modul
         _onizleme.BackColor = Kart.DuzRenk;
     }
 
-    private void DisaAktar(string suzgec, string uzanti, Action<FinansRaporu, string> yaz)
+    private void DisaAktar(string tur, string uzanti, Action<FinansRaporu, string> yaz)
     {
         if (_rapor is not { } rapor) return;
-        using var kaydet = new SaveFileDialog { Filter = suzgec, FileName = rapor.DisplayName + uzanti };
-        if (kaydet.ShowDialog(FindForm()) != DialogResult.OK) return;
+        if (DosyaSecici.Kaydet(FindForm(), "Raporu kaydet", tur, uzanti, rapor.DisplayName + uzanti) is not { } yol) return;
         Guvenli.Calistir(this, () =>
         {
-            yaz(rapor, kaydet.FileName);
+            yaz(rapor, yol);
             Bildirim.Goster(this, "Rapor kaydedildi");
             return Task.CompletedTask;
         });
@@ -133,7 +132,7 @@ public sealed class RaporlarSayfasi : Modul
 
     private void Yazdir() => Guvenli.Calistir(this, () =>
     {
-        if (_rapor is not null) new DevExpress.XtraReports.UI.ReportPrintTool(_rapor).PrintDialog();
+        if (_rapor is { } rapor && !DosyaSecici.OnizlemedeAc(yol => rapor.ExportToPdf(yol))) new DevExpress.XtraReports.UI.ReportPrintTool(rapor).PrintDialog();
         return Task.CompletedTask;
     });
 

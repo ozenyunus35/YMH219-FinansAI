@@ -26,7 +26,7 @@ public abstract class SatirListesi : CizimKontrolu
     protected int Odak { get; private set; }
 
     /// <summary>Farenin altındaki, fare yoksa klavyeyle gelinen satır.</summary>
-    protected int Vurgulu => Uzerindeki >= 0 ? Uzerindeki : Focused && ShowFocusCues && SatirAdedi > 0 ? Odak : -1;
+    protected int Vurgulu => Uzerindeki >= 0 ? Uzerindeki : OdakGorunur && SatirAdedi > 0 ? Odak : -1;
 
     private float EnCokKaydirma
     {

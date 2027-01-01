@@ -95,7 +95,7 @@ internal sealed class KimlikKarti : Kart
             var x = (Width - a - b) / 2;
             Cizim.Metin(g, _soru, ince, p.SolukMetin, new RectangleF(x, 0, a + 4, Height));
             Cizim.Metin(g, _eylem, orta, p.Metin, new RectangleF(x + a, 0, b + 4, Height));
-            if (Uzerinde || Focused) Cizim.Cizgi(g, p.Metin, x + a, Height - 4 * k, x + a + b, Height - 4 * k);
+            if (Uzerinde || OdakGorunur) Cizim.Cizgi(g, p.Metin, x + a, Height - 4 * k, x + a + b, Height - 4 * k);
         }
     }
 }

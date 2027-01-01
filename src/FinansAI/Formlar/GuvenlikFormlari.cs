@@ -112,7 +112,7 @@ public sealed class KurtarmaKodlariFormu : KayitFormu
     }
 
     public override bool KapatilabilirMi() =>
-        Guvenli.Onayla(this, "Kodları bir yere kaydettin mi?\nKapatırsan bir daha gösterilmez; telefonunu kaybedersen hesabına giremezsin.", "Kurtarma kodları");
+        Guvenli.Onayla(this, "Kodları bir yere kaydettin mi?\nKapatırsan bir daha gösterilmez; telefonunu kaybedersen hesabına giremezsin.", "Kurtarma kodları", "Kaydettim, kapat");
 
     protected override Task KaydetAsync()
     {

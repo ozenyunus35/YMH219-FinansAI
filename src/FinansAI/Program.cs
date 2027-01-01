@@ -1,6 +1,7 @@
 using System.Globalization;
 using DevExpress.XtraEditors;
 using FinansAI.Altyapi;
+using FinansAI.Bilesenler;
 using FinansAI.Core.Arayuzler;
 using FinansAI.Core.Ortak;
 using FinansAI.Giris;
@@ -25,7 +26,7 @@ public static class Program
         ArayuzuHazirla();
         if (hazirlik is null)
         {
-            XtraMessageBox.Show("FinansAI zaten açık.", "FinansAI", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            SoruPenceresi.Bilgi(null, "FinansAI zaten açık.", "FinansAI");
             return;
         }
 
@@ -75,12 +76,14 @@ public static class Program
         KulturuAyarla();
         YaziTipi.Yukle();
         WindowsFormsSettings.DefaultFont = YaziTipi.Punto("Metin", 9.75f);
-        WindowsFormsSettings.ScrollUIMode = ScrollUIMode.Fluent;
+        // Kaydırma çubukları ayrı birer pencere değil, tablonun parçası olsun.
+        WindowsFormsSettings.ScrollUIMode = ScrollUIMode.Desktop;
         // Tekerlek iletisi zaten farenin altındaki bileşene gelir; işlemeyen bileşen onu sayfaya bırakır.
         WindowsFormsSettings.SmartMouseWheelProcessing = false;
         // Wine'da DevExpress'in çizdiği pencere çerçevesi ve gölgesi her boyutlandırmada yarım saniye sürer; Mac'in kendi çerçevesi kullanılır.
         if (CalismaOrtami.Wine) DevExpress.Skins.SkinManager.DisableFormSkins();
         SakinImlec.Baslat();
+        KlavyeGezinmesi.Baslat();
         // Titremesiz çizimin ara belleği her seferinde yeniden ayrılmasın; en büyük ekran kadarı bir kez ayrılıp kullanılır.
         BufferedGraphicsManager.Current.MaximumBuffer = new Size(Screen.AllScreens.Max(e => e.Bounds.Width) + 1, Screen.AllScreens.Max(e => e.Bounds.Height) + 1);
     }
@@ -100,16 +103,5 @@ public static class Program
         } while (oturum.Aktif is null);
     }
 
-    private static void HatayiGoster(Exception hata)
-    {
-        if (hata is FinansHatasi)
-        {
-            XtraMessageBox.Show(hata.Message, "FinansAI", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            return;
-        }
-        HataGunlugu.Yaz(hata);
-        XtraMessageBox.Show(
-            $"Beklenmeyen bir hata oluştu. Verilerin güvende.\n\nTeknik ayrıntı şuraya kaydedildi:\n{HataGunlugu.Yol}",
-            "FinansAI", MessageBoxButtons.OK, MessageBoxIcon.Error);
-    }
+    private static void HatayiGoster(Exception hata) => Guvenli.HatayiGoster(Form.ActiveForm, hata);
 }

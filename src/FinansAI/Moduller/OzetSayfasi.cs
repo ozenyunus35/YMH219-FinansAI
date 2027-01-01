@@ -279,9 +279,10 @@ public sealed class OzetSayfasi : Modul
     /// <summary>Ayın gelir, gider, kalan ve tahmin satırları ile finans sağlığı.</summary>
     private sealed class AyKarti : Kart
     {
-        private readonly ToolTipController _ipucu = new() { AutoPopDelay = 20000 };
         private List<(string Ad, string Deger, Color? Renk)> _satirlar = [];
         private FinansalSaglik? _saglik;
+        private RectangleF _saglikKutusu;
+        private bool _saglikUstunde;
 
         public void Goster(string ay, int kalanGun, AySonucu buAy, AySonucu gecenAy, AySonuTahmini? tahmin, FinansalSaglik? saglik)
         {
@@ -296,11 +297,24 @@ public sealed class OzetSayfasi : Modul
                 tahmin is null ? ("Geçen ay gider", Bicim.TlKisa(gecenAy.Gider), null) : ("Ay sonu gider tahmini", Bicim.TlKisa(tahmin.AySonu), null)
             ];
             AccessibleDescription = string.Join(". ", _satirlar.Select(s => $"{s.Ad} {s.Deger}"));
-            var ipucu = new SuperToolTip { AllowHtmlText = DefaultBoolean.True };
-            ipucu.Items.AddTitle("Finans sağlığı nasıl hesaplanıyor?");
-            foreach (var o in saglik?.Olcutler ?? []) ipucu.Items.Add($"<b>{o.Ad}: {o.Puan} / {o.EnCok}</b><br>{o.Aciklama}");
-            _ipucu.SetSuperTip(this, saglik is null ? null : ipucu);
             Invalidate();
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            var ustunde = _saglik is not null && _saglikKutusu.Contains(e.Location);
+            if (ustunde == _saglikUstunde) return;
+            _saglikUstunde = ustunde;
+            if (ustunde) Ipucu.Iste(this, Rectangle.Round(_saglikKutusu), "Finans sağlığı nasıl hesaplanıyor?", [.. _saglik!.Olcutler.Select(o => ($"{o.Ad}: {o.Puan} / {o.EnCok}", o.Aciklama))]);
+            else Ipucu.Gizle();
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            base.OnMouseLeave(e);
+            if (_saglikUstunde) Ipucu.Gizle();
+            _saglikUstunde = false;
         }
 
         protected override void IcerigiCiz(Graphics g, RectangleF alan)
@@ -316,20 +330,15 @@ public sealed class OzetSayfasi : Modul
                 y += 42 * k;
             }
             if (_saglik is null) return;
-            var kutu = new RectangleF(alan.X + 0.5f, y + 8 * k, alan.Width - 1, 50 * k);
+            var kutu = _saglikKutusu = new RectangleF(alan.X + 0.5f, y + 8 * k, alan.Width - 1, 50 * k);
             Cizim.Yuzey(g, kutu, 14 * k, p.Girdi, p.Girdi, p.Kenar);
+            Cizim.Simge(g, "info", p.SilikMetin, kutu.Right - 30 * k, kutu.Y + 17 * k, 16 * k);
             var renk2 = _saglik.Puan >= 60 ? p.Iyi : _saglik.Puan >= 40 ? p.Uyari : p.Hata;
             Cizim.Nokta(g, Cizim.Seffaf(renk2, 40), kutu.X + 13 * k, kutu.Y + 16 * k, 18 * k);
             Cizim.Nokta(g, renk2, kutu.X + 17.5f * k, kutu.Y + 20.5f * k, 9 * k);
             var metin = new RectangleF(kutu.X + 42 * k, kutu.Y + 6 * k, kutu.Width - 54 * k, 20 * k);
             Cizim.Metin(g, $"Finans sağlığı {_saglik.Puan} / 100", YaziTipi.Orta(14 * k), p.Metin, metin);
             Cizim.Metin(g, _saglik.Duzey, YaziTipi.Metin(12.5f * k), p.SolukMetin, metin with { Y = metin.Y + 19 * k });
-        }
-
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing) _ipucu.Dispose();
-            base.Dispose(disposing);
         }
     }
 

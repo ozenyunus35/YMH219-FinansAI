@@ -25,8 +25,8 @@ fi >"$veri/hazirlik.log" 2>&1
 export DOTNET_TieredCompilation=0 MallocSpaceEfficient=1
 defaults write tr.finansai.mac NSAppSleepDisabled -bool YES
 
-# Fiş fotoğrafındaki yazıyı macOS'un kendi yazı tanıması okur.
-export FINANSAI_FIS_OKU="$kaynak/fis-oku" FINANSAI_GECICI="${TMPDIR:-/tmp}"
+# Fiş fotoğrafındaki yazıyı macOS'un kendi yazı tanıması okur; dosya seçme penceresi de macOS'unkidir.
+export FINANSAI_FIS_OKU="$kaynak/fis-oku" FINANSAI_DOSYA="$kaynak/dosya-sec" FINANSAI_GECICI="${TMPDIR:-/tmp}"
 # Her karede yapılan renk dönüşümünü işlemciden ekran kartına aktarır (bkz. mac-ekran.m).
 export DYLD_INSERT_LIBRARIES="$kaynak/mac-ekran.dylib"
 exec -a wine "$WINELOADER" "$kaynak/program/FinansAI.exe" >"$veri/son-calisma.log" 2>&1
