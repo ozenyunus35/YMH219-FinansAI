@@ -43,6 +43,9 @@ public sealed class FrmGiris : XtraForm
         TemaDegisti(null, EventArgs.Empty);
     }
 
+    /// <summary>Giriş başarılı olunca, bu pencere kapanmadan önce yapılacak iş. Ana pencere burada arkada hazırlanır.</summary>
+    public Func<Task> AcilisiHazirla { get; set; } = () => Task.CompletedTask;
+
     protected override async void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
@@ -63,20 +66,21 @@ public sealed class FrmGiris : XtraForm
         await Isinma.BaslatAsync(this, _kap);
     }
 
-    private void GirisAc() => Goster(new GirisFormu(_kimlik, _ayarlar.Ayarlar.SonKullanici, Sonuclandi, () => KayitAc(false)));
-    private void KayitAc(bool ilkKullanici) => Goster(new KayitOlFormu(_kimlik, ilkKullanici, Sonuclandi, GirisAc));
+    private void GirisAc() => Goster(new GirisFormu(_kimlik, _ayarlar.Ayarlar.SonKullanici, SonuclandiAsync, () => KayitAc(false)));
+    private void KayitAc(bool ilkKullanici) => Goster(new KayitOlFormu(_kimlik, ilkKullanici, SonuclandiAsync, GirisAc));
 
-    private async Task OrnekAcAsync() => Sonuclandi(new GirisSonucu.Basarili(await _ornek.TanitimiAcAsync()));
+    private async Task OrnekAcAsync() => await SonuclandiAsync(new GirisSonucu.Basarili(await _ornek.TanitimiAcAsync()));
 
-    private void Sonuclandi(GirisSonucu sonuc)
+    private async Task SonuclandiAsync(GirisSonucu sonuc)
     {
         switch (sonuc)
         {
             case GirisSonucu.IkiAdimGerekli:
-                Goster(new IkiAdimFormu(_kimlik, Sonuclandi, GirisAc));
+                Goster(new IkiAdimFormu(_kimlik, SonuclandiAsync, GirisAc));
                 break;
             case GirisSonucu.Basarili { Oturum: var oturum }:
                 if (!oturum.Tanitim) _ayarlar.Kaydet(_ayarlar.Ayarlar with { SonKullanici = oturum.KullaniciAdi });
+                await AcilisiHazirla();
                 DialogResult = DialogResult.OK;
                 Close();
                 break;

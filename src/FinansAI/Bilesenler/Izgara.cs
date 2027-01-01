@@ -3,6 +3,7 @@ using DevExpress.Utils;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Grid;
+using DevExpress.XtraGrid.Views.Grid.ViewInfo;
 using FinansAI.Altyapi;
 
 namespace FinansAI.Bilesenler;
@@ -37,6 +38,7 @@ internal static class Izgara
         Tema.Degisti += TemaDegisti;
         izgara.Disposed += (_, _) => Tema.Degisti -= TemaDegisti;
         Boya(gorunum);
+        CubukTak(izgara, gorunum);
         return (izgara, gorunum);
 
         void TemaDegisti(object? gonderen, EventArgs e) => Boya(gorunum);
@@ -53,6 +55,35 @@ internal static class Izgara
             }
             olcek = k;
         }
+    }
+
+    /// <summary>
+    /// DevExpress'in gri yollu çubuğu yerine sayfadakiyle aynı ince çubuk. Tablonun üstünde değil, kartın kenar boşluğunda durur;
+    /// sütunlar çubuğa yer açmak için daralmaz.
+    /// </summary>
+    private static void CubukTak(GridControl izgara, GridView gorunum)
+    {
+        gorunum.VertScrollVisibility = DevExpress.XtraGrid.Views.Base.ScrollVisibility.Never;
+        var cubuk = new KaydirmaCubugu { Name = izgara.Name + "Cubuk", AccessibleName = "Tabloyu kaydır", Visible = false };
+        izgara.Disposed += (_, _) => cubuk.Dispose();
+        izgara.ParentChanged += (_, _) =>
+        {
+            if (izgara.Parent is not { } kart || cubuk.IsDisposed) return;
+            kart.Controls.Add(cubuk);
+            cubuk.BringToFront();
+        };
+        cubuk.Kaydirildi += (_, yer) => gorunum.TopRowPixel = Math.Clamp(yer, 0, Math.Max(0, Toplam() - Alan().Height));
+        izgara.Paint += (_, _) =>
+        {
+            if (izgara.Parent is not { } kart) return;
+            var (k, alan, toplam) = (izgara.DeviceDpi / 96f, Alan(), Toplam());
+            cubuk.Goster(gorunum.TopRowPixel, toplam);
+            cubuk.Bounds = new Rectangle(Math.Min(izgara.Right - (int)(2 * k), kart.ClientSize.Width - (int)(9 * k)), izgara.Top + alan.Top, (int)(9 * k), alan.Height);
+            cubuk.Visible = alan.Height > 0 && toplam > alan.Height;
+        };
+
+        Rectangle Alan() => ((GridViewInfo)gorunum.GetViewInfo()).ViewRects.Rows;
+        int Toplam() => ((GridViewInfo)gorunum.GetViewInfo()).RowsInfo.FirstOrDefault() is { } satir ? gorunum.RowCount * satir.TotalBounds.Height : 0;
     }
 
     /// <summary>Tablonun o yönde kayacak satırı kalmadıysa tekerlek sayfayı kaydırır.</summary>

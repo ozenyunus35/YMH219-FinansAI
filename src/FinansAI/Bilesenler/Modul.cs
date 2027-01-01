@@ -14,7 +14,7 @@ public abstract class Modul : XtraUserControl
     private bool _bayat = true;
     private bool _yukleniyor;
     private Task _yukleme = Task.CompletedTask;
-    private Task<SayfaGoruntusu>? _goruntu;
+    private (Task<SayfaGoruntusu> Resim, Size Boyut)? _goruntu;
 
     protected Modul(VeriOlaylari olaylar)
     {
@@ -71,19 +71,23 @@ public abstract class Modul : XtraUserControl
         if (Width <= 0 || Height <= 0) return;
         var resim = new Bitmap(Width, Height);
         DrawToBitmap(resim, new Rectangle(Point.Empty, Size));
-        _goruntu = _bayat || _yukleniyor ? null : SayfaGoruntusu.Al(resim);
+        if (_bayat || _yukleniyor) resim.Dispose();
+        else _goruntu = (SayfaGoruntusu.Al(resim), Size);
     }
 
     /// <summary>Başka sayfaya geçilmeden hemen önce, ekrandaki hali saklanır.</summary>
-    public void GoruntuyuSakla() => _goruntu = _bayat || _yukleniyor ? null : SayfaGoruntusu.Kopyala(this);
+    public void GoruntuyuSakla() => _goruntu = !_bayat && !_yukleniyor && SayfaGoruntusu.Kopyala(this) is { } resim ? (resim, Size) : null;
+
+    /// <summary>Sayfa bu boyda açılınca verisi de görüntüsü de beklemeden gelir mi.</summary>
+    public bool GoruntuHazir(Size boyut) => !_bayat && _goruntu?.Boyut == boyut;
 
     /// <summary>Öne gelen sayfanın saklanan görüntüsünü hemen ekrana basar. Veri, tema ya da boyut değiştiyse görüntü eskimiştir, basılmaz.</summary>
-    public bool GoruntuyuBas() => _goruntu is { IsCompletedSuccessfully: true } goruntu && goruntu.Result.Bas(this);
+    public bool GoruntuyuBas() => _goruntu is { Resim: { IsCompletedSuccessfully: true } resim } && resim.Result.Bas(this);
 
     /// <summary>Saklanan görüntü ile ekrandaki hal arasındaki fark (0 ile 1 arası); görüntü yoksa null. Testler içindir.</summary>
     public double? GoruntuFarki()
     {
-        if (_goruntu?.GetAwaiter().GetResult() is not { } saklanan || SayfaGoruntusu.Kopyala(this)?.GetAwaiter().GetResult() is not { } simdiki) return null;
+        if (_goruntu?.Resim.GetAwaiter().GetResult() is not { } saklanan || SayfaGoruntusu.Kopyala(this)?.GetAwaiter().GetResult() is not { } simdiki) return null;
         return saklanan.Fark(simdiki);
     }
 

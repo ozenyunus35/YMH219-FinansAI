@@ -29,7 +29,9 @@ public sealed class FrmAna : XtraForm
     private readonly OtomatikKilit _kilit;
     private SayfaTanimi _acik = Sayfalar.Tumu[0];
     private Modul? _onde, _cizilmis;
+    private readonly TaskCompletionSource _gorundu = new();
     private int _gecis;
+    private bool _hazirlikBasladi, _hazirlaniyor, _hazirlikGerek;
 
     public FrmAna(IServiceProvider kap, IOturum oturum, AyarDosyasi cihaz, VeriOlaylari olaylar, TimeProvider saat)
     {
@@ -38,6 +40,8 @@ public sealed class FrmAna : XtraForm
         StartPosition = FormStartPosition.Manual;
         KeyPreview = true;
         Text = "FinansAI";
+        // İlk sayfa yüklenip çizilene kadar görünmez; parça parça dolan bir pencere yerine hazır olanı açılır.
+        Opacity = 0;
         IconOptions.Icon = UygulamaSimgesi.Al();
 
         _ust = new UstCubuk(Sayfalar.Bolumler, oturum.Zorunlu.AdSoyad);
@@ -55,11 +59,16 @@ public sealed class FrmAna : XtraForm
         _kilit = new OtomatikKilit(saat, OturumuKapat);
         Tema.Degisti += TemaDegisti;
         Application.Idle += CizimBitti;
+        Tema.Degisti += GoruntulerEskidi;
+        olaylar.Degisti += GoruntulerEskidi;
         TemaDegisti(null, EventArgs.Empty);
     }
 
     /// <summary>Bütün sayfalar arkada hazırlanıp bitti mi.</summary>
     public bool SayfalarHazir { get; private set; }
+
+    /// <summary>İlk sayfası çizilip pencere görünür olunca biter.</summary>
+    public Task Gorundu => _gorundu.Task;
 
     /// <summary>Açık olan ya da açılmak üzere olan sayfa.</summary>
     public Modul? AcikSayfa => _sayfalar.GetValueOrDefault(_acik.Tur);
@@ -77,7 +86,8 @@ public sealed class FrmAna : XtraForm
         {
             _ust.Update();
             // Sayfa boş gelip sonra dolmasın diye önce verisi yüklenir; uzun sürerse beklenmeden gösterilir.
-            await Task.WhenAny(hazirlik, Task.Delay(EnUzunBekleme));
+            // İlk sayfada pencere henüz görünmez; orada yüklemenin bitmesi beklenir.
+            await (_gorundu.Task.IsCompleted ? Task.WhenAny(hazirlik, Task.Delay(EnUzunBekleme)) : hazirlik);
             if (gecis == _gecis && !IsDisposed) OneGetir(sayfa, istek);
         });
     }
@@ -119,35 +129,60 @@ public sealed class FrmAna : XtraForm
     }
 
     /// <summary>Bekleyen bütün iletiler bitti; öndeki sayfa ekrana bütünüyle çizilmiş demektir.</summary>
-    private void CizimBitti(object? gonderen, EventArgs e) => _cizilmis = _onde;
+    private void CizimBitti(object? gonderen, EventArgs e)
+    {
+        _cizilmis = _onde;
+        if (_onde is null || _gorundu.Task.IsCompleted) return;
+        Opacity = 1;
+        AllowTransparency = false;
+        _gorundu.SetResult();
+    }
 
     /// <summary>
-    /// Kullanıcı bir şeye dokunmuyorken diğer sayfaları sırayla arkada hazırlar; böylece ilk açılışları da anında olur.
-    /// Kullanıcı fareyi ya da klavyeyi kullanmaya başlayınca bekler.
+    /// Kullanıcı bir şeye dokunmuyorken diğer sayfaları sırayla arkada hazırlar; böylece açılışları anında olur. Kayıt, tema ya da
+    /// pencere boyu değişince görüntüsü eskiyen sayfalar için yeniden çalışır. Kullanıcı fareyi ya da klavyeyi kullanırken bekler.
     /// </summary>
     private async Task SayfalariHazirlaAsync()
     {
-        foreach (var tanim in Sayfalar.Tumu)
+        _hazirlikGerek = true;
+        if (_hazirlaniyor) return;
+        (_hazirlaniyor, SayfalarHazir) = (true, false);
+        while (_hazirlikGerek)
         {
-            await BosAniBekleAsync();
-            if (IsDisposed) return;
-            if (_sayfalar.ContainsKey(tanim.Tur)) continue;
-            try
+            _hazirlikGerek = false;
+            foreach (var tanim in Sayfalar.Tumu)
             {
-                var sayfa = Olustur(tanim.Tur);
-                ArkadaYap(sayfa, () => { });
-                await sayfa.HazirlaAsync(sessiz: true);
                 await BosAniBekleAsync();
                 if (IsDisposed) return;
-                ArkadaYap(sayfa, sayfa.BirKezCiz);
-            }
-            catch (Exception hata)
-            {
-                // Bu yalnızca bir ön hazırlıktır; olmazsa sayfa, kullanıcı açınca sıfırdan hazırlanır.
-                HataGunlugu.Yaz(hata);
+                if (tanim == _acik || _sayfalar.GetValueOrDefault(tanim.Tur)?.GoruntuHazir(_icerik.Yer(tanim.Tur).Size) == true) continue;
+                try
+                {
+                    var sayfa = Olustur(tanim.Tur);
+                    ArkadaYap(sayfa, () => { });
+                    await sayfa.HazirlaAsync(sessiz: true);
+                    await BosAniBekleAsync();
+                    if (IsDisposed) return;
+                    ArkadaYap(sayfa, sayfa.BirKezCiz);
+                }
+                catch (Exception hata)
+                {
+                    // Bu yalnızca bir ön hazırlıktır; olmazsa sayfa, kullanıcı açınca sıfırdan hazırlanır.
+                    HataGunlugu.Yaz(hata);
+                }
             }
         }
-        SayfalarHazir = true;
+        (_hazirlaniyor, SayfalarHazir) = (false, true);
+    }
+
+    private void GoruntulerEskidi(object? gonderen, EventArgs e)
+    {
+        if (_hazirlikBasladi) Guvenli.Calistir(this, SayfalariHazirlaAsync);
+    }
+
+    protected override void OnSizeChanged(EventArgs e)
+    {
+        base.OnSizeChanged(e);
+        if (WindowState != FormWindowState.Minimized) GoruntulerEskidi(this, e);
     }
 
     /// <summary>
@@ -234,7 +269,8 @@ public sealed class FrmAna : XtraForm
         if (iletiler.Length > 0) Bildirim.Goster(this, string.Join(". ", iletiler));
 
         if (IsDisposed) return;
-        Guvenli.Calistir(this, SayfalariHazirlaAsync);
+        _hazirlikBasladi = true;
+        GoruntulerEskidi(this, EventArgs.Empty);
         var ornekler = await _kap.GetRequiredService<IslemServisi>().EgitimOrnekleriAsync();
         var tahminci = _kap.GetRequiredService<IKategoriTahminci>();
         await Task.Run(() => tahminci.EgitAsync(ornekler));
@@ -295,6 +331,8 @@ public sealed class FrmAna : XtraForm
             _kilit.Dispose();
             Tema.Degisti -= TemaDegisti;
             Application.Idle -= CizimBitti;
+            Tema.Degisti -= GoruntulerEskidi;
+            _olaylar.Degisti -= GoruntulerEskidi;
         }
         base.Dispose(disposing);
     }
@@ -315,11 +353,13 @@ public sealed class FrmAna : XtraForm
         {
             base.OnLayout(e);
             _sekmeler.Bounds = new Rectangle(0, 0, Width, _sekmeler.Height);
-            foreach (var sayfa in Controls.OfType<Modul>().Where(s => s.Visible))
-            {
-                var ust = Sayfalar.BolumSayfalari(Sayfalar.Bul(sayfa.GetType()).Bolum).Length > 1 ? _sekmeler.Height : 0;
-                sayfa.Bounds = new Rectangle(0, ust, Width, Height - ust);
-            }
+            foreach (var sayfa in Controls.OfType<Modul>().Where(s => s.Visible)) sayfa.Bounds = Yer(sayfa.GetType());
+        }
+
+        public Rectangle Yer(Type sayfa)
+        {
+            var ust = Sayfalar.BolumSayfalari(Sayfalar.Bul(sayfa).Bolum).Length > 1 ? _sekmeler.Height : 0;
+            return new Rectangle(0, ust, Width, Height - ust);
         }
     }
 

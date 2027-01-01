@@ -97,10 +97,19 @@ public static class Program
         {
             // Her oturumun pencere ve sayfaları kendi kapsamında yaşar; çıkışta hepsi bellekten silinir.
             using var kapsam = kap.CreateScope();
+            FrmAna? ana = null;
             using (var giris = kapsam.ServiceProvider.GetRequiredService<FrmGiris>())
+            {
+                // Giriş penceresi, ana pencere bütünüyle çizilene kadar yerinde kalır; arada boş ekran görünmez.
+                giris.AcilisiHazirla = async () =>
+                {
+                    ana = kapsam.ServiceProvider.GetRequiredService<FrmAna>();
+                    ana.Show();
+                    await ana.Gorundu;
+                };
                 if (giris.ShowDialog() != DialogResult.OK) return;
-            using var ana = kapsam.ServiceProvider.GetRequiredService<FrmAna>();
-            Application.Run(ana);
+            }
+            using (ana ??= kapsam.ServiceProvider.GetRequiredService<FrmAna>()) Application.Run(ana);
         } while (oturum.Aktif is null);
     }
 

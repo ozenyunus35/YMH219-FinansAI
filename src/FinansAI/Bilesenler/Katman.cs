@@ -18,6 +18,7 @@ public abstract class Katman : CizimKontrolu, IMessageFilter
     private readonly Control _capa;
     private readonly Form _form;
     private PencereGoruntusu? _arka;
+    private Size _formBoyu;
 
     protected Katman(Control capa)
     {
@@ -57,7 +58,7 @@ public abstract class Katman : CizimKontrolu, IMessageFilter
         Bounds = Rectangle.Inflate(new Rectangle(x, y, en, boy), pay, pay);
 
         _form.Update();
-        _arka = new PencereGoruntusu(_form, Bounds);
+        (_arka, _formBoyu) = (new PencereGoruntusu(_form, Bounds), _form.ClientSize);
         _acik = this;
         _form.Controls.Add(this);
         BringToFront();
@@ -80,7 +81,16 @@ public abstract class Katman : CizimKontrolu, IMessageFilter
     {
         if (IsDisposed) return;
         if (_acik == this) _acik = null;
+        var (arka, yer, ayniBoy) = (_arka, Location, _form.ClientSize == _formBoyu);
+        _arka = null;
         Dispose();
+        // Seçilen iş uzun sürse bile menünün izi ekranda kalmasın.
+        if (ayniBoy && _form is { IsHandleCreated: true, Visible: true, IsDisposed: false, Disposing: false })
+        {
+            arka?.GeriBas(_form, yer);
+            Gdi.BekleyeniCiz(_form);
+        }
+        arka?.Dispose();
     }
 
     public bool PreFilterMessage(ref Message m)
@@ -123,7 +133,7 @@ public abstract class Katman : CizimKontrolu, IMessageFilter
     protected sealed override void Ciz(Graphics g)
     {
         var (k, p, yuz) = (Olcek, Tema.Renkler, Yuz);
-        _arka?.Bas(g, Rectangle.Ceiling(g.VisibleClipBounds));
+        _arka?.Bas(g, Rectangle.Inflate(Rectangle.Ceiling(g.VisibleClipBounds), 2, 2));
         Yuzey(g, yuz, k, p);
         IcerigiCiz(g, yuz);
     }

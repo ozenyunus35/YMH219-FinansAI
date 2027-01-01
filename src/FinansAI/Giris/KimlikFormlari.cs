@@ -8,7 +8,7 @@ using FinansAI.Core.Servisler;
 namespace FinansAI.Giris;
 
 /// <summary>Giriş penceresindeki kartın içinde görünen formların ortak yanı.</summary>
-internal abstract class KimlikFormu(Action<GirisSonucu> sonuclandi) : KayitFormu
+internal abstract class KimlikFormu(Func<GirisSonucu, Task> sonuclandi) : KayitFormu
 {
     public abstract string Baslik { get; }
     public abstract string Aciklama { get; }
@@ -18,7 +18,7 @@ internal abstract class KimlikFormu(Action<GirisSonucu> sonuclandi) : KayitFormu
 
     protected override string BekleMetni => "Lütfen bekle...";
 
-    protected void Sonuclandir(GirisSonucu sonuc) => sonuclandi(sonuc);
+    protected Task SonuclandirAsync(GirisSonucu sonuc) => sonuclandi(sonuc);
 
     /// <summary>Form her gösterildiğinde çağrılır; parola alanlarını temizler, imleci yerleştirir.</summary>
     public abstract void Hazirla();
@@ -32,7 +32,7 @@ internal sealed class GirisFormu : KimlikFormu
     private readonly TextEdit _kullaniciAdi;
     private readonly ButtonEdit _parola;
 
-    public GirisFormu(KimlikServisi kimlik, string sonKullanici, Action<GirisSonucu> sonuclandi, Action kayitAc) : base(sonuclandi)
+    public GirisFormu(KimlikServisi kimlik, string sonKullanici, Func<GirisSonucu, Task> sonuclandi, Action kayitAc) : base(sonuclandi)
     {
         _kimlik = kimlik;
         _kayitAc = kayitAc;
@@ -66,7 +66,7 @@ internal sealed class GirisFormu : KimlikFormu
             HataGoster(SonucMetni.Yaz(sonuc));
             return;
         }
-        Sonuclandir(sonuc);
+        await SonuclandirAsync(sonuc);
     }
 }
 
@@ -81,7 +81,7 @@ internal sealed class KayitOlFormu : KimlikFormu
     private readonly ButtonEdit _parola;
     private readonly ButtonEdit _tekrar;
 
-    public KayitOlFormu(KimlikServisi kimlik, bool ilkKullanici, Action<GirisSonucu> sonuclandi, Action girisAc) : base(sonuclandi)
+    public KayitOlFormu(KimlikServisi kimlik, bool ilkKullanici, Func<GirisSonucu, Task> sonuclandi, Action girisAc) : base(sonuclandi)
     {
         _kimlik = kimlik;
         _ilkKullanici = ilkKullanici;
@@ -108,7 +108,7 @@ internal sealed class KayitOlFormu : KimlikFormu
     protected override async Task KaydetAsync()
     {
         if (_parola.Text != _tekrar.Text) throw new DogrulamaHatasi("Parola", "Parolalar birbirinden farklı.");
-        Sonuclandir(new GirisSonucu.Basarili(await _kimlik.KayitOlAsync(_kullaniciAdi.Text, _adSoyad.Text, _parola.Text)));
+        await SonuclandirAsync(new GirisSonucu.Basarili(await _kimlik.KayitOlAsync(_kullaniciAdi.Text, _adSoyad.Text, _parola.Text)));
     }
 }
 
@@ -119,7 +119,7 @@ internal sealed class IkiAdimFormu : KimlikFormu
     private readonly Action _girisAc;
     private readonly TextEdit _kod;
 
-    public IkiAdimFormu(KimlikServisi kimlik, Action<GirisSonucu> sonuclandi, Action girisAc) : base(sonuclandi)
+    public IkiAdimFormu(KimlikServisi kimlik, Func<GirisSonucu, Task> sonuclandi, Action girisAc) : base(sonuclandi)
     {
         _kimlik = kimlik;
         _girisAc = girisAc;
@@ -143,7 +143,7 @@ internal sealed class IkiAdimFormu : KimlikFormu
         var sonuc = await _kimlik.IkiAdimiDogrulaAsync(_kod.Text);
         if (sonuc is GirisSonucu.Basarili)
         {
-            Sonuclandir(sonuc);
+            await SonuclandirAsync(sonuc);
             return;
         }
         _kod.Text = "";

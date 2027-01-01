@@ -655,6 +655,7 @@ internal static class ArayuzTesti
         {
             try
             {
+                if (form is FrmAna ana) await ana.Gorundu;
                 await senaryo(kapsam.ServiceProvider, form);
             }
             catch (Exception hata)

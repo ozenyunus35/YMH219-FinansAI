@@ -9,7 +9,8 @@ internal static class Gdi
     public const int RenkleriKoru = 3;
     public const int OlduguGibi = 0xCC0020;
     public const int SaydamlikPikselde = 0x01FF0000;
-    public const uint YalnizIcAlan = 1;
+    /// <summary>PW_CLIENTONLY ve PW_RENDERFULLCONTENT.</summary>
+    public const uint IcAlaninGercegi = 3;
     /// <summary>DCX_CACHE: alt bileşenlerin kapladığı yere de yazılır ve oradan da okunur.</summary>
     public const int AltBilesenlerDahil = 2;
 
@@ -62,9 +63,6 @@ internal static class Gdi
     [DllImport("gdi32.dll")]
     public static extern bool GdiAlphaBlend(IntPtr hedef, int x, int y, int en, int boy, IntPtr kaynak, int kx, int ky, int ken, int kboy, int karisim);
 
-    [DllImport("gdi32.dll")]
-    public static extern bool SetViewportOrgEx(IntPtr dc, int x, int y, IntPtr eski);
-
     [DllImport("user32.dll")]
     public static extern bool PrintWindow(IntPtr pencere, IntPtr dc, uint kip);
 
@@ -76,6 +74,12 @@ internal static class Gdi
 
     [DllImport("gdi32.dll")]
     public static extern bool GdiFlush();
+
+    /// <summary>Pencerede ve alt bileşenlerinde bekleyen çizimleri hemen bitirir.</summary>
+    public static void BekleyeniCiz(Control pencere) => RedrawWindow(pencere.Handle, IntPtr.Zero, IntPtr.Zero, 0x180);
+
+    [DllImport("user32.dll")]
+    private static extern bool RedrawWindow(IntPtr pencere, IntPtr alan, IntPtr bolge, uint kip);
 
     [DllImport("user32.dll")]
     public static extern int ReleaseDC(IntPtr pencere, IntPtr dc);
