@@ -20,7 +20,7 @@ internal sealed class Tekerlek
     public int Kaydir(int hareket, float olcek)
     {
         var satir = SystemInformation.MouseWheelScrollLines is > 0 and < 20 and var s ? s : 3;
-        var piksel = CalismaOrtami.Wine && hareket % Tik != 0 ? hareket / MacCarpani : hareket * 30f * satir / Tik;
+        var piksel = CalismaOrtami.Wine ? hareket / MacCarpani : hareket * 30f * satir / Tik;
         // Yön değişince eski yönün artığı hareketi geciktirmesin.
         if (Math.Sign(_kalan) == Math.Sign(hareket)) _kalan = 0;
         _kalan -= piksel * olcek;

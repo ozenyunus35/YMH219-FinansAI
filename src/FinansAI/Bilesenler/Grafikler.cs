@@ -75,7 +75,7 @@ internal static class Grafikler
         gorunum.Transparency = 0;
         gorunum.Border.Visibility = DefaultBoolean.True;
         gorunum.Border.Color = p.Metin;
-        gorunum.Border.Thickness = 2;
+        gorunum.Border.Thickness = CizgiKalinligi(grafik);
         gorunum.MarkerVisibility = DefaultBoolean.False;
         gorunum.FillStyle.FillMode = FillMode.Gradient;
         var gecis = (PolygonGradientFillOptions)gorunum.FillStyle.Options;
@@ -103,7 +103,7 @@ internal static class Grafikler
         alan.Transparency = 0;
         alan.Border.Visibility = DefaultBoolean.True;
         alan.Border.Color = p.Metin;
-        alan.Border.Thickness = 2;
+        alan.Border.Thickness = CizgiKalinligi(grafik);
         alan.MarkerVisibility = DefaultBoolean.False;
         alan.FillStyle.FillMode = FillMode.Gradient;
         var gecis = (PolygonGradientFillOptions)alan.FillStyle.Options;
@@ -116,7 +116,7 @@ internal static class Grafikler
             var ikinci = Seri("Bunu alırsan", ViewType.Line, deneme);
             var cizgi = (LineSeriesView)ikinci.View;
             cizgi.Color = p.Uyari;
-            cizgi.LineStyle.Thickness = 2;
+            cizgi.LineStyle.Thickness = CizgiKalinligi(grafik);
             cizgi.MarkerVisibility = DefaultBoolean.False;
             grafik.Series.Add(ikinci);
         }
@@ -144,6 +144,9 @@ internal static class Grafikler
             return seri;
         }
     }
+
+    /// <summary>Çizgi, yüksek çözünürlüklü ekranda da aynı kalınlıkta görünsün.</summary>
+    private static int CizgiKalinligi(ChartControl grafik) => (int)MathF.Round(2 * grafik.DeviceDpi / 96f);
 
     private static void EksenleriBoya(ChartControl grafik)
     {
