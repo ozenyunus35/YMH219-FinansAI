@@ -17,8 +17,8 @@ public sealed class HesaplarSayfasi : Modul
     private readonly TimeProvider _saat;
     private readonly KartIzgarasi _kartlar = new(KartBoyu);
     private readonly SayfaSatiri _kartSatiri;
-    private readonly Liste _hareketler = new() { Dock = DockStyle.Fill, BosMetin = "Bu hesapta henüz hareket yok." };
-    private readonly Kart _hareketKarti = new("Son hareketler");
+    private readonly Liste _hareketler = new() { Dock = DockStyle.Fill, BosMetin = "Bu hesapta henüz işlem yok." };
+    private readonly Kart _hareketKarti = new("Son işlemler");
     private readonly AracSatiri _araclar;
     private int? _secili;
 
@@ -31,9 +31,9 @@ public sealed class HesaplarSayfasi : Modul
             Dugmeler.Ana("Hesap ekle", "plus", (_, _) => HesapEkle()));
         _hareketKarti.Controls.Add(_hareketler);
         _araclar = new AracSatiri([
-            Dugmeler.Yan("Bütün hareketleri", "arrow-left-right", (_, _) => Git(typeof(IslemlerSayfasi), $"hesap:{_secili}")),
-            Dugmeler.Yan("Düzenle", "pencil", (_, _) => Duzenle()),
-            Dugmeler.Tehlikeli("Kaldır", "trash-2", (_, _) => Kaldir())]);
+            Dugmeler.Yan("Bütün işlemleri", "arrow-left-right", (_, _) => Git(typeof(IslemlerSayfasi), $"hesap:{_secili}")),
+            Dugmeler.Yan("Hesabı düzenle", "pencil", (_, _) => Duzenle()),
+            Dugmeler.Tehlikeli("Hesabı kaldır", "trash-2", (_, _) => Kaldir())]);
 
         Sayfa.Satir(62, Ust);
         _kartSatiri = Sayfa.Satir(KartBoyu * 2 + SayfaAlani.Ara, _kartlar);
@@ -72,8 +72,8 @@ public sealed class HesaplarSayfasi : Modul
         }
         var ad = _kartlar.Controls.OfType<HesapKarti>().First(k => k.Hesap.Id == id).Hesap.Ad;
         var satirlar = await _islemler.ListeleAsync(new IslemFiltresi(HesapId: id));
-        _hareketKarti.Baslik = $"{ad}, son hareketler";
-        _hareketKarti.Not = $"{satirlar.Count} kayıt";
+        _hareketKarti.Baslik = $"{ad}, son işlemler";
+        _hareketKarti.Not = $"{satirlar.Count} işlem";
         _hareketler.Goster([.. satirlar.Take(8).Select(s =>
         {
             // Transferin karşı tarafıysa hesaba giren tutar gösterilir.
@@ -124,7 +124,7 @@ public sealed class HesaplarSayfasi : Modul
                 KrediKarti k => $"{Bicim.Para(ozet.Kullanilabilir, k.ParaBirimi)} limit kaldı, kesim {Bicim.GunAy(k.SonrakiHesapKesimi(bugun))}",
                 { ParaBirimi: not ParaBirimi.TRY } => ozet.TlKarsiligi is { } tl ? $"{Bicim.TlKisa(tl)} karşılığı" : "Kur bilgisi yok",
                 BankaHesabi { Iban: { } iban } => $"TR… {iban[^4..]}",
-                _ => "Kullanılabilir"
+                _ => ""
             };
             AccessibleName = $"{ozet.Hesap.Ad}, {ozet.Hesap.TurAdi}, {Bicim.Para(ozet.Bakiye, ozet.Hesap.ParaBirimi)}";
         }

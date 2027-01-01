@@ -27,6 +27,10 @@ public class DurumCumlesiTestleri
     public void GelirYoksaOranKurmaz() =>
         Assert.Equal("Bu ay 1.200 TL harcadın, henüz gelir kaydı yok.", DurumCumlesi.Yaz(new AySonucu(_ay, 0, 1200), [Gider(1200, "MIGROS")]));
 
+    [Fact]
+    public void HarcamaYoksaKalanParadanSozEtmez() =>
+        Assert.Equal("Bu ay 48.500 TL gelir girdi, henüz harcama yok.", DurumCumlesi.Yaz(new AySonucu(_ay, 48500, 0), []));
+
     [Theory]
     [InlineData(4, "İyi geceler")]
     [InlineData(8, "Günaydın")]

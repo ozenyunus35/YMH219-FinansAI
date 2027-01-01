@@ -21,9 +21,10 @@ public sealed class KategoriFormu : KayitFormu
         (_kategoriler, _eski) = (kategoriler, eski);
         _tur = SecimCubugu("tur", eski?.Tur == KategoriTuru.Gelir ? 1 : 0, "Gider", "Gelir");
         _ad = Metin("txtAd", "Ad", eski?.Ad, "Örneğin evcil hayvan", 50);
-        _ust = Liste("lstUst", "Hangi kategorinin altında? (isteğe bağlı)", [], null, "Tek başına");
+        _ust = Liste("lstUst", "Hangi kategorinin altında? (isteğe bağlı)", [], null, "Ana kategori olsun");
         _renk = Alan("renk", "Renk", new ColorPickEdit());
         _renk.Color = Cizim.Renk(eski?.Renk ?? "#6366F1");
+        _renk.CustomDisplayText += (_, e) => e.DisplayText = "Değiştirmek için tıkla";
         Tamamla(eski is null ? "Kategoriyi ekle" : "Kaydet");
         if (eski is not null) foreach (var alan in new Control[] { _tur, _ust }) Goster(alan, false);
         _tur.SecimDegisti += (_, _) => UstleriDoldur();

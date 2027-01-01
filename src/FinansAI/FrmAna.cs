@@ -66,7 +66,8 @@ public sealed class FrmAna : XtraForm
         _acik = Sayfalar.Bul(tur);
         _ust.Menu.SeciliIndeks = Array.IndexOf(Sayfalar.Bolumler, _acik.Bolum);
         _ust.Update();
-        var sayfa = ArkadaAc(tur);
+        var sayfa = Olustur(tur);
+        ArkadaGoster(sayfa);
         var gecis = ++_gecis;
         var hazirlik = sayfa.HazirlaAsync();
         if (hazirlik.IsCompleted) OneGetir(sayfa, istek);
@@ -78,22 +79,23 @@ public sealed class FrmAna : XtraForm
         });
     }
 
-    /// <summary>Sayfayı gerekirse oluşturur ve açık sayfanın arkasında görünür yapar; yerleşimi ve verisi orada hazırlanır.</summary>
-    private Modul ArkadaAc(Type tur)
+    private Modul Olustur(Type tur)
     {
-        if (!_sayfalar.TryGetValue(tur, out var sayfa))
-        {
-            sayfa = (Modul)_kap.GetRequiredService(tur);
-            sayfa.Git = Ac;
-            _sayfalar[tur] = sayfa;
-            _icerik.Controls.Add(sayfa);
-        }
-        else if (!sayfa.Visible)
-        {
-            sayfa.SendToBack();
-            sayfa.Visible = true;
-        }
+        if (_sayfalar.TryGetValue(tur, out var sayfa)) return sayfa;
+        sayfa = (Modul)_kap.GetRequiredService(tur);
+        sayfa.Git = Ac;
+        sayfa.Visible = false;
+        _sayfalar[tur] = sayfa;
+        _icerik.Controls.Add(sayfa);
         return sayfa;
+    }
+
+    /// <summary>Sayfayı açık sayfanın arkasında görünür yapar; yerleşimi orada hazırlanır.</summary>
+    private static void ArkadaGoster(Modul sayfa)
+    {
+        if (sayfa.Visible) return;
+        sayfa.SendToBack();
+        sayfa.Visible = true;
     }
 
     private void OneGetir(Modul sayfa, string istek)
@@ -114,20 +116,36 @@ public sealed class FrmAna : XtraForm
     {
         foreach (var tanim in Sayfalar.Tumu)
         {
-            if (_sayfalar.ContainsKey(tanim.Tur)) continue;
             await BosAniBekleAsync();
             if (IsDisposed) return;
             if (_sayfalar.ContainsKey(tanim.Tur)) continue;
-            var sayfa = ArkadaAc(tanim.Tur);
-            await BosAniBekleAsync();
-            if (IsDisposed) return;
-            await sayfa.HazirlaAsync();
-            await BosAniBekleAsync();
-            if (IsDisposed) return;
-            sayfa.BirKezCiz();
-            if (sayfa != AcikSayfa) sayfa.Visible = false;
+            try
+            {
+                var sayfa = Olustur(tanim.Tur);
+                ArkadaYap(sayfa, () => { });
+                await sayfa.HazirlaAsync(sessiz: true);
+                await BosAniBekleAsync();
+                if (IsDisposed) return;
+                ArkadaYap(sayfa, sayfa.BirKezCiz);
+            }
+            catch (Exception hata)
+            {
+                // Bu yalnızca bir ön hazırlıktır; olmazsa sayfa, kullanıcı açınca sıfırdan hazırlanır.
+                HataGunlugu.Yaz(hata);
+            }
         }
         SayfalarHazir = true;
+    }
+
+    /// <summary>
+    /// Kullanıcının açmadığı sayfayı yalnızca iş süresince görünür kılar. Arada beklenmediği için klavye odağı o sayfaya geçemez.
+    /// </summary>
+    private void ArkadaYap(Modul sayfa, Action isler)
+    {
+        if (sayfa == AcikSayfa) return;
+        ArkadaGoster(sayfa);
+        isler();
+        sayfa.Visible = false;
     }
 
     /// <summary>En az bir nefeslik ara verir; bekleyen tıklama ve çizimler araya girer. Kullanıcı bir şey yapıyorsa bitmesini bekler.</summary>

@@ -42,10 +42,23 @@ public abstract class Modul : XtraUserControl
     /// <summary>
     /// Sayfa öne gelmeden çağrılır; veri değişmediyse bir şey yapmaz. Dönen görev, içerik gösterilmeye hazır olunca biter.
     /// </summary>
-    public Task HazirlaAsync()
+    /// <param name="sessiz">Kullanıcı sayfayı açmadan yapılan ön hazırlıkta hata penceresi çıkmaz, iz günlüğe yazılır.</param>
+    public Task HazirlaAsync(bool sessiz = false)
     {
-        if (_bayat && !_yukleniyor) _yukleme = Guvenli.CalistirAsync(this, YukleVeGosterAsync);
+        if (_bayat && !_yukleniyor) _yukleme = sessiz ? SessizYukleAsync() : Guvenli.CalistirAsync(this, YukleVeGosterAsync);
         return _yukleme;
+    }
+
+    private async Task SessizYukleAsync()
+    {
+        try
+        {
+            await YukleVeGosterAsync();
+        }
+        catch (Exception hata)
+        {
+            HataGunlugu.Yaz(hata);
+        }
     }
 
     /// <summary>

@@ -31,16 +31,14 @@ public sealed class HedeflerSayfasi : Modul
         var hedefler = await _hedefler.ListeleAsync();
         Ust.Goster("Hedefler", hedefler.Count == 0 ? "Bir hedef koy, ayda ne kadar ayırman gerektiğini hesaplayalım."
             : $"{hedefler.Count} hedef için toplam {Bicim.TlKisa(hedefler.Sum(h => h.Biriken))} ayırdın.");
-        List<Control> kartlar = [.. hedefler.OrderBy(h => h.Tamamlandi).ThenBy(h => h.SonTarih ?? DateOnly.MaxValue).Select(h => new HedefKarti(h, _saat.Bugun(), KatkiEkle, Duzenle, Sil))];
-        // Satır doluysa ekleme kartı tek başına yeni satır açmasın; üstteki düğme zaten var.
-        if (kartlar.Count % 3 != 0 || kartlar.Count == 0) kartlar.Add(new EkleKarti("Hedef ekle", "Tatil, bilgisayar, acil durum…", HedefEkle));
-        _kartlar.Doldur(kartlar);
+        _kartlar.Doldur([.. hedefler.OrderBy(h => h.Tamamlandi).ThenBy(h => h.SonTarih ?? DateOnly.MaxValue).Select(h => new HedefKarti(h, _saat.Bugun(), KatkiEkle, Duzenle, Sil)),
+            new EkleKarti("Hedef ekle", "Tatil, bilgisayar, acil durum…", HedefEkle)]);
         YuksekligiAyarla();
     }
 
     private void HedefEkle() => FormAc("Hedef ekle", new HedefFormu(_hedefler), "Hedef eklendi");
     private void Duzenle(Hedef h) => FormAc("Hedefi düzenle", new HedefFormu(_hedefler, h));
-    private void KatkiEkle(Hedef h) => FormAc(h.Ad, new KatkiFormu(_hedefler, h, h.GerekenAylikTutar(_saat.Bugun())), "Birikim güncellendi");
+    private void KatkiEkle(Hedef h) => FormAc($"{h.Ad}: para ekle / çek", new KatkiFormu(_hedefler, h, h.GerekenAylikTutar(_saat.Bugun())), "Birikim güncellendi");
 
     private void Sil(Hedef h)
     {
@@ -74,7 +72,7 @@ public sealed class HedeflerSayfasi : Modul
                 _ when hedef.TahminiBitis(bugun) is { } bitis => $"Bu hızla {Bicim.Ay(bitis)} gibi biter.",
                 _ => "İlk katkını ekleyerek başla."
             };
-            _ekle = new HapDugme(hedef.Tamamlandi ? "Para ekle ya da çek" : "Para ekle", "piggy-bank", DugmeTuru.Yan, (_, _) => katki(hedef)) { Yukseklik = 38 };
+            _ekle = new HapDugme("Para ekle / çek", "piggy-bank", DugmeTuru.Yan, (_, _) => katki(hedef)) { Yukseklik = 38 };
             _duzenle = new HapDugme($"{hedef.Ad} hedefini düzenle", "pencil", DugmeTuru.Soluk, (_, _) => duzenle(hedef)) { YalnizSimge = true, Yukseklik = 38 };
             _sil = new HapDugme($"{hedef.Ad} hedefini sil", "trash-2", DugmeTuru.Soluk, (_, _) => sil(hedef)) { YalnizSimge = true, Yukseklik = 38 };
             Controls.AddRange([_ekle, _duzenle, _sil]);

@@ -12,7 +12,7 @@ public sealed class Yigin : Panel
     }
 
     /// <summary>Kartların rahat okunacağı en büyük genişlik (96 DPI).</summary>
-    public int EnGenis { get; init; } = 900;
+    public int EnGenis { get; init; } = 1040;
 
     public float GerekenYukseklik => _kartlar.Sum(k => k.Boy) + Math.Max(0, _kartlar.Length - 1) * SayfaAlani.Ara;
 

@@ -132,6 +132,10 @@ internal static class ArayuzTesti
         Tema.Uygula(TemaTuru.Acik);
         await Task.Delay(1200);
         Yakala(form, "11-ozet-acik");
+        form.Ac(typeof(IslemlerSayfasi));
+        await Task.Delay(1200);
+        Yakala(form, "12-islemler-acik");
+        form.Ac(typeof(OzetSayfasi));
         Tema.Uygula(TemaTuru.Koyu);
 
         var sira = 20;

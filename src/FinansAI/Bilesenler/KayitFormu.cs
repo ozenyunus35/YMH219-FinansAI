@@ -171,6 +171,7 @@ public abstract class KayitFormu : UserControl
             m.ValueType = typeof(decimal);
         });
         kutu.Properties.UseMaskAsDisplayFormat = true;
+        kutu.Properties.NullValuePrompt = "0,00";
         kutu.EditValue = deger;
         return kutu;
     }

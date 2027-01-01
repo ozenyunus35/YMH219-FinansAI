@@ -78,7 +78,7 @@ public sealed class AyarlarSayfasi : Modul
         };
         _gorunumKarti = new AyarKarti("Görünüm",
             new AyarSatiri("Tema", "Projeksiyonda ve gün ışığında açık tema daha rahat okunur.", _tema),
-            new AyarSatiri("Kısayollar", "Ctrl K ara, Ctrl N yeni işlem, Ctrl 1-5 bölümler, Ctrl L oturumu kapat."));
+            new AyarSatiri("Kısayollar", "Ctrl+K ara, Ctrl+N yeni işlem, Ctrl+1…5 bölümler, Ctrl+Z geri al, Ctrl+L oturumu kapat."));
 
         (_kategoriIzgara, _kategoriGorunum) = Izgara.Olustur("kategoriler");
         _kategoriGorunum.Sutun(nameof(KategoriSatiri.Ad), "Kategori", 260).EtiketYap(nameof(KategoriSatiri.Renk));
@@ -121,7 +121,7 @@ public sealed class AyarlarSayfasi : Modul
         Yenile();
     }
 
-    private void BolumuAc() => Guvenli.Calistir(this, BolumuYukleAsync);
+    private void BolumuAc() => Yenile();
 
     private async Task BolumuYukleAsync()
     {
@@ -165,8 +165,8 @@ public sealed class AyarlarSayfasi : Modul
 
         var kayitlar = await _denetim.SonKayitlarAsync(_oturum.Zorunlu.KullaniciAdi, 40);
         var bozuk = await _denetim.IlkBozukSatirAsync();
-        _gunlukKarti.Not = bozuk is null ? "Günlük sağlam, değiştirilmemiş" : $"{bozuk}. satırdan sonra değiştirilmiş!";
-        _gunluk.Goster([.. kayitlar.Take(12).Select(k => new ListeSatiri(OlayAdi(k.Olay), k.ZamanUtc.ToLocalTime().ToString("d MMMM yyyy HH.mm", Bicim.Tr), k.Ayrinti ?? "",
+        _gunlukKarti.Not = bozuk is null ? "Kayıtlar eksiksiz" : $"{bozuk}. satırdan sonra değiştirilmiş!";
+        _gunluk.Goster([.. kayitlar.Take(12).Select(k => new ListeSatiri(OlayAdi(k.Olay), k.ZamanUtc.ToLocalTime().ToString("d MMMM yyyy HH:mm", Bicim.Tr), k.Ayrinti ?? "",
             k.Olay is DenetimOlayi.GirisBasarisiz or DenetimOlayi.HesapKilitlendi ? Tema.Renkler.Hata : Tema.Renkler.Iyi))]);
         Diz((_guvenlikKarti, _guvenlikKarti.GerekenYukseklik), (_gunlukKarti, 70 + Math.Clamp(kayitlar.Count, 1, 12) * 53));
     }
@@ -210,8 +210,10 @@ public sealed class AyarlarSayfasi : Modul
 
     private async Task KategorileriYukleAsync()
     {
-        _kategoriGorunum.VeriyiYenile((await _kategoriler.ListeleAsync()).Select(k => new KategoriSatiri(k)).ToList(), s => s.Kayit.Id);
-        Diz((_kategoriAraclari, 40), (_kategoriKarti, 560));
+        var satirlar = (await _kategoriler.ListeleAsync()).Select(k => new KategoriSatiri(k)).ToList();
+        _kategoriGorunum.VeriyiYenile(satirlar, s => s.Kayit.Id);
+        // Liste kendi içinde kaymaz, bütün kategoriler sayfayla birlikte görünür.
+        Diz((_kategoriAraclari, 40), (_kategoriKarti, 62 + satirlar.Count * 43));
     }
 
     private void KategoriFormuAc(Kategori? eski) => Guvenli.Calistir(this, async () =>
@@ -246,7 +248,7 @@ public sealed class AyarlarSayfasi : Modul
         var geriGetir = Dugmeler.Yan("Geri getir", "eye", (_, _) => Degistir(() => _kapatilanlar.TemizleAsync(), "Uyarılar geri geldi"));
         geriGetir.Enabled = kapatilan > 0;
         _yapayZekaKarti.Goster(
-            new AyarSatiri("Kategori tahmini", $"Bu bilgisayarda çalışır, senin {ornek} seçiminden öğrendi. Kategori düzelttikçe iyileşir.", Dugmeler.Yan("Yeniden öğren", "refresh-cw", (_, _) => YenidenOgren())),
+            new AyarSatiri("Kategori tahmini", $"Bu bilgisayarda çalışır. {(ornek == 0 ? "Henüz senden öğrenmedi" : $"Senin {ornek} seçiminden öğrendi")}, kategori düzelttikçe iyileşir.", Dugmeler.Yan("Yeniden öğren", "refresh-cw", (_, _) => YenidenOgren())),
             new AyarSatiri("Kapattığın uyarılar", kapatilan == 0 ? "Çarpıya bastığın uyarı ve öneriler bir daha gösterilmez. Şu an kapatılmış olan yok." : $"{kapatilan} uyarı ya da öneriyi kapattın, bir daha gösterilmiyor.", geriGetir),
             new AyarSatiri("Claude API anahtarı", anahtarVar ? "Kayıtlı. Şifreli veritabanında duruyor, bir daha gösterilmez." : "Eklemezsen asistan internetsiz, ücretsiz motorla çalışır.", _anahtar),
             new AyarSatiri("Claude ile yanıtla", !anahtarVar ? "Önce yukarıdan anahtar ekle. Kapalıyken hiçbir veri çıkmaz." : "Açıkken sorun ve gereken özet rakamlar Claude'a gönderilir. Kapalıyken hiçbir veri çıkmaz.", _bulutIzni));
@@ -292,7 +294,7 @@ public sealed class AyarlarSayfasi : Modul
         (string Ad, ParaBirimi Birim)[] birimler = [("Amerikan doları", ParaBirimi.USD), ("Avro", ParaBirimi.EUR), ("İngiliz sterlini", ParaBirimi.GBP), ("Gram altın", ParaBirimi.XAU)];
         _kurListesi.Goster([.. birimler.Select(b => (b, Kur: kurlar.Deger(b.Birim))).Where(b => b.Kur is not null)
             .Select(b => new ListeSatiri(b.b.Ad, b.b.Birim == ParaBirimi.XAU ? "XAU, gram" : b.b.Birim.ToString(), $"{b.Kur!.Value.ToString("N4", Bicim.Tr)} TL", SagRenk: Tema.Renkler.Metin))]);
-        Diz((_kurKarti, _kurKarti.GerekenYukseklik), (_kurDegerleri, 70 + 4 * 53));
+        Diz((_kurKarti, _kurKarti.GerekenYukseklik), (_kurDegerleri, 70 + Math.Max(1, _kurListesi.GerekenYukseklik)));
     }
 
     private void KurlariGuncelle() => Degistir(() => _kurlar.GuncelleAsync(), "Kurlar güncellendi");

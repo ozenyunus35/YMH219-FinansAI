@@ -47,6 +47,7 @@ public sealed class ButceSayfasi : Modul
         var butceler = await _butceler.DurumAsync(ay.Year, ay.Month);
         var (asilan, yakin) = (butceler.Count(b => b.Durum == ButceDurumu.Asildi), butceler.Count(b => b.Durum == ButceDurumu.Yaklasti));
         Ust.Goster($"{Bicim.AyAdi(ay)} bütçesi", butceler.Count == 0 ? "Harcamalarına sınır koy, yaklaşınca haber verelim."
+            : butceler.All(b => b.Harcanan == 0) ? $"Henüz harcama yok. {butceler.Count} kategori için toplam sınırın {Bicim.TlKisa(butceler.Sum(b => b.Limit))}."
             : (asilan, yakin) switch
             {
                 (0, 0) => $"{butceler.Count} kategorinin hepsi yolunda.",
@@ -60,7 +61,7 @@ public sealed class ButceSayfasi : Modul
         var enBuyuk = (await _analiz.HareketlerAsync(ay, ay.AyinSonGunu())).Where(h => !h.Gelir && butceler.Any(b => b.KategoriId == h.KategoriId || b.KategoriId == h.UstKategoriId)).MaxBy(h => h.Tl);
         _toplam.Goster(butceler, enBuyuk);
         var oneriler = await _onerici.BulAsync() ?? [];
-        _oneriKarti.Not = oneriler.Count == 0 ? "" : $"yılda +{Bicim.TlKisa(oneriler.Sum(o => o.AylikKazanc) * 12)}";
+        _oneriKarti.Not = oneriler.Count == 0 ? "" : $"ayda +{Bicim.TlKisa(oneriler.Sum(o => o.AylikKazanc))}";
         _oneriler.Goster([.. oneriler.Select(o => new ListeSatiri(o.Kategori, $"Ayda {Bicim.TlKisa(o.AylikOrtalama)}, %20 azaltırsan", $"+{Bicim.TlKisa(o.AylikKazanc)}"))]);
     }
 

@@ -116,13 +116,24 @@ public sealed class OzetSayfasi : Modul
 
         var dagilim = AnalizServisi.Dagilim(hareketler);
         _dagilimKarti.Not = Bicim.AyAdi(bugun);
+        if (dagilim.Count == 0)
+        {
+            // Ayın ilk günlerinde boş kart yerine geçen ayın dağılımı işe yarar.
+            dagilim = AnalizServisi.Dagilim(await _analiz.HareketlerAsync(ayBasi.AddMonths(-1), ayBasi.AddDays(-1)));
+            if (dagilim.Count > 0) _dagilimKarti.Not = $"Geçen ay, {Bicim.AyAdi(ayBasi.AddMonths(-1))}";
+        }
         _dagilim.Goster([.. dagilim.Take(7).Select(d => new OranSatiri(d.Kategori, d.Tutar / dagilim[0].Tutar, Bicim.TlKisa(d.Tutar)))]);
         _butceKarti.Not = butceler.Count == 0 ? "" : $"{butceler.Count} kategori";
         _butce.Goster([.. butceler.Take(7).Select(b => new OranSatiri(b.Kategori, b.Yuzde / 100, $"%{b.Yuzde:N0}", DurumRengi(b.Durum)))]);
 
-        var yaklasan = await _abonelikler.YaklasanlarAsync(YaklasanGun);
-        _yaklasanKarti.Not = yaklasan.Count == 0 ? "" : Bicim.TlKisa(yaklasan.Sum(y => y.Tl ?? 0));
-        _yaklasan.Goster([.. yaklasan.Take(4).Select(y => new ListeSatiri(y.Abonelik.Ad, Bicim.GunAy(y.Tarih), Bicim.Para(y.Abonelik.Tutar, y.Birim)))]);
+        // Düzenli ödemeler ile borç taksitleri aynı cepten çıkar; ikisi tek listede ve tek toplamda görünür.
+        var yaklasan = (await _abonelikler.YaklasanlarAsync(YaklasanGun)).Select(y => (y.Tarih, y.Abonelik.Ad, y.Abonelik.Tutar, y.Birim, y.Tl, Sayfa: typeof(DuzenliOdemelerSayfasi)))
+            .Concat(borclar.Where(b => b.Yon == BorcYonu.Borcum).SelectMany(b => b.Taksitler.Where(t => !t.Odendi && t.Vade <= bugun.AddDays(YaklasanGun))
+                .Select(t => (Tarih: t.Vade, Ad: b.KisiVeyaKurum, t.Tutar, Birim: ParaBirimi.TRY, Tl: (decimal?)t.Tutar, Sayfa: typeof(BorclarSayfasi)))))
+            .OrderBy(y => y.Tarih).ToList();
+        _yaklasanKarti.Not = yaklasan.Count == 0 ? "" : $"{yaklasan.Count} ödeme, {Bicim.TlKisa(yaklasan.Sum(y => y.Tl ?? 0))}";
+        _yaklasan.Goster([.. yaklasan.Take(4).Select(y => new ListeSatiri(y.Ad, y.Tarih < bugun ? $"{Bicim.GunAy(y.Tarih)}, gecikti" : Bicim.GunAy(y.Tarih), Bicim.ParaSade(y.Tutar, y.Birim),
+            y.Tarih < bugun ? Tema.Renkler.Hata : null, () => Git(y.Sayfa, "")))]);
     }
 
     protected override void RenkleriUygula()

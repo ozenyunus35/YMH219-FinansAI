@@ -20,6 +20,11 @@ if [ ! -f "$veri/hazir-1" ]; then
     [ -f "$WINEPREFIX/system.reg" ] && touch "$veri/hazir-1"
 fi >"$veri/hazirlik.log" 2>&1
 
+# Mac'in belleği doluyken de hızlı kalsın: önceden derlenmiş kod yeniden derlenmez, boşalan çizim belleği hemen geri verilir
+# ve pencere arkadayken macOS programı uyutmaz. İlk ikisi bellek kullanımını üçte bir azaltır.
+export DOTNET_TieredCompilation=0 MallocSpaceEfficient=1
+defaults write tr.finansai.mac NSAppSleepDisabled -bool YES
+
 # Fiş fotoğrafındaki yazıyı macOS'un kendi yazı tanıması okur.
 export FINANSAI_FIS_OKU="$kaynak/fis-oku" FINANSAI_GECICI="${TMPDIR:-/tmp}"
 exec -a wine "$WINELOADER" "$kaynak/program/FinansAI.exe" >"$veri/son-calisma.log" 2>&1

@@ -71,7 +71,7 @@ public sealed class DuzenliOdemelerSayfasi : Modul
         var bugun = _saat.Bugun();
         _yaklasan.Goster([.. yaklasan.Select(y => new ListeSatiri(y.Abonelik.Ad,
             (y.Tarih.DayNumber - bugun.DayNumber) switch { 0 => "Bugün", 1 => "Yarın", var gun => $"{Bicim.GunAy(y.Tarih)}, {gun} gün sonra" },
-            Bicim.Para(y.Abonelik.Tutar, y.Birim), y.Tarih.DayNumber - bugun.DayNumber <= 3 ? Tema.Renkler.Uyari : null))]);
+            Bicim.ParaSade(y.Abonelik.Tutar, y.Birim), y.Tarih.DayNumber - bugun.DayNumber <= 3 ? Tema.Renkler.Uyari : null))]);
         await OnerileriYukleAsync(bugun);
     }
 
@@ -120,6 +120,6 @@ public sealed class DuzenliOdemelerSayfasi : Modul
         public string Siklik => Kayit.Periyot switch { OdemePeriyodu.Haftalik => "Her hafta", OdemePeriyodu.Aylik => "Her ay", OdemePeriyodu.UcAylik => "Üç ayda bir", _ => "Her yıl" };
         public string Sonraki => Kayit.Aktif ? Bicim.Tarih(Kayit.SonrakiOdeme) : "Durduruldu";
         public string Hesap { get; } = hesap?.Ad ?? "";
-        public string Tutar => Bicim.Para(Kayit.Tutar, hesap?.ParaBirimi ?? ParaBirimi.TRY);
+        public string Tutar => Bicim.ParaSade(Kayit.Tutar, hesap?.ParaBirimi ?? ParaBirimi.TRY);
     }
 }

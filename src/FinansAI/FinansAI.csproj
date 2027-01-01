@@ -13,6 +13,8 @@
     <SatelliteResourceLanguages>tr</SatelliteResourceLanguages>
     <!-- Bileşenler tasarım aracıyla değil kodla kurulduğu için özelliklerin tasarımcıya kaydı gerekmez. -->
     <NoWarn>$(NoWarn);WFO1000</NoWarn>
+    <!-- Ölçüm kodlu ara derleme masaüstünde kazandırmaz; açılışta işlemciyi ve belleği boşuna kullanır. -->
+    <TieredPGO>false</TieredPGO>
   </PropertyGroup>
 
   <ItemGroup>

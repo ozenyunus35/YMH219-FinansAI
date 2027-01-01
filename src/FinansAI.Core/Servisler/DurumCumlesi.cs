@@ -10,6 +10,7 @@ public static class DurumCumlesi
     public static string Yaz(AySonucu buAy, IEnumerable<Hareket> buAyinHareketleri)
     {
         if (buAy is { Gelir: 0, Gider: 0 }) return "Bu ay henüz kayıt yok. İlk işlemini ekleyerek başla.";
+        if (buAy.Gider == 0) return $"Bu ay {Tl(buAy.Gelir)} gelir girdi, henüz harcama yok.";
         if (buAy.Gelir == 0) return $"Bu ay {Tl(buAy.Gider)} harcadın, henüz gelir kaydı yok.";
 
         var cumle = buAy.Net switch

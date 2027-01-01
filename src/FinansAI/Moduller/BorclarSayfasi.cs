@@ -85,7 +85,7 @@ public sealed class BorclarSayfasi : Modul
         var ilk = Math.Max(0, goster.FindIndex(t => !t.Odendi) - 1);
         _taksitler.Goster([.. goster.Skip(b.Kapandi ? Math.Max(0, goster.Count - 8) : ilk).Select(t => new ListeSatiri($"{t.Sira}. {(goster.Count == 1 ? "ödeme" : "taksit")}",
             t.Odendi ? $"{Bicim.Tarih(t.OdemeTarihi!.Value)} günü ödendi" : t.Gecikti(bugun) ? $"{Bicim.Tarih(t.Vade)}, gecikti" : Bicim.Tarih(t.Vade),
-            Bicim.Tl(t.Tutar), t.Odendi ? p.Iyi : t.Gecikti(bugun) ? p.Hata : null, () => TaksitTiklandi(b, t)))]);
+            Bicim.ParaSade(t.Tutar), t.Odendi ? p.Iyi : t.Gecikti(bugun) ? p.Hata : null, () => TaksitTiklandi(b, t)))]);
     }
 
     private void TaksitTiklandi(Borc b, Taksit t)
@@ -119,6 +119,6 @@ public sealed class BorclarSayfasi : Modul
         public string Yon => Kayit.Yon == BorcYonu.Borcum ? "Borç" : "Alacak";
         public string Durum => $"{Kayit.Taksitler.Count(t => t.Odendi)} / {Kayit.Taksitler.Count}";
         public string Siradaki => Kayit.SiradakiTaksit is { } t ? $"{Bicim.GunAy(t.Vade)}, {Bicim.TlKisa(t.Tutar)}" : "Kapandı";
-        public string Kalan => Bicim.Tl(Kayit.Kalan);
+        public string Kalan => Bicim.ParaSade(Kayit.Kalan);
     }
 }

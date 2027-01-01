@@ -13,6 +13,9 @@ public static class Bicim
     /// <summary>Büyük göstergelerde kuruşsuz yazım.</summary>
     public static string TlKisa(decimal tutar) => Sayi(tutar, 0) + " TL";
 
+    /// <summary>Listelerde: kuruş yoksa yazılmaz, varsa saklanmaz.</summary>
+    public static string ParaSade(decimal tutar, ParaBirimi birim = ParaBirimi.TRY) => birim == ParaBirimi.TRY && tutar == Math.Truncate(tutar) ? TlKisa(tutar) : Para(tutar, birim);
+
     /// <summary>Eksi işareti rakamla aynı genişlikte durur; satırlar hizalı kalır.</summary>
     public static string Sayi(decimal tutar, int hane) => (tutar < 0 ? "−" : "") + Math.Abs(tutar).ToString("N" + hane, Tr);
 

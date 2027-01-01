@@ -45,7 +45,7 @@ public sealed class IslemlerSayfasi : Modul
         Ust.Ekle(
             Dugmeler.Yan("Ekstre yükle", "file-up", (_, _) => Git(typeof(EkstreSayfasi), "")),
             _fis,
-            Dugmeler.Yan("Excel", "file-down", (_, _) => ExceleAktar()),
+            Dugmeler.Yan("Excel'e aktar", "file-down", (_, _) => ExceleAktar()),
             Dugmeler.Ana("İşlem ekle", "plus", (_, _) => { if (FormBirakilabilir()) YeniIslem(); }));
 
         (_izgara, _gorunum) = Izgara.Olustur("islemler");
@@ -131,20 +131,22 @@ public sealed class IslemlerSayfasi : Modul
 
     protected override async Task YukleAsync()
     {
+        // İstek yükleme sürerken gelirse bu tur ona dokunmaz; hemen ardından dönen tur yeni süzgeçle açar.
+        var acilacak = _acilacak;
         var hesaplar = (await _hesaplar.ListeleAsync(arsivDahil: true)).Select(h => h.Hesap).ToList();
         _hesap.Doldur([("Bütün hesaplar", null), .. hesaplar.Select(h => (h.Ad, (int?)h.Id))], _hesap.Secili);
         _form.ListeleriVer(hesaplar, await _kategoriler.ListeleAsync());
 
         var satirlar = await _islemler.ListeleAsync(new IslemFiltresi(_donem.Secili.Baslangic, _donem.Secili.Bitis,
             _tur.SeciliIndeks switch { 1 => IslemTuru.Gider, 2 => IslemTuru.Gelir, 3 => IslemTuru.Transfer, _ => null }, _hesap.Secili, null, _ara.Metin));
-        var secili = _acilacak ?? _form.DuzenlenenId;
+        var secili = acilacak ?? _form.DuzenlenenId;
         _gorunum.FocusedRowChanged -= SatirDegisti;
         _izgara.DataSource = satirlar;
         _gorunum.FocusedRowHandle = secili is { } id && satirlar.FindIndex(s => s.Id == id) is var i and >= 0 ? _gorunum.GetRowHandle(i) : GridControl.InvalidRowHandle;
         _gorunum.FocusedRowChanged += SatirDegisti;
         _gorunum.SeciliyiVurgula(_form.DuzenlenenId is not null);
-        Ust.Goster("İşlemler", satirlar.Count == 0 ? "Bu süzgeçle eşleşen kayıt yok." : $"{satirlar.Count} kayıt");
-        if (_acilacak is null) return;
+        Ust.Goster("İşlemler", satirlar.Count == 0 ? "Bu süzgeçle eşleşen işlem yok." : $"{satirlar.Count} işlem");
+        if (acilacak is null || acilacak != _acilacak) return;
         _acilacak = null;
         SeciliyiDuzenle();
         _gorunum.MakeRowVisible(_gorunum.FocusedRowHandle);

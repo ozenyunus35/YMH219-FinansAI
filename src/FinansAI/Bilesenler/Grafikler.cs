@@ -126,7 +126,7 @@ internal static class Grafikler
         d.AxisX.DateTimeScaleOptions.GridAlignment = DateTimeGridAlignment.Day;
         d.AxisX.DateTimeScaleOptions.AutoGrid = false;
         d.AxisX.DateTimeScaleOptions.GridSpacing = Math.Max(1, asil.Count / 6);
-        d.AxisX.Label.TextPattern = "{A:d MMM}";
+        d.AxisX.Label.TextPattern = "{A:d MMMM}";
         d.AxisX.WholeRange.AutoSideMargins = false;
         d.AxisX.WholeRange.SideMarginsValue = 0.5;
         d.AxisY.ConstantLines.Clear();

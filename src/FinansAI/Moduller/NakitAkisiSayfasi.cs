@@ -23,7 +23,7 @@ public sealed class NakitAkisiSayfasi : Modul
     private readonly ChartControl _grafik = Grafikler.Olustur("grafikNakitAkisi");
     private readonly GrafikKarti _grafikKarti = new();
     private readonly Liste _olaylar = new() { Dock = DockStyle.Fill, BosMetin = "Bu sürede bekleyen bir ödeme ya da gelir yok." };
-    private readonly Kart _olayKarti = new("Beklenen hareketler");
+    private readonly Kart _olayKarti = new("Beklenen gelir ve giderler");
     private NakitAkisi? _akis;
     private DenemeHarcama? _deneme;
 
@@ -79,15 +79,15 @@ public sealed class NakitAkisiSayfasi : Modul
         _dene.Simge = _deneme is null ? "wallet" : "x";
         Ust.PerformLayout();
 
-        _elde.Goster(Bicim.TlKisa(akis.Baslangic), "TL hesapların, kart borcun düşülmüş");
+        _elde.Goster(Bicim.TlKisa(akis.Baslangic), "Kart borcun düşüldü, döviz hariç");
         _dar.Goster(Bicim.TlKisa(akis.EnDarGun.Bakiye), Bicim.Tarih(akis.EnDarGun.Tarih), akis.EnDarGun.Bakiye < 0 ? p.Hata : null);
-        _gunluk.Goster(Bicim.TlKisa(akis.GunlukHarcama), "faturalar ve kira dışında, ortalama");
+        _gunluk.Goster(Bicim.TlKisa(akis.GunlukHarcama), "Fatura ve kira hariç ortalama");
         _son.Goster(Bicim.TlKisa(akis.Son), $"{gun} gün sonra, {Bicim.GunAy(akis.Gunler[^1].Tarih)}", akis.Son < 0 ? p.Hata : null);
 
         _grafikKarti.Deneme = _deneme?.Ad;
         Grafikler.Akis(_grafik, Noktalar(asil), _deneme is null ? null : Noktalar(akis));
-        _olayKarti.Not = akis.Olaylar.Count == 0 ? "" : $"{akis.Olaylar.Count} hareket";
-        _olaylar.Goster([.. akis.Olaylar.Select(o => new ListeSatiri(o.Ad, Bicim.GunAy(o.Tarih) + (o.Tahmin ? ", geçmişe göre" : o.Ad == _deneme?.Ad ? ", deneme" : ""),
+        _olayKarti.Not = akis.Olaylar.Count == 0 ? "" : $"{akis.Olaylar.Count} kalem";
+        _olaylar.Goster([.. akis.Olaylar.Select(o => new ListeSatiri(o.Ad, Bicim.GunAy(o.Tarih) + (o.Tahmin ? ", tahmini" : o.Ad == _deneme?.Ad ? ", deneme" : ""),
             (o.Tl > 0 ? "+" : "") + Bicim.TlKisa(o.Tl), o.Tl > 0 ? p.Iyi : o.Ad == _deneme?.Ad ? p.Uyari : null, SagRenk: o.Tl > 0 ? p.Iyi : p.Metin))]);
 
         static List<(DateOnly, decimal)> Noktalar(NakitAkisi a) => [.. a.Gunler.Select(g => (g.Tarih, g.Bakiye))];

@@ -22,7 +22,7 @@ public sealed class ButceFormu : KayitFormu
         _kategori = Liste("lstKategori", "Kategori", kategoriler, eski?.KategoriId);
         _kategori.Enabled = eski is null;
         _limit = Tutar("txtLimit", "Aylık sınır (TL)", eski?.Limit);
-        _uyari = Sayi("uyari", "Yüzde kaçında uyarılsın?", eski?.UyariYuzdesi ?? 80, 1, 100);
+        _uyari = Sayi("uyari", "Sınırın yüzde kaçında uyarılsın? (%)", eski?.UyariYuzdesi ?? 80, 1, 100);
         Tamamla(eski is null ? "Bütçeyi ekle" : "Kaydet");
     }
 

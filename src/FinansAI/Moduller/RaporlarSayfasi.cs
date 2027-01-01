@@ -16,6 +16,9 @@ public sealed class RaporlarSayfasi : Modul
 {
     private const int Aylik = 0, Yillik = 1, HesapOzeti = 2;
 
+    /// <summary>Ayın ilk günlerinde yeni ayın raporu boş olur; sayfa geçen ayla açılır.</summary>
+    private const int IlkGunler = 3;
+
     private readonly RaporServisi _raporlar;
     private readonly AnalizServisi _analiz;
     private readonly HesapServisi _hesaplar;
@@ -42,12 +45,12 @@ public sealed class RaporlarSayfasi : Modul
         Ust.Goster("Raporlar", "Raporu seç, sağda çıktısını gör, PDF ya da Excel olarak kaydet.");
         Ust.Ekle(
             Dugmeler.Yan("Yazdır", "receipt-text", (_, _) => Yazdir()),
-            Dugmeler.Yan("Excel", "file-down", (_, _) => DisaAktar("Excel dosyası|*.xlsx", ".xlsx", (r, yol) => r.ExportToXlsx(yol))),
+            Dugmeler.Yan("Excel'e aktar", "file-down", (_, _) => DisaAktar("Excel dosyası|*.xlsx", ".xlsx", (r, yol) => r.ExportToXlsx(yol))),
             Dugmeler.Ana("PDF olarak kaydet", "download", (_, _) => DisaAktar("PDF belgesi|*.pdf", ".pdf", (r, yol) => r.ExportToPdf(yol))));
 
         var bugun = saat.Bugun();
         var buAy = bugun.AyinIlkGunu();
-        _ay.Doldur([.. Enumerable.Range(0, 12).Select(i => buAy.AddMonths(-i)).Select(a => (Bicim.Ay(a), a))], buAy);
+        _ay.Doldur([.. Enumerable.Range(0, 12).Select(i => buAy.AddMonths(-i)).Select(a => (Bicim.Ay(a), a))], bugun.Day <= IlkGunler ? buAy.AddMonths(-1) : buAy);
         _yil.Doldur([.. Enumerable.Range(0, 5).Select(i => bugun.Year - i).Select(y => (y.ToString(), y))], bugun.Year);
         _araclar = new AracSatiri([_tur, _ay, _yil, _hesap]);
         _tur.SecimDegisti += (_, _) => Yenile();

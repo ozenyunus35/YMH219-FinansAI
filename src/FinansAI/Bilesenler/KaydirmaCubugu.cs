@@ -53,6 +53,8 @@ internal sealed class KaydirmaCubugu : CizimKontrolu
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
+        // Sürüklerken pencere değişirse bırakma iletisi gelmeyebilir; düğme basılı değilse çubuk bırakılmış sayılır.
+        if (e.Button != MouseButtons.Left) _tutulan = null;
         if (_tutulan is not { } tutulan) return;
         var (k, boy) = (Olcek, Tutamak.Height);
         Kaydirildi?.Invoke(this, (int)((e.Y - tutulan - 2 * k) * (_toplam - Height) / Math.Max(1, Height - 4 * k - boy)));

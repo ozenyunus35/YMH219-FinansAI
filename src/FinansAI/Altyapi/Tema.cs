@@ -69,7 +69,7 @@ public static class Tema
     {
         Zemin = Kod(0x050506), KartUst = Kod(0x121317), KartAlt = Kod(0x0A0B0D), KenarIsigi = Kod(0xFFFFFF, 14),
         Kenar = Kod(0xFFFFFF, 20), GucluKenar = Kod(0x2C2F37), Girdi = Kod(0x0C0D10),
-        Metin = Kod(0xF3F4F6), SolukMetin = Kod(0xA0A4AE), SilikMetin = Kod(0x767B86),
+        Metin = Kod(0xF3F4F6), SolukMetin = Kod(0xA0A4AE), SilikMetin = Kod(0x80858F),
         SeciliUst = Kod(0x2B2E36), SeciliAlt = Kod(0x1A1C21), SatirSecili = Kod(0xFFFFFF, 16),
         AnaUst = Kod(0xFFFFFF), AnaAlt = Kod(0xD5D8DE), AnaMetin = Kod(0x08090B),
         VurguUst = Kod(0xFFFFFF), VurguAlt = Kod(0xB9BEC8), Gri = Kod(0x676E7C), Iz = Kod(0x1D1F25),
