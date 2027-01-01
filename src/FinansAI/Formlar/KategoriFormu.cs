@@ -14,7 +14,7 @@ public sealed class KategoriFormu : KayitFormu
     private readonly Segment _tur;
     private readonly TextEdit _ad;
     private readonly LookUpEdit _ust;
-    private readonly ColorPickEdit _renk;
+    private readonly RenkKutusu _renk;
 
     public KategoriFormu(KategoriServisi kategoriler, IReadOnlyList<Kategori> hepsi, Kategori? eski = null)
     {
@@ -22,9 +22,8 @@ public sealed class KategoriFormu : KayitFormu
         _tur = SecimCubugu("tur", eski?.Tur == KategoriTuru.Gelir ? 1 : 0, "Gider", "Gelir");
         _ad = Metin("txtAd", "Ad", eski?.Ad, "Örneğin evcil hayvan", 50);
         _ust = Liste("lstUst", "Hangi kategorinin altında? (isteğe bağlı)", [], null, "Ana kategori olsun");
-        _renk = Alan("renk", "Renk", new ColorPickEdit());
-        _renk.Color = Cizim.Renk(eski?.Renk ?? "#6366F1");
-        _renk.CustomDisplayText += (_, e) => e.DisplayText = "Değiştirmek için tıkla";
+        _renk = Alan("renk", "Renk", new RenkKutusu());
+        _renk.Renk = Cizim.Renk(eski?.Renk ?? "#6366F1");
         Tamamla(eski is null ? "Kategoriyi ekle" : "Kaydet");
         if (eski is not null) foreach (var alan in new Control[] { _tur, _ust }) Goster(alan, false);
         _tur.SecimDegisti += (_, _) => UstleriDoldur();
@@ -35,7 +34,7 @@ public sealed class KategoriFormu : KayitFormu
 
     protected override Task KaydetAsync()
     {
-        var renk = ColorTranslator.ToHtml(Color.FromArgb(_renk.Color.R, _renk.Color.G, _renk.Color.B));
+        var renk = ColorTranslator.ToHtml(_renk.Renk);
         return _eski is null
             ? _kategoriler.EkleAsync(_ad.Text.Trim(), (KategoriTuru)_tur.SeciliIndeks, renk, "wallet", _ust.EditValue as int?)
             : _kategoriler.GuncelleAsync(_eski.Id, _ad.Text.Trim(), renk, _eski.Simge);

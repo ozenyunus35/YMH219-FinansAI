@@ -81,9 +81,9 @@ public sealed class IkiAdimKurulumFormu : KayitFormu
             VerticalAlignment = VertAlignment.Center,
             BackColor = Color.White,
             ForeColor = Color.Black,
-            Padding = new Padding(12)
+            BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder
         };
-        Alan("karekod", "1. Google Authenticator gibi bir uygulamayla bu karekodu okut", kare, 230);
+        Alan("karekod", "1. Google Authenticator gibi bir uygulamayla bu karekodu okut", new KarekodCercevesi(kare), 216);
         var sir = Metin("txtSir", "Okutamıyorsan bu anahtarı elle yaz", string.Join(' ', _sir.Chunk(4).Select(p => new string(p))));
         sir.Properties.ReadOnly = true;
         _kod = Metin("txtKod", "2. Uygulamada görünen altı haneli kodu yaz", ipucu: "000000", enFazla: 6);
@@ -94,6 +94,34 @@ public sealed class IkiAdimKurulumFormu : KayitFormu
     public string[] KurtarmaKodlari { get; private set; } = [];
 
     protected override async Task KaydetAsync() => KurtarmaKodlari = await _kimlik.IkiAdimiAcAsync(_sir, _kod.Text);
+}
+
+/// <summary>Karekodun arkasındaki yuvarlak köşeli beyaz kare. Telefonun okuyabilmesi için kenarında boşluk bırakır.</summary>
+internal sealed class KarekodCercevesi : Panel
+{
+    private readonly Control _kare;
+
+    public KarekodCercevesi(Control kare)
+    {
+        SetStyle(ControlStyles.SupportsTransparentBackColor | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+        BackColor = Color.Transparent;
+        Controls.Add(_kare = kare);
+    }
+
+    private RectangleF Yuz => new((Width - Boy) / 2, 0, Boy, Boy);
+    private float Boy => Height - 16 * DeviceDpi / 96f;
+
+    protected override void OnLayout(LayoutEventArgs e)
+    {
+        base.OnLayout(e);
+        _kare.Bounds = Rectangle.Round(RectangleF.Inflate(Yuz, -14 * DeviceDpi / 96f, -14 * DeviceDpi / 96f));
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        Cizim.Dolgu(e.Graphics, Yuz, 14 * DeviceDpi / 96f, Color.White);
+    }
 }
 
 /// <summary>Kurtarma kodlarını bir kez gösterir; kopyalamaya izin verir.</summary>

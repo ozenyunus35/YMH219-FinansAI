@@ -18,10 +18,20 @@ internal sealed class PencereGoruntusu : IDisposable
     {
         _boyut = alan.Size;
         _resim = Gdi.ResimAc(alan.Width, alan.Height, out _);
-        var kaynak = Gdi.GetDC(pencere.Handle);
         var eski = Gdi.SelectObject(Gdi.Bellek, _resim);
-        Gdi.BitBlt(Gdi.Bellek, 0, 0, alan.Width, alan.Height, kaynak, alan.X, alan.Y, Gdi.OlduguGibi);
-        Gdi.ReleaseDC(pencere.Handle, kaynak);
+        if (SystemInformation.VirtualScreen.Contains(pencere.RectangleToScreen(pencere.ClientRectangle)))
+        {
+            var kaynak = Gdi.GetDC(pencere.Handle);
+            Gdi.BitBlt(Gdi.Bellek, 0, 0, alan.Width, alan.Height, kaynak, alan.X, alan.Y, Gdi.OlduguGibi);
+            Gdi.ReleaseDC(pencere.Handle, kaynak);
+        }
+        else
+        {
+            // Windows ekranın dışına taşan yeri boyamaz, kopyası da boş çıkar. Pencereye kendini baştan çizdirilir.
+            Gdi.SetViewportOrgEx(Gdi.Bellek, -alan.X, -alan.Y, IntPtr.Zero);
+            Gdi.PrintWindow(pencere.Handle, Gdi.Bellek, Gdi.YalnizIcAlan);
+            Gdi.SetViewportOrgEx(Gdi.Bellek, 0, 0, IntPtr.Zero);
+        }
         Gdi.SelectObject(Gdi.Bellek, eski);
         if (karartma > 0) Karart(karartma);
     }

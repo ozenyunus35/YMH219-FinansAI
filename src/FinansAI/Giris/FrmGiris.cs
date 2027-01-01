@@ -11,12 +11,14 @@ public sealed class FrmGiris : XtraForm
     private readonly KimlikServisi _kimlik;
     private readonly OrnekVeriServisi _ornek;
     private readonly AyarDosyasi _ayarlar;
+    private readonly IServiceProvider _kap;
     private readonly Sahne _sahne = new();
     private readonly HapDugme _temaDugmesi;
     private KimlikKarti? _kart;
 
-    public FrmGiris(KimlikServisi kimlik, OrnekVeriServisi ornek, AyarDosyasi ayarlar)
+    public FrmGiris(KimlikServisi kimlik, OrnekVeriServisi ornek, AyarDosyasi ayarlar, IServiceProvider kap)
     {
+        _kap = kap;
         _kimlik = kimlik;
         _ornek = ornek;
         _ayarlar = ayarlar;
@@ -58,7 +60,7 @@ public sealed class FrmGiris : XtraForm
     protected override async void OnShown(EventArgs e)
     {
         base.OnShown(e);
-        await Isinma.BaslatAsync(this);
+        await Isinma.BaslatAsync(this, _kap);
     }
 
     private void GirisAc() => Goster(new GirisFormu(_kimlik, _ayarlar.Ayarlar.SonKullanici, Sonuclandi, () => KayitAc(false)));

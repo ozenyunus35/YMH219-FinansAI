@@ -85,7 +85,9 @@ public sealed class IslemlerSayfasi : Modul
         var liste = new Kart { Duz = true, IcBosluk = 8 };
         liste.Controls.Add(_izgara);
 
-        _donem.Doldur(Donem.Secenekler(saat.Bugun()), Donem.Secenekler(saat.Bugun())[0].Deger);
+        // Ayın ilk günlerinde liste boş kalmasın diye tek ay değil, son üç ay açılır.
+        var donemler = Donem.Secenekler(saat.Bugun());
+        _donem.Doldur(donemler, donemler[2].Deger);
         _hesap.Doldur([("Bütün hesaplar", null)], null);
         _tur.SecimDegisti += (_, _) => Yenile();
         _donem.Degisti += (_, _) => Yenile();

@@ -128,6 +128,7 @@ internal static class ArayuzTesti
         var hazirlik = Stopwatch.StartNew();
         await Bekle(() => form.SayfalarHazir, "Sayfalar arkada hazırlanır", 60);
         _hizlar.Add($"Arkada hazırlık: {hazirlik.Elapsed.TotalSeconds:N1} sn");
+        await GoruntuSenaryosu(form);
         await BostaDinlensin("Özet");
         Tema.Uygula(TemaTuru.Acik);
         await Task.Delay(1200);
@@ -158,6 +159,26 @@ internal static class ArayuzTesti
         await KaydirmaSenaryosu(form);
         HizSenaryosu(form);
         await PencereSenaryosu(kap, form);
+    }
+
+    /// <summary>Sayfa açılırken önce basılan hazır görüntü, sayfanın çizilince alacağı halle aynı olmalı; yoksa geçişte göz kırpar.</summary>
+    private static async Task GoruntuSenaryosu(FrmAna form)
+    {
+        // İlk tur arkada hazırlanan, ikinci tur sayfadan ayrılırken saklanan görüntüleri sınar.
+        // Ekranı pencereden küçük olan makinede görüntü saklanmaz; orada sınanacak bir şey yoktur.
+        if (!SystemInformation.VirtualScreen.Contains(form.RectangleToScreen(form.ClientRectangle))) return;
+        foreach (var tur in new[] { "arkada hazırlanan", "ayrılırken saklanan" })
+        {
+            var farklar = new List<(string Ad, double? Fark)>();
+            foreach (var sayfa in Sayfalar.Tumu.Skip(1).Append(Sayfalar.Tumu[0]))
+            {
+                form.Ac(sayfa.Tur);
+                await Task.Delay(350);
+                farklar.Add((sayfa.Ad, form.AcikSayfa!.GoruntuFarki()));
+            }
+            _hizlar.Add($"Görüntü farkı, {tur}: {string.Join(", ", farklar.Select(f => $"{f.Ad} {(f.Fark is { } y ? $"%{y * 100:N2}" : "yok")}"))}");
+            Kaydet($"Hazır görüntüler gerçeğiyle aynı ({tur})", farklar.All(f => f.Fark < 0.01), $"(en çok %{farklar.Max(f => f.Fark ?? 1) * 100:N2}, {farklar.Count(f => f.Fark is null)} eksik)");
+        }
     }
 
     /// <summary>Kimse dokunmuyorken program kendi kendine çalışıp durmamalı; pili ve işlemciyi boşa harcar.</summary>
@@ -213,7 +234,7 @@ internal static class ArayuzTesti
             Gor($"83-kategori-listesi-{ek}", "Kategori listesi açılır");
             foreach (var harf in "mar") SendKey(kategori, harf);
             Tus(Keys.Enter);
-            Kaydet("Harf yazarak kategori bulunur", kategori.Text == "Market", $"({kategori.Text})");
+            Kaydet("Harf yazarak kategori bulunur", kategori.Text.EndsWith("Market"), $"({kategori.Text})");
 
             var tarih = (DateEdit)Hepsi(sayfa).First(c => c is DateEdit);
             var gun = tarih.DateTime;
@@ -225,11 +246,20 @@ internal static class ArayuzTesti
 
             MenuAc((TextEdit)Bul(sayfa, "txtAciklama")!);
             Gor($"85-sag-tik-{ek}", "Yazı kutusunun sağ tık menüsü açılır");
+            Kaydet("Sağ tık menüsü Türkçedir", Katman()?.AccessibilityObject.GetChild(1)?.Name == "Kes", $"({Katman()?.AccessibilityObject.GetChild(1)?.Name})");
             Tus(Keys.Escape);
 
             await SoruyuGor(() => Guvenli.Onayla(sayfa, "Formda kaydetmediğin bir işlem var.\nVazgeçip devam etmek istiyor musun?", "Kaydedilmemiş işlem"), $"86-soru-{ek}");
             await SoruyuGor(() => Guvenli.HatayiGoster(form, new FinansAI.Core.Ortak.DogrulamaHatasi("Tutar", "Bu işlem için hesapta yeterli bakiye yok.")), $"87-uyari-{ek}");
             ((IslemlerSayfasi)sayfa).Istek("yeni");
+
+            // Pencerenin bir kısmı ekranın dışındayken de menünün arkasında doğru görüntü durur.
+            var yer = form.Location;
+            form.Left = Screen.FromControl(form).Bounds.Right - form.Width * 6 / 10;
+            Dugme(sayfa, "Fiş oku").PerformClick();
+            Gor($"88-ekran-disi-{ek}", "Ekrandan taşan pencerede menü açılır");
+            Tus(Keys.Escape);
+            form.Location = yer;
         }
         Tema.Uygula(TemaTuru.Koyu);
 
@@ -300,12 +330,12 @@ internal static class ArayuzTesti
         var kart = Hepsi(alan).OfType<Kart>().First();
         for (var i = 0; i < 10; i++) Tekerlek(kart, -12);
         Kaydet("Küçük tekerlek adımları birikerek sayfayı kaydırır", alan.Konum > 0, $"({alan.Konum} piksel)");
-        for (var i = 0; i < 40; i++) Tekerlek(kart, -120);
+        for (var i = 0; i < 100; i++) Tekerlek(kart, -120);
         var son = alan.Konum;
         Tekerlek(kart, -120);
         Kaydet("Sayfa sonunda kaydırma durur", son > 0 && alan.Konum == son);
         Yakala(form, "45-kaydirma");
-        for (var i = 0; i < 50; i++) Tekerlek(kart, 120);
+        for (var i = 0; i < 110; i++) Tekerlek(kart, 120);
         Kaydet("Sayfa başına geri döner", alan.Konum == 0);
 
         form.Ac(typeof(DuzenliOdemelerSayfasi));

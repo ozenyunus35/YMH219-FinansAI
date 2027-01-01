@@ -14,6 +14,7 @@ public abstract class Modul : XtraUserControl
     private bool _bayat = true;
     private bool _yukleniyor;
     private Task _yukleme = Task.CompletedTask;
+    private Task<SayfaGoruntusu>? _goruntu;
 
     protected Modul(VeriOlaylari olaylar)
     {
@@ -62,13 +63,28 @@ public abstract class Modul : XtraUserControl
     }
 
     /// <summary>
-    /// Arkadaki sayfayı görünmeyen bir resme çizer. Yazı, simge ve tablo çizimi ilk seferinde yavaştır; bu yük kullanıcı sayfayı açmadan önce alınır.
+    /// Arkadaki sayfayı görünmeyen bir resme çizer ve saklar. Yazı, simge ve tablo çizimi ilk seferinde yavaştır; bu yük kullanıcı
+    /// sayfayı açmadan önce alınır, açınca da görüntü hazır olur.
     /// </summary>
     public void BirKezCiz()
     {
         if (Width <= 0 || Height <= 0) return;
-        using var resim = new Bitmap(Width, Height);
+        var resim = new Bitmap(Width, Height);
         DrawToBitmap(resim, new Rectangle(Point.Empty, Size));
+        _goruntu = _bayat || _yukleniyor ? null : SayfaGoruntusu.Al(resim);
+    }
+
+    /// <summary>Başka sayfaya geçilmeden hemen önce, ekrandaki hali saklanır.</summary>
+    public void GoruntuyuSakla() => _goruntu = _bayat || _yukleniyor ? null : SayfaGoruntusu.Kopyala(this);
+
+    /// <summary>Öne gelen sayfanın saklanan görüntüsünü hemen ekrana basar. Veri, tema ya da boyut değiştiyse görüntü eskimiştir, basılmaz.</summary>
+    public bool GoruntuyuBas() => _goruntu is { IsCompletedSuccessfully: true } goruntu && goruntu.Result.Bas(this);
+
+    /// <summary>Saklanan görüntü ile ekrandaki hal arasındaki fark (0 ile 1 arası); görüntü yoksa null. Testler içindir.</summary>
+    public double? GoruntuFarki()
+    {
+        if (_goruntu?.GetAwaiter().GetResult() is not { } saklanan || SayfaGoruntusu.Kopyala(this)?.GetAwaiter().GetResult() is not { } simdiki) return null;
+        return saklanan.Fark(simdiki);
     }
 
     /// <summary>Sayfa öne gelince: imleci bir kutuya koymak gibi, yalnızca görünen sayfada yapılacak işler.</summary>
@@ -85,6 +101,7 @@ public abstract class Modul : XtraUserControl
     {
         // Süzgeç yükleme sürerken değiştiyse istek kaybolmaz; süren yükleme bitince bir tur daha döner.
         _bayat = true;
+        _goruntu = null;
         if (Visible) HazirlaAsync();
     }
 
@@ -144,6 +161,7 @@ public abstract class Modul : XtraUserControl
 
     private void TemaDegisti(object? gonderen, EventArgs e)
     {
+        _goruntu = null;
         BackColor = Tema.Renkler.Zemin;
         Sayfa.Boya();
         RenkleriUygula();

@@ -9,6 +9,9 @@ internal static class Gdi
     public const int RenkleriKoru = 3;
     public const int OlduguGibi = 0xCC0020;
     public const int SaydamlikPikselde = 0x01FF0000;
+    public const uint YalnizIcAlan = 1;
+    /// <summary>DCX_CACHE: alt bileşenlerin kapladığı yere de yazılır ve oradan da okunur.</summary>
+    public const int AltBilesenlerDahil = 2;
 
     /// <summary>Resimleri hedefe taşırken seçildikleri ortak çizim yüzeyi. Yalnızca arayüz iş parçacığı kullanır.</summary>
     public static readonly IntPtr Bellek = CreateCompatibleDC(IntPtr.Zero);
@@ -59,8 +62,20 @@ internal static class Gdi
     [DllImport("gdi32.dll")]
     public static extern bool GdiAlphaBlend(IntPtr hedef, int x, int y, int en, int boy, IntPtr kaynak, int kx, int ky, int ken, int kboy, int karisim);
 
+    [DllImport("gdi32.dll")]
+    public static extern bool SetViewportOrgEx(IntPtr dc, int x, int y, IntPtr eski);
+
+    [DllImport("user32.dll")]
+    public static extern bool PrintWindow(IntPtr pencere, IntPtr dc, uint kip);
+
     [DllImport("user32.dll")]
     public static extern IntPtr GetDC(IntPtr pencere);
+
+    [DllImport("user32.dll")]
+    public static extern IntPtr GetDCEx(IntPtr pencere, IntPtr bolge, int kip);
+
+    [DllImport("gdi32.dll")]
+    public static extern bool GdiFlush();
 
     [DllImport("user32.dll")]
     public static extern int ReleaseDC(IntPtr pencere, IntPtr dc);

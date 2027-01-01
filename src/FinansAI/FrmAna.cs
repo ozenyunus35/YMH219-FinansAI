@@ -16,7 +16,7 @@ public sealed class FrmAna : XtraForm
     /// <summary>Yeni sayfanın verisi bundan uzun sürerse sayfa beklenmeden gösterilir (milisaniye).</summary>
     private const int EnUzunBekleme = 400;
 
-    private static readonly TimeSpan BosSayilanSure = TimeSpan.FromMilliseconds(600);
+    private static readonly TimeSpan BosSayilanSure = TimeSpan.FromMilliseconds(250);
 
     private readonly IServiceProvider _kap;
     private readonly IOturum _oturum;
@@ -24,10 +24,11 @@ public sealed class FrmAna : XtraForm
     private readonly VeriOlaylari _olaylar;
     private readonly UstCubuk _ust;
     private readonly SekmeSatiri _sekmeler = new();
-    private readonly Panel _icerik = new() { Dock = DockStyle.Fill };
+    private readonly IcerikAlani _icerik;
     private readonly Dictionary<Type, Modul> _sayfalar = [];
     private readonly OtomatikKilit _kilit;
     private SayfaTanimi _acik = Sayfalar.Tumu[0];
+    private Modul? _onde, _cizilmis;
     private int _gecis;
 
     public FrmAna(IServiceProvider kap, IOturum oturum, AyarDosyasi cihaz, VeriOlaylari olaylar, TimeProvider saat)
@@ -48,11 +49,12 @@ public sealed class FrmAna : XtraForm
         _ust.ProfileEkle("Oturumu kapat", "lock", OturumuKapat, ayrac: true);
         _sekmeler.Secildi += (_, tur) => Ac(tur);
 
+        _icerik = new IcerikAlani(_sekmeler) { Dock = DockStyle.Fill };
         Controls.Add(_icerik);
-        Controls.Add(_sekmeler);
         Controls.Add(_ust);
         _kilit = new OtomatikKilit(saat, OturumuKapat);
         Tema.Degisti += TemaDegisti;
+        Application.Idle += CizimBitti;
         TemaDegisti(null, EventArgs.Empty);
     }
 
@@ -66,7 +68,6 @@ public sealed class FrmAna : XtraForm
     {
         _acik = Sayfalar.Bul(tur);
         _ust.Menu.SeciliIndeks = Array.IndexOf(Sayfalar.Bolumler, _acik.Bolum);
-        _ust.Update();
         var sayfa = Olustur(tur);
         ArkadaGoster(sayfa);
         var gecis = ++_gecis;
@@ -74,6 +75,7 @@ public sealed class FrmAna : XtraForm
         if (hazirlik.IsCompleted) OneGetir(sayfa, istek);
         else Guvenli.Calistir(this, async () =>
         {
+            _ust.Update();
             // Sayfa boş gelip sonra dolmasın diye önce verisi yüklenir; uzun sürerse beklenmeden gösterilir.
             await Task.WhenAny(hazirlik, Task.Delay(EnUzunBekleme));
             if (gecis == _gecis && !IsDisposed) OneGetir(sayfa, istek);
@@ -86,6 +88,7 @@ public sealed class FrmAna : XtraForm
         sayfa = (Modul)_kap.GetRequiredService(tur);
         sayfa.Git = Ac;
         sayfa.Visible = false;
+        sayfa.Dock = DockStyle.None;
         _sayfalar[tur] = sayfa;
         _icerik.Controls.Add(sayfa);
         return sayfa;
@@ -101,13 +104,22 @@ public sealed class FrmAna : XtraForm
 
     private void OneGetir(Modul sayfa, string istek)
     {
+        // Yarım çizilmiş sayfanın kopyası alınmaz; önceki görüntüsü geçerliliğini korur.
+        if (_onde != sayfa && _onde == _cizilmis) _onde?.GoruntuyuSakla();
         _sekmeler.Goster(Sayfalar.BolumSayfalari(_acik.Bolum), _acik.Tur);
         sayfa.BringToFront();
+        if (_onde != sayfa) sayfa.GoruntuyuBas();
+        (_onde, _cizilmis) = (sayfa, null);
         foreach (var diger in _sayfalar.Values)
             if (diger != sayfa) diger.Visible = false;
+        _ust.Update();
+        _sekmeler.Ciz();
         sayfa.OneGeldi();
         if (istek.Length > 0) sayfa.Istek(istek);
     }
+
+    /// <summary>Bekleyen bütün iletiler bitti; öndeki sayfa ekrana bütünüyle çizilmiş demektir.</summary>
+    private void CizimBitti(object? gonderen, EventArgs e) => _cizilmis = _onde;
 
     /// <summary>
     /// Kullanıcı bir şeye dokunmuyorken diğer sayfaları sırayla arkada hazırlar; böylece ilk açılışları da anında olur.
@@ -282,8 +294,33 @@ public sealed class FrmAna : XtraForm
         {
             _kilit.Dispose();
             Tema.Degisti -= TemaDegisti;
+            Application.Idle -= CizimBitti;
         }
         base.Dispose(disposing);
+    }
+
+    /// <summary>
+    /// Sayfaların durduğu alan. Alt sekmesi olan sayfaların yeri baştan bellidir; sekmeler görünüp kaybolurken sayfalar yeniden dizilmez.
+    /// </summary>
+    private sealed class IcerikAlani : Panel
+    {
+        private readonly SekmeSatiri _sekmeler;
+
+        public IcerikAlani(SekmeSatiri sekmeler)
+        {
+            Controls.Add(_sekmeler = sekmeler);
+        }
+
+        protected override void OnLayout(LayoutEventArgs e)
+        {
+            base.OnLayout(e);
+            _sekmeler.Bounds = new Rectangle(0, 0, Width, _sekmeler.Height);
+            foreach (var sayfa in Controls.OfType<Modul>().Where(s => s.Visible))
+            {
+                var ust = Sayfalar.BolumSayfalari(Sayfalar.Bul(sayfa.GetType()).Bolum).Length > 1 ? _sekmeler.Height : 0;
+                sayfa.Bounds = new Rectangle(0, ust, Width, Height - ust);
+            }
+        }
     }
 
     /// <summary>Bölümün alt sayfaları. Tek sayfalı bölümlerde görünmez.</summary>
@@ -295,7 +332,6 @@ public sealed class FrmAna : XtraForm
         public SekmeSatiri()
         {
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-            Dock = DockStyle.Top;
             Visible = false;
             Controls.Add(_serit);
             _serit.SecimDegisti += (_, _) => Secildi?.Invoke(this, _sayfalar[_serit.SeciliIndeks].Tur);
@@ -311,6 +347,13 @@ public sealed class FrmAna : XtraForm
         }
 
         public void Boyutla() => Height = (int)(56 * DeviceDpi / 96f);
+
+        /// <summary>Sekmeler, altındaki sayfayı beklemeden çizilir.</summary>
+        public void Ciz()
+        {
+            Update();
+            _serit.Update();
+        }
 
         protected override void OnLayout(LayoutEventArgs e)
         {

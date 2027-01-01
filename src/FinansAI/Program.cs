@@ -74,6 +74,7 @@ public static class Program
     {
         ApplicationConfiguration.Initialize();
         KulturuAyarla();
+        DevExpress.XtraEditors.Controls.Localizer.Active = new TurkceMetinler();
         YaziTipi.Yukle();
         WindowsFormsSettings.DefaultFont = YaziTipi.Punto("Metin", 9.75f);
         // Kaydırma çubukları ayrı birer pencere değil, tablonun parçası olsun.

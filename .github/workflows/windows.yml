@@ -54,6 +54,8 @@ jobs:
         run: |
           dotnet build tests/FinansAI.ArayuzTestleri -c Release -o cikti
           if ($LASTEXITCODE -ne 0) { exit 1 }
+          # Test makinesinin ekranı küçüktür; pencere ekrana bütünüyle sığsın.
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host "Ekran büyütülemedi: $_" }
           $p = Start-Process cikti/FinansAI.ArayuzTestleri.exe -ArgumentList ekranlar -PassThru
           if (-not $p.WaitForExit(300000)) { $p.Kill(); Write-Error "Arayüz testi zaman aşımına uğradı" }
           Get-Content ekranlar/sonuc.txt, ekranlar/hiz.txt

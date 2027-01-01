@@ -56,8 +56,8 @@ internal sealed class MenuYoneticisi : IDXMenuManager
             case DateEdit tarih:
                 TarihSecici.Ac(kutu, cerceve, (tarih.EditValue as DateTime?)?.Gun(), tarih.Properties.AllowNullInput == DevExpress.Utils.DefaultBoolean.True, gun => Yaz(gun?.Zaman()));
                 break;
-            case ColorPickEdit renk:
-                RenkSecici.Ac(kutu, cerceve, renk.Color, r => renk.Color = r);
+            case RenkKutusu renk:
+                RenkSecici.Ac(kutu, cerceve, renk.Renk, r => renk.Renk = r);
                 break;
             default:
                 e.Cancel = false;

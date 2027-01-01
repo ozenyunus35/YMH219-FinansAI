@@ -136,11 +136,11 @@ public sealed class RenkSecici : Katman
     private const float Hucre = 38, Pay = 12;
     private const int Sutun = 6;
 
-    private static readonly string[] _renkler =
+    private static readonly (string Kod, string Ad)[] _renkler =
     [
-        "#3B82F6", "#60A5FA", "#0EA5E9", "#06B6D4", "#67B7C9", "#94A3D8",
-        "#6366F1", "#8B5CF6", "#A78BFA", "#D946EF", "#EC4899", "#F0A6CA",
-        "#B98B73", "#CFAE98", "#A3765E", "#78716C", "#94A3B8", "#64748B"
+        ("#3B82F6", "Mavi"), ("#60A5FA", "Açık mavi"), ("#0EA5E9", "Gök mavisi"), ("#06B6D4", "Turkuaz"), ("#67B7C9", "Buz mavisi"), ("#94A3D8", "Lavanta"),
+        ("#6366F1", "Çivit mavisi"), ("#8B5CF6", "Mor"), ("#A78BFA", "Leylak"), ("#D946EF", "Fuşya"), ("#EC4899", "Pembe"), ("#F0A6CA", "Açık pembe"),
+        ("#B98B73", "Tarçın"), ("#CFAE98", "Bej"), ("#A3765E", "Kahverengi"), ("#78716C", "Taş rengi"), ("#94A3B8", "Gri"), ("#64748B", "Koyu gri")
     ];
 
     private readonly Color _secili;
@@ -150,7 +150,7 @@ public sealed class RenkSecici : Katman
     private RenkSecici(Control capa, Color secili, Action<Color> secilince) : base(capa)
     {
         (_secili, _secilince) = (secili, secilince);
-        _vurgulu = Math.Max(0, Array.FindIndex(_renkler, r => Cizim.Renk(r).ToArgb() == secili.ToArgb()));
+        _vurgulu = Math.Max(0, Array.FindIndex(_renkler, r => Cizim.Renk(r.Kod).ToArgb() == secili.ToArgb()));
         AccessibleRole = AccessibleRole.Table;
         AccessibleName = "Renk seç";
     }
@@ -160,6 +160,9 @@ public sealed class RenkSecici : Katman
         var k = capa.DeviceDpi / 96f;
         new RenkSecici(capa, secili, secilince).Ac(new SizeF((Sutun * Hucre + 2 * Pay) * k, (_renkler.Length / Sutun * Hucre + 2 * Pay) * k), capaAlani, sagaYasla: false);
     }
+
+    /// <summary>Rengin okunur adı; listede yoksa "Özel renk".</summary>
+    public static string Ad(Color renk) => Array.Find(_renkler, r => Cizim.Renk(r.Kod).ToArgb() == renk.ToArgb()).Ad ?? "Özel renk";
 
     private RectangleF Kutu(int i) => new(Yuz.X + (Pay + i % Sutun * Hucre) * Olcek, Yuz.Y + (Pay + i / Sutun * Hucre) * Olcek, Hucre * Olcek, Hucre * Olcek);
 
@@ -178,7 +181,7 @@ public sealed class RenkSecici : Katman
     private void Sec(int i)
     {
         Kapat();
-        _secilince(Cizim.Renk(_renkler[i]));
+        _secilince(Cizim.Renk(_renkler[i].Kod));
     }
 
     private int Bul(Point n) => Enumerable.Range(0, _renkler.Length).FirstOrDefault(i => Kutu(i).Contains(n), -1);
@@ -205,7 +208,7 @@ public sealed class RenkSecici : Katman
         var (k, p) = (Olcek, Tema.Renkler);
         for (var i = 0; i < _renkler.Length; i++)
         {
-            var (kutu, renk) = (Kutu(i), Cizim.Renk(_renkler[i]));
+            var (kutu, renk) = (Kutu(i), Cizim.Renk(_renkler[i].Kod));
             if (i == _vurgulu) Cizim.Dolgu(g, RectangleF.Inflate(kutu, -3 * k, -3 * k), 10 * k, p.SatirSecili);
             Cizim.Nokta(g, renk, kutu.X + 9 * k, kutu.Y + 9 * k, kutu.Width - 18 * k);
             if (renk.ToArgb() == _secili.ToArgb()) Cizim.Simge(g, "check", Color.White, kutu.X + 12 * k, kutu.Y + 12 * k, 14 * k);
