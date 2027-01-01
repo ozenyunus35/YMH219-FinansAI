@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text;
 
 namespace FinansAI.YapayZeka.Kategori;
@@ -25,7 +26,20 @@ public static class MetinTemizleyici
         _ => char.ToLowerInvariant(c)
     }));
 
+    /// <summary>Aynı açıklama binlerce kez temizleniyor (uyarı kuralları, tekrar bulma); sonuç saklanır. Şişmesin diye sınırlıdır.</summary>
+    private static readonly ConcurrentDictionary<string, string> _onbellek = new();
+    private const int EnCokOnbellek = 20_000;
+
     public static string Temizle(string metin)
+    {
+        if (_onbellek.TryGetValue(metin, out var bulunan)) return bulunan;
+        var sonuc = TemizleHesapla(metin);
+        if (_onbellek.Count >= EnCokOnbellek) _onbellek.Clear();
+        _onbellek[metin] = sonuc;
+        return sonuc;
+    }
+
+    private static string TemizleHesapla(string metin)
     {
         var sade = new StringBuilder(metin.Length);
         foreach (var c in metin)

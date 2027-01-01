@@ -33,6 +33,9 @@ public static class VeritabaniKurulumu
         {
             await using var veritabani = new FinansVeritabani(secenekler, TimeProvider.System);
             await veritabani.Database.MigrateAsync(iptal);
+            // SQLite tablo boyutlarını bilmezse birleştirmeleri kötü sırayla yapar (20 bin işlemde etiket sorgusu 10 kat yavaşlar).
+            // Örnekleme sınırı, büyük veritabanında da açılışı saniyelere uzatmaz.
+            await veritabani.Database.ExecuteSqlRawAsync("PRAGMA analysis_limit = 1000; ANALYZE;", iptal);
         }
         catch (SqliteException hata) when (SqliteHatalari.SifreUyusmuyor(hata))
         {
