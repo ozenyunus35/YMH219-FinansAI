@@ -102,6 +102,10 @@ dotnet test tests/FinansAI.Testler
 DevExpress anahtarı kişiye özeldir ve depoda yer almaz. Uygulamayı denemek için giriş ekranındaki
 **Örnek hesapla gez** düğmesi yeterlidir; uydurma verilerle dolu bir hesap açar.
 
+Arayüz testi yalnızca doğruluğa değil hıza da bakar. Sayfa geçişi, kaydırma, boyutlandırma ve tema değişimi süreleri
+`hiz.txt` dosyasına yazılır ve sınırı aşan ölçüm testi düşürür. GitHub'daki Windows makinesinde sayfa geçişi ortalama 14 ms sürer.
+Veri tarafında 20.000 işlemli bir veritabanıyla doğruluk ve süre ayrıca denenir.
+
 ### Mac'te açmak
 
 Program bir Windows uygulamasıdır; Mac'te de Windows kurmadan, açık kaynak Wine uyumluluk katmanıyla açılır.

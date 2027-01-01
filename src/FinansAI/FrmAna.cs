@@ -5,6 +5,7 @@ using FinansAI.Core.Arayuzler;
 using FinansAI.Core.Ortak;
 using FinansAI.Core.Servisler;
 using FinansAI.Moduller;
+using FinansAI.YapayZeka.Kategori;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FinansAI;
@@ -269,6 +270,7 @@ public sealed class FrmAna : XtraForm
     private void OturumuKapat() => Guvenli.Calistir(this, async () =>
     {
         await _kap.GetRequiredService<KimlikServisi>().CikisYapAsync();
+        MetinTemizleyici.Unut();
         Close();
     });
 

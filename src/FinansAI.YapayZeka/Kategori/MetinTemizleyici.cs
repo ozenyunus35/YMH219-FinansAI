@@ -39,6 +39,9 @@ public static class MetinTemizleyici
         return sonuc;
     }
 
+    /// <summary>Oturum kapanınca bellekte kullanıcının açıklamaları kalmasın diye çağrılır.</summary>
+    public static void Unut() => _onbellek.Clear();
+
     private static string TemizleHesapla(string metin)
     {
         var sade = new StringBuilder(metin.Length);

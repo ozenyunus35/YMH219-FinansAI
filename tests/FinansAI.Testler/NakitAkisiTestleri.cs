@@ -74,7 +74,7 @@ public class NakitAkisiTestleri : OrtamliTest
         await O.Ornek.TanitimiAcAsync();
         var akis = await Tahminci.HesaplaAsync(30);
         Assert.Single(akis.Olaylar, o => o.Ad.StartsWith("kira", StringComparison.OrdinalIgnoreCase));
-        Assert.Contains(akis.Olaylar, o => o is { Ad: "MAAS ODEMESI", Tl: 48_500, Tahmin: true });
+        Assert.Contains(akis.Olaylar, o => o is { Ad: "Maaş ödemesi", Tl: 48_500, Tahmin: true });
         Assert.InRange(akis.GunlukHarcama, 200, 900);
     }
 
@@ -85,7 +85,7 @@ public class NakitAkisiTestleri : OrtamliTest
         var bulucu = new TekrarBulucu(O.Analiz, O.Abonelikler, new KapatilanlarDefteri(new AyarServisi(O.Fabrika)), O.Saat);
         var bulunan = await bulucu.KayitsizOdemelerAsync();
         var oneriler = bulunan.Select(t => t.Ad).ToList();
-        Assert.Contains("ELEKTRIK FATURASI", oneriler);
+        Assert.Contains("Elektrik faturası", oneriler);
         Assert.DoesNotContain("NETFLIX.COM", oneriler);
         Assert.DoesNotContain("TURKCELL FATURA", oneriler);
         Assert.DoesNotContain("MIGROS", oneriler);

@@ -32,7 +32,7 @@ public sealed class RaporServisi(AnalizServisi analiz, IslemServisi islemler, He
         return new RaporVerisi("Aylık finans raporu", ilk.ToString("MMMM yyyy", _tr),
         [
             ("Gelir", Tl(ozet.BuAy.Gelir)), ("Gider", Tl(ozet.BuAy.Gider)), ("Kalan", Tl(ozet.BuAy.Net)),
-            ("Geçen aya göre gider", ozet.OncekiAyaGore is { } d ? $"{(d >= 0 ? "+" : "−")}%{Math.Abs(d).ToString("N1", _tr)}" : "Kayıt yok")
+            ("Geçen aya göre gider", ozet.BuAy.Gider > 0 && ozet.OncekiAyaGore is { } d ? $"{(d >= 0 ? "+" : "−")}%{Math.Abs(d).ToString("N1", _tr)}" : "Kayıt yok")
         ], tablolar, notlar);
     }
 

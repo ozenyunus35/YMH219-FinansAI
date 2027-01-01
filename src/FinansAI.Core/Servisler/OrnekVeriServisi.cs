@@ -72,11 +72,11 @@ public sealed class OrnekVeriServisi(ICalismaBirimiFabrikasi fabrika, IParolaOze
         {
             var ilk = ilkAy.AddMonths(ay);
             var zam = 1 + ay * 0.012m;
-            Gelir(banka, 48_500, Gun(1), "MAAS ODEMESI", "Maaş");
+            Gelir(banka, 48_500, Gun(1), "Maaş ödemesi", "Maaş");
             if (ay % 2 == 1) Gelir(banka, 6_500, Gun(18), "Web sitesi tasarımı", "Serbest çalışma");
-            Gider(banka, 17_500, Gun(3), "KIRA ODEMESI", "Kira ve aidat");
-            Gider(banka, Tutar(640, 980) * zam, Gun(9), "ELEKTRIK FATURASI", "Faturalar");
-            Gider(banka, Tutar(210, 340) * zam, Gun(12), "SU FATURASI", "Faturalar");
+            Gider(banka, 17_500, Gun(3), "Kira ödemesi", "Kira ve aidat");
+            Gider(banka, Tutar(640, 980) * zam, Gun(9), "Elektrik faturası", "Faturalar");
+            Gider(banka, Tutar(210, 340) * zam, Gun(12), "Su faturası", "Faturalar");
             Gider(banka, 459.90m, Gun(14), "TURKCELL FATURA", "Faturalar");
             Gider(kart, ay < 4 ? 189.99m : 229.99m, Gun(6), "NETFLIX.COM", "Abonelikler");
             Gider(kart, 99.90m, Gun(11), "SPOTIFY", "Abonelikler");

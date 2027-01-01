@@ -7,13 +7,14 @@ public static class VarsayilanVeriler
 {
     public static NakitHesap IlkHesap() => new("Cüzdan");
 
+    /// <summary>Kırmızı ve sarı uyarı, yeşil gelir demektir; gider kategorileri bu yüzden başka tonlardadır.</summary>
     public static List<Kategori> Kategoriler()
     {
         var liste = new List<Kategori>();
 
-        var yemek = Gider("Yemek", "#F97316", "yemek");
-        Gider("Market", "#F59E0B", "market", yemek);
-        Gider("Restoran ve kafe", "#FB923C", "restoran", yemek);
+        var yemek = Gider("Yemek", "#B98B73", "yemek");
+        Gider("Market", "#CFAE98", "market", yemek);
+        Gider("Restoran ve kafe", "#A3765E", "restoran", yemek);
 
         var ulasim = Gider("Ulaşım", "#3B82F6", "ulasim");
         Gider("Akaryakıt", "#2563EB", "akaryakit", ulasim);
@@ -25,9 +26,9 @@ public static class VarsayilanVeriler
 
         Gider("Abonelikler", "#EC4899", "abonelik");
         Gider("Giyim", "#D946EF", "giyim");
-        Gider("Sağlık", "#EF4444", "saglik");
+        Gider("Sağlık", "#9AA5E0", "saglik");
         Gider("Eğitim", "#0EA5E9", "egitim");
-        Gider("Eğlence", "#14B8A6", "eglence");
+        Gider("Eğlence", "#06B6D4", "eglence");
         Gider("Teknoloji", "#6366F1", "teknoloji");
         Gider("Banka masrafları", "#78716C", "banka");
         Gider("Diğer giderler", "#64748B", "diger");

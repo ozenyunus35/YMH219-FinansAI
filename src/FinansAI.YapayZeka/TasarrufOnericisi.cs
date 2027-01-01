@@ -23,7 +23,9 @@ public sealed class TasarrufOnericisi(AnalizServisi analiz, TimeProvider saat)
         var giderler = (await analiz.HareketlerAsync(ayBasi.AddMonths(-3), ayBasi.AddDays(-1), iptal)).Where(h => !h.Gelir).ToList();
         if (giderler.Count == 0) return null;
         var ayAdedi = giderler.Select(h => h.Tarih.AyinIlkGunu()).Distinct().Count();
+        // Bir kez alınan telefon kısılacak bir alışkanlık değildir; en az iki ayda görülen harcamalar önerilir.
         return [.. giderler.Where(h => _esnek.Contains(h.Kategori)).GroupBy(h => h.Kategori)
+            .Where(g => ayAdedi == 1 || g.Select(h => h.Tarih.AyinIlkGunu()).Distinct().Count() > 1)
             .Select(g => (Ad: g.Key, Aylik: g.Sum(h => h.Tl) / ayAdedi)).OrderByDescending(g => g.Aylik).Take(EnCok)
             .Select(g => new TasarrufOnerisi(g.Ad, g.Aylik, g.Aylik * AzaltmaOrani))];
     }

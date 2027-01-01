@@ -56,7 +56,7 @@ public class AsistanSoruTestleri(AsistanSoruTestleri.OrnekHesap ornek) : IClassF
     [InlineData("bu ay gelir giderim ne kadar", "Bu ay gelirin")]
     [InlineData("maaşım ne zaman yatıyor", "1 Ocak")]
     [InlineData("en pahalı harcamam hangisi", "TEKNOSA: 24.999,00 TL")]
-    [InlineData("geçen ay en büyük harcamam ne", "KIRA ODEMESI")]
+    [InlineData("geçen ay en büyük harcamam ne", "Kira ödemesi")]
     [InlineData("en çok hangi markette harcadım", "en çok harcadığın yerler")]
     [InlineData("geçen ay bütçemi aştım mı", "Kasım ayında")]
     [InlineData("her gün ortalama ne kadar harcıyorum", "günde yaklaşık")]
