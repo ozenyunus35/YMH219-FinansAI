@@ -25,9 +25,9 @@ cp "$kaynak/wine/bin/wine" "$kaynak/wine/bin/FinansAI"   # Dock'ta ve menü çub
 cp -R "$kok/src/FinansAI/Yazilar" "$kaynak/yazilar"
 swiftc -O "$kok/kurulum/mac-fis-oku.swift" -o "$kaynak/fis-oku"
 swiftc -O "$kok/kurulum/mac-dosya.swift" -o "$kaynak/dosya-sec"
-# Wine x86_64 çalıştığı için bu iki parça da öyle derlenir.
+# Görüntü parçası Wine gibi x86_64'tür. Yükleyicisi, programın açtığı Mac yardımcılarına (fis-oku, dosya-sec) da girdiği için iki işlemciye de derlenir.
 clang -arch x86_64 -O2 -fno-objc-arc -dynamiclib -mmacosx-version-min=12.0 -framework AppKit -framework IOSurface -framework QuartzCore -o "$kaynak/mac-ekran.dylib" "$kok/kurulum/mac-ekran.m"
-clang -arch x86_64 -O2 -dynamiclib -mmacosx-version-min=12.0 -o "$kaynak/mac-yukle.dylib" "$kok/kurulum/mac-yukle.c"
+clang -arch x86_64 -arch arm64 -O2 -dynamiclib -mmacosx-version-min=12.0 -o "$kaynak/mac-yukle.dylib" "$kok/kurulum/mac-yukle.c"
 
 simge=$(mktemp -d)/FinansAI.iconset
 mkdir "$simge"

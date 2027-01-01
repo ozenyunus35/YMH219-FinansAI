@@ -93,7 +93,7 @@ public sealed class EkstreSayfasi : Modul
             if (e.Column.FieldName == nameof(EkstreOnizleme.Secili)) BeginInvoke(() => { _gorunum.PostEditor(); _gorunum.UpdateCurrentRow(); OzetiYaz(); });
         };
 
-        var liste = new Kart { Duz = true, IcBosluk = 8 };
+        var liste = new Kart { Duz = true, IcBosluk = 12 };
         liste.Controls.Add(_izgara);
         var birak = new BirakmaAlani([.. ekstre.DesteklenenUzantilar]);
         birak.DosyaSecildi += (_, yol) => Ac(yol);

@@ -20,7 +20,7 @@ internal static class Isinma
         if (_yapildi) return;
         _yapildi = true;
         // Önce giriş ekranı bütünüyle çizilsin.
-        await Task.Delay(500);
+        await Task.Delay(200);
         var ay = new DateOnly(2026, 1, 1);
         Func<Control>[] bilesenler =
         [

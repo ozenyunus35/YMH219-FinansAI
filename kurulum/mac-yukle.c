@@ -1,5 +1,5 @@
-// mac-ekran parçasını yalnızca pencere açan Wine sürecine yükler. Wine'ın penceresiz yardımcı süreçleri de bu dosyayı
-// yükler ama onlarda hiçbir şey yapmaz; arayüz kitaplıkları boşuna belleğe alınmaz.
+// mac-ekran parçasını yalnızca pencere açan Wine sürecine yükler. Wine'ın penceresiz yardımcı süreçleri
+// ve programın açtığı Mac yardımcıları da yükler ama onlarda hiçbir şey yapmaz; arayüz kitaplıkları boşuna belleğe alınmaz.
 #include <dispatch/dispatch.h>
 #include <dlfcn.h>
 #include <mach-o/dyld.h>

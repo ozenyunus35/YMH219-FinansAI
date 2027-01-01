@@ -43,7 +43,7 @@ public sealed class BorclarSayfasi : Modul
             if (s.Kayit.Kapandi) e.Appearance.ForeColor = Tema.Renkler.SilikMetin;
             else if (e.Column.FieldName == nameof(Satir.Siradaki) && s.Gecikti) e.Appearance.ForeColor = Tema.Renkler.Hata;
         };
-        var liste = new Kart { Duz = true, IcBosluk = 8 };
+        var liste = new Kart { Duz = true, IcBosluk = 12 };
         liste.Controls.Add(_izgara);
         _taksitKarti.Controls.Add(_taksitler);
 

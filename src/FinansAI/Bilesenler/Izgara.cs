@@ -78,7 +78,7 @@ internal static class Izgara
             if (izgara.Parent is not { } kart) return;
             var (k, alan, toplam) = (izgara.DeviceDpi / 96f, Alan(), Toplam());
             cubuk.Goster(gorunum.TopRowPixel, toplam);
-            cubuk.Bounds = new Rectangle(Math.Min(izgara.Right - (int)(2 * k), kart.ClientSize.Width - (int)(9 * k)), izgara.Top + alan.Top, (int)(9 * k), alan.Height);
+            cubuk.Bounds = new Rectangle(Math.Min(izgara.Right + (int)k, kart.ClientSize.Width - (int)(9 * k)), izgara.Top + alan.Top, (int)(9 * k), alan.Height);
             cubuk.Visible = alan.Height > 0 && toplam > alan.Height;
         };
 

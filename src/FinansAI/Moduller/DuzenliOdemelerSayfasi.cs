@@ -48,7 +48,7 @@ public sealed class DuzenliOdemelerSayfasi : Modul
         {
             if (_gorunum.GetRow(e.RowHandle) is Satir { Kayit.Aktif: false }) e.Appearance.ForeColor = Tema.Renkler.SilikMetin;
         };
-        var liste = new Kart { Duz = true, IcBosluk = 8 };
+        var liste = new Kart { Duz = true, IcBosluk = 12 };
         liste.Controls.Add(_izgara);
         _yaklasanKarti.Controls.Add(_yaklasan);
         _oneriKarti.Controls.Add(_oneri);

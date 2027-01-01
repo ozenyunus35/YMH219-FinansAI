@@ -29,7 +29,7 @@ public sealed class FrmAna : XtraForm
     private readonly OtomatikKilit _kilit;
     private SayfaTanimi _acik = Sayfalar.Tumu[0];
     private Modul? _onde, _cizilmis;
-    private readonly TaskCompletionSource _gorundu = new();
+    private readonly HazirOluncaGoster _acilis;
     private int _gecis;
     private bool _hazirlikBasladi, _hazirlaniyor, _hazirlikGerek;
 
@@ -40,8 +40,7 @@ public sealed class FrmAna : XtraForm
         StartPosition = FormStartPosition.Manual;
         KeyPreview = true;
         Text = "FinansAI";
-        // İlk sayfa yüklenip çizilene kadar görünmez; parça parça dolan bir pencere yerine hazır olanı açılır.
-        Opacity = 0;
+        _acilis = new HazirOluncaGoster(this, () => _onde is not null);
         IconOptions.Icon = UygulamaSimgesi.Al();
 
         _ust = new UstCubuk(Sayfalar.Bolumler, oturum.Zorunlu.AdSoyad);
@@ -68,7 +67,7 @@ public sealed class FrmAna : XtraForm
     public bool SayfalarHazir { get; private set; }
 
     /// <summary>İlk sayfası çizilip pencere görünür olunca biter.</summary>
-    public Task Gorundu => _gorundu.Task;
+    public Task Gorundu => _acilis.Bitti;
 
     /// <summary>Açık olan ya da açılmak üzere olan sayfa.</summary>
     public Modul? AcikSayfa => _sayfalar.GetValueOrDefault(_acik.Tur);
@@ -87,7 +86,7 @@ public sealed class FrmAna : XtraForm
             _ust.Update();
             // Sayfa boş gelip sonra dolmasın diye önce verisi yüklenir; uzun sürerse beklenmeden gösterilir.
             // İlk sayfada pencere henüz görünmez; orada yüklemenin bitmesi beklenir.
-            await (_gorundu.Task.IsCompleted ? Task.WhenAny(hazirlik, Task.Delay(EnUzunBekleme)) : hazirlik);
+            await (Gorundu.IsCompleted ? Task.WhenAny(hazirlik, Task.Delay(EnUzunBekleme)) : hazirlik);
             if (gecis == _gecis && !IsDisposed) OneGetir(sayfa, istek);
         });
     }
@@ -129,14 +128,7 @@ public sealed class FrmAna : XtraForm
     }
 
     /// <summary>Bekleyen bütün iletiler bitti; öndeki sayfa ekrana bütünüyle çizilmiş demektir.</summary>
-    private void CizimBitti(object? gonderen, EventArgs e)
-    {
-        _cizilmis = _onde;
-        if (_onde is null || _gorundu.Task.IsCompleted) return;
-        Opacity = 1;
-        AllowTransparency = false;
-        _gorundu.SetResult();
-    }
+    private void CizimBitti(object? gonderen, EventArgs e) => _cizilmis = _onde;
 
     /// <summary>
     /// Kullanıcı bir şeye dokunmuyorken diğer sayfaları sırayla arkada hazırlar; böylece açılışları anında olur. Kayıt, tema ya da

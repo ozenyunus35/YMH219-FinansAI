@@ -14,6 +14,7 @@ public sealed class FrmGiris : XtraForm
     private readonly IServiceProvider _kap;
     private readonly Sahne _sahne = new();
     private readonly HapDugme _temaDugmesi;
+    private readonly HazirOluncaGoster _acilis;
     private KimlikKarti? _kart;
 
     public FrmGiris(KimlikServisi kimlik, OrnekVeriServisi ornek, AyarDosyasi ayarlar, IServiceProvider kap)
@@ -29,6 +30,7 @@ public sealed class FrmGiris : XtraForm
         StartPosition = FormStartPosition.Manual;
         Text = "FinansAI";
         IconOptions.Icon = UygulamaSimgesi.Al();
+        _acilis = new HazirOluncaGoster(this, () => _kart is not null);
 
         _temaDugmesi = Dugmeler.SimgeDugmesi("Temayı değiştir", "sun", (_, _) =>
         {
@@ -63,6 +65,7 @@ public sealed class FrmGiris : XtraForm
     protected override async void OnShown(EventArgs e)
     {
         base.OnShown(e);
+        await _acilis.Bitti;
         await Isinma.BaslatAsync(this, _kap);
     }
 

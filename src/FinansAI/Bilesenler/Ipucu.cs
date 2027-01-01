@@ -80,7 +80,7 @@ internal sealed class Ipucu : CizimKontrolu
         var (k, p) = (Olcek, Tema.Renkler);
         var pay = (int)(GolgeEni * k);
         var yuz = new RectangleF(pay, pay, Width - 2 * pay, Height - 2 * pay);
-        _arka.Bas(g, Rectangle.Ceiling(g.VisibleClipBounds));
+        _arka.Bas(g, Rectangle.Inflate(Rectangle.Ceiling(g.VisibleClipBounds), 2, 2));
         Katman.Yuzey(g, yuz, k, p, _satirlar.Count == 0 ? 9 : 14);
         if (_satirlar.Count == 0)
         {

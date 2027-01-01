@@ -71,7 +71,7 @@ enum { YuzeyAdedi = 3 };
 }
 @end
 
-static IMP asilGuncelle, asilKirlet, asilKurucu;
+static IMP asilGuncelle, asilKirlet, asilKurucu, asilKapat;
 static Ivar resimAlani, sekilAlani, saydamAlani, cizildiAlani;
 static char ekranAnahtari;
 
@@ -169,6 +169,17 @@ static id sRGBPencere(id pencere, SEL secici, NSRect yer, NSUInteger tur, NSUInt
     return pencere;
 }
 
+// macOS kapanan pencerenin kaydını bir süre daha tutabiliyor; onlarca megabaytlık yüzeyler onunla birlikte beklemesin.
+static void kapat(NSWindow *pencere, SEL secici)
+{
+    NSView *gorunum = pencere.contentView;
+    FAEkran *ekran = objc_getAssociatedObject(gorunum, &ekranAnahtari);
+    ((void (*)(id, SEL))asilKapat)(pencere, secici);
+    if (!ekran) return;
+    gorunum.layer.contents = nil;
+    [ekran bosalt];
+}
+
 static IMP degistir(Class sinif, SEL secici, IMP yeni)
 {
     Method yontem = class_getInstanceMethod(sinif, secici);
@@ -183,6 +194,7 @@ __attribute__((constructor)) static void kur(void)
     asilKurucu = degistir([NSWindow class], @selector(initWithContentRect:styleMask:backing:defer:), (IMP)sRGBPencere);
     Class gorunum = objc_getClass("WineContentView"), pencere = objc_getClass("WineWindow");
     if (!gorunum || !pencere) return;
+    asilKapat = degistir(pencere, @selector(close), (IMP)kapat);
     resimAlani = class_getInstanceVariable(gorunum, "colorImage");
     sekilAlani = class_getInstanceVariable(gorunum, "shapeImage");
     saydamAlani = class_getInstanceVariable(pencere, "usePerPixelAlpha");

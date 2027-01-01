@@ -103,7 +103,9 @@ DevExpress anahtarı kişiye özeldir ve depoda yer almaz. Uygulamayı denemek i
 **Örnek hesapla gez** düğmesi yeterlidir; uydurma verilerle dolu bir hesap açar.
 
 Arayüz testi yalnızca doğruluğa değil hıza da bakar. Sayfa geçişi, kaydırma, boyutlandırma ve tema değişimi süreleri
-`hiz.txt` dosyasına yazılır ve sınırı aşan ölçüm testi düşürür. GitHub'daki Windows makinesinde sayfa geçişi ortalama 14 ms sürer.
+`hiz.txt` dosyasına yazılır ve sınırı aşan ölçüm testi düşürür. GitHub'daki Windows makinesinde sayfa geçişi ortalama 13 ms sürer.
+Sayfalar arkada hazırlanır ve son görüntüleri sıkıştırılmış olarak saklanır; açılan sayfa parça parça dolmaz, tek karede gelir.
+Testler saklanan görüntüyü sayfanın gerçeğiyle nokta nokta karşılaştırır.
 Veri tarafında 20.000 işlemli bir veritabanıyla doğruluk ve süre ayrıca denenir.
 
 ### Mac'te açmak
@@ -115,8 +117,9 @@ Program bir Windows uygulamasıdır; Mac'te de Windows kurmadan, açık kaynak W
 kurulum/mac-paketle.sh wine-stable-11.0_1-macos-x64.tar.xz ~/Applications
 ```
 
-Fiş okumayı orada Windows yerine macOS'un kendi yazı tanıması yapar. `kurulum/mac-ekran.m`, pencere görüntüsündeki renk
-dönüşümünü işlemciden ekran kartına aktarır; Retina ekranda kaydırma bu sayede saniyede 60 kareye çıkar. Arayüz testleri iki sistemde de çalıştırılır.
+Fiş okumayı orada Windows yerine macOS'un kendi yazı tanıması yapar, dosya seçerken de macOS'un kendi penceresi açılır.
+`kurulum/mac-ekran.m` her karede ekrana yalnızca değişen parçayı verir, renk dönüşümünü işlemciden ekran kartına aktarır ve
+başlık çubuğunu programın rengine boyar. Arayüz testleri iki sistemde de çalıştırılır.
 
 ## Açık kaynak bileşenler
 

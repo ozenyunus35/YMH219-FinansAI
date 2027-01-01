@@ -82,7 +82,7 @@ public sealed class IslemlerSayfasi : Modul
         _form.SilIstendi += (_, _) => { if (_gorunum.Secili<IslemSatiri>() is { } s) Sil(s); };
         _formKarti.Controls.Add(_form);
 
-        var liste = new Kart { Duz = true, IcBosluk = 8 };
+        var liste = new Kart { Duz = true, IcBosluk = 12 };
         liste.Controls.Add(_izgara);
 
         // Ayın ilk günlerinde liste boş kalmasın diye tek ay değil, son üç ay açılır.
