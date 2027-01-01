@@ -41,33 +41,48 @@ public sealed class IslemServisi(ICalismaBirimiFabrikasi fabrika, TimeProvider s
         await using var birim = fabrika.Olustur();
         var hesaplar = (await birim.Depo<Hesap>().SecAsync(s => s.Select(h => new { h.Id, h.Ad, h.ParaBirimi }), iptal)).ToDictionary(h => h.Id);
         var (bas, son, hesap) = (filtre.Baslangic ?? DateOnly.MinValue, filtre.Bitis ?? DateOnly.MaxValue, filtre.HesapId);
+        var (tur, kategori) = (filtre.Tur, filtre.KategoriId);
+        // Yalnızca listede görünen sütunlar çekilir; işlem nesneleri, kategori ve etiket kayıtları bellekte kurulmaz.
         var islemler = await birim.Depo<Islem>().SecAsync(s => s
             .Where(i => i.Tarih >= bas && i.Tarih <= son)
             .Where(i => hesap == null || i.HesapId == hesap || (i is TransferIslemi && ((TransferIslemi)i).KarsiHesapId == hesap))
-            .OrderByDescending(i => i.Tarih).ThenByDescending(i => i.Id), iptal);
+            .Where(i => tur == null || (tur == IslemTuru.Gelir ? i is GelirIslemi : tur == IslemTuru.Transfer ? i is TransferIslemi : i is GiderIslemi))
+            .Where(i => kategori == null || (i is KategoriliIslem && ((KategoriliIslem)i).KategoriId == kategori))
+            .OrderByDescending(i => i.Tarih).ThenByDescending(i => i.Id)
+            .Select(i => new
+            {
+                i.Id, i.Tarih, i.Aciklama, i.HesapId, i.Tutar, i.Not, i.Kaynak,
+                Gelir = i is GelirIslemi,
+                Transfer = i is TransferIslemi,
+                KategoriId = i is KategoriliIslem ? ((KategoriliIslem)i).KategoriId : null,
+                KategoriAdi = i is KategoriliIslem ? ((KategoriliIslem)i).Kategori!.Ad : null,
+                KategoriRengi = i is KategoriliIslem ? ((KategoriliIslem)i).Kategori!.Renk : null,
+                TahminGuveni = i is KategoriliIslem ? ((KategoriliIslem)i).TahminGuveni : null,
+                KarsiHesapId = i is TransferIslemi ? ((TransferIslemi)i).KarsiHesapId : (int?)null,
+                KarsiTutar = i is TransferIslemi ? ((TransferIslemi)i).KarsiTutar : (decimal?)null
+            }), iptal);
+        // Etiketler satırın içine koleksiyon olarak çekilince sorgu birkaç kat yavaşlıyor; tek düz sorguyla ayrıca alınır.
+        // Yalnızca tarihle süzülür: diğer koşullar bu sorguyu yavaşlatıyor, fazla gelen satırlar aşağıda zaten eşleşmez.
+        var etiketler = (islemler.Count == 0 ? [] : await birim.Depo<Islem>().SecAsync(s => s
+            .Where(i => i.Tarih >= bas && i.Tarih <= son).SelectMany(i => i.Etiketler, (i, e) => new { i.Id, e.Ad }), iptal)).GroupBy(e => e.Id).ToDictionary(g => g.Key, g => string.Join(", ", g.Select(e => e.Ad)));
 
-        return [.. islemler.Select(Satir).Where(Uyuyor)];
-
-        IslemSatiri Satir(Islem i)
+        var satirlar = islemler.Select(i =>
         {
-            var kategori = (i as KategoriliIslem)?.Kategori;
-            var transfer = i as TransferIslemi;
-            return new IslemSatiri(i.Id, i.Tarih, TurOf(i), i.Aciklama, kategori?.Id,
-                transfer is not null ? "Transfer" : kategori?.Ad ?? "Kategorisiz", kategori?.Renk ?? KategorisizRenk,
-                i.HesapId, hesaplar[i.HesapId].Ad, transfer?.KarsiHesapId, transfer is null ? null : hesaplar[transfer.KarsiHesapId].Ad,
-                i.HesapEtkisi(i.HesapId), transfer?.KarsiTutar, hesaplar[i.HesapId].ParaBirimi,
-                string.Join(", ", i.Etiketler.Select(e => e.Ad)), i.Not, (i as KategoriliIslem)?.TahminGuveni, i.Kaynak);
-        }
+            var hesapAdi = hesaplar[i.HesapId];
+            return new IslemSatiri(i.Id, i.Tarih, i.Gelir ? IslemTuru.Gelir : i.Transfer ? IslemTuru.Transfer : IslemTuru.Gider, i.Aciklama, i.KategoriId,
+                i.Transfer ? "Transfer" : i.KategoriAdi ?? "Kategorisiz", i.KategoriRengi ?? KategorisizRenk,
+                i.HesapId, hesapAdi.Ad, i.KarsiHesapId, i.KarsiHesapId is { } karsi ? hesaplar[karsi].Ad : null,
+                i.Gelir ? i.Tutar : -i.Tutar, i.KarsiTutar, hesapAdi.ParaBirimi,
+                etiketler.GetValueOrDefault(i.Id, ""), i.Not, i.TahminGuveni, i.Kaynak);
+        });
+        if (string.IsNullOrWhiteSpace(filtre.Arama)) return [.. satirlar];
 
         // Türkçe büyük/küçük harf (I-ı, İ-i) SQLite'ta doğru çalışmadığı için arama burada yapılır.
-        bool Uyuyor(IslemSatiri s) =>
-            (filtre.Tur is null || s.Tur == filtre.Tur) &&
-            (filtre.KategoriId is null || s.KategoriId == filtre.KategoriId) &&
-            (string.IsNullOrWhiteSpace(filtre.Arama) ||
-             Iceriyor(s.Aciklama) || Iceriyor(s.Kategori) || Iceriyor(s.Etiketler) || Iceriyor(s.Not));
+        var aranan = filtre.Arama.Trim();
+        return [.. satirlar.Where(s => Iceriyor(s.Aciklama) || Iceriyor(s.Kategori) || Iceriyor(s.Etiketler) || Iceriyor(s.Not))];
 
         bool Iceriyor(string? metin) =>
-            metin is not null && _turkce.IndexOf(metin, filtre.Arama!.Trim(), CompareOptions.IgnoreCase) >= 0;
+            metin is not null && _turkce.IndexOf(metin, aranan, CompareOptions.IgnoreCase) >= 0;
     }
 
     public async Task<int> EkleAsync(IslemGirdisi girdi, IslemKaynagi kaynak = IslemKaynagi.Elle, CancellationToken iptal = default)

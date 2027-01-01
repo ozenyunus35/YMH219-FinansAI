@@ -19,18 +19,26 @@ public sealed class Kurlar(IReadOnlyDictionary<ParaBirimi, decimal> tablo)
 /// <summary>Kurları saklar; internet yoksa en son bilinen değerlerle çalışmaya devam eder.</summary>
 public sealed class KurServisi(ICalismaBirimiFabrikasi fabrika, IKurSaglayici saglayici, TimeProvider saat)
 {
-    public async Task<Kurlar> SonKurlarAsync(CancellationToken iptal = default)
-    {
-        await using var birim = fabrika.Olustur();
-        var hepsi = await birim.Depo<Kur>().SecAsync(s => s.OrderByDescending(k => k.Tarih), iptal);
-        return new Kurlar(hepsi.DistinctBy(k => k.ParaBirimi).ToDictionary(k => k.ParaBirimi, k => k.TlKarsiligi));
-    }
+    public async Task<Kurlar> SonKurlarAsync(CancellationToken iptal = default) =>
+        new((await EnSonKayitlarAsync(iptal)).ToDictionary(k => k.ParaBirimi, k => k.TlKarsiligi));
 
     public async Task<DateOnly?> SonGuncellemeAsync(CancellationToken iptal = default)
     {
+        var son = await EnSonKayitlarAsync(iptal);
+        return son.Count == 0 ? null : son.Max(k => k.Tarih);
+    }
+
+    /// <summary>
+    /// Her para biriminin en son kaydı. Günlük kur biriktikçe tablo yıllar içinde binlerce satıra çıkar;
+    /// her sayfa bunu okuduğu için hepsini çekip bellekte süzmek yerine veritabanında süzülür.
+    /// </summary>
+    private async Task<List<(ParaBirimi ParaBirimi, DateOnly Tarih, decimal TlKarsiligi)>> EnSonKayitlarAsync(CancellationToken iptal)
+    {
         await using var birim = fabrika.Olustur();
-        var son = await birim.Depo<Kur>().SecAsync(s => s.OrderByDescending(k => k.Tarih).Select(k => k.Tarih).Take(1), iptal);
-        return son.Count == 0 ? null : son[0];
+        var satirlar = await birim.Depo<Kur>().SecAsync(s => s
+            .Where(k => k.Tarih == s.Where(o => o.ParaBirimi == k.ParaBirimi).Max(o => o.Tarih))
+            .Select(k => new { k.ParaBirimi, k.Tarih, k.TlKarsiligi }), iptal);
+        return [.. satirlar.Select(k => (k.ParaBirimi, k.Tarih, k.TlKarsiligi))];
     }
 
     /// <summary>Kurları kaynaktan çekip bugünün kaydı olarak yazar.</summary>

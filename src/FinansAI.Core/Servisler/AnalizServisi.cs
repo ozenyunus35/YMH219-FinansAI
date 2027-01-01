@@ -64,8 +64,14 @@ public sealed class AnalizServisi(ICalismaBirimiFabrikasi fabrika, KurServisi ku
     {
         var son = (sonAy ?? saat.Bugun()).AyinIlkGunu();
         var ilk = son.AddMonths(1 - ayAdedi);
-        var aylar = (await HareketlerAsync(ilk, son.AyinSonGunu(), iptal)).ToLookup(h => h.Tarih.AyinIlkGunu());
-        return [.. Enumerable.Range(0, ayAdedi).Select(ilk.AddMonths).Select(ay =>
+        return AylikSeri(await HareketlerAsync(ilk, son.AyinSonGunu(), iptal), ilk, ayAdedi);
+    }
+
+    /// <summary>Hareketleri aylara böler; raporlar aynı hareketleri ayrıca okumasın diye ayrı bir adımdır.</summary>
+    public static List<AySonucu> AylikSeri(IEnumerable<Hareket> hareketler, DateOnly ilkAy, int ayAdedi)
+    {
+        var aylar = hareketler.ToLookup(h => h.Tarih.AyinIlkGunu());
+        return [.. Enumerable.Range(0, ayAdedi).Select(ilkAy.AddMonths).Select(ay =>
             new AySonucu(ay, aylar[ay].Where(h => h.Gelir).Sum(h => h.Tl), aylar[ay].Where(h => !h.Gelir).Sum(h => h.Tl)))];
     }
 
@@ -89,14 +95,9 @@ public sealed class AnalizServisi(ICalismaBirimiFabrikasi fabrika, KurServisi ku
         var kur = await kurlar.SonKurlarAsync(iptal);
         await using var birim = fabrika.Olustur();
         var birimler = (await birim.Depo<Hesap>().SecAsync(s => s.Select(h => new { h.Id, h.ParaBirimi }), iptal)).ToDictionary(h => h.Id, h => h.ParaBirimi);
-        var sonuc = new List<(DateOnly, decimal)>();
-        for (var i = ayAdedi - 1; i >= 0; i--)
-        {
-            var ay = bugun.AyinIlkGunu().AddMonths(-i);
-            var bakiyeler = await Bakiyeler.HesaplaAsync(birim, i == 0 ? bugun : ay.AyinSonGunu(), iptal);
-            sonuc.Add((ay, bakiyeler.Sum(b => kur.TlyeCevir(b.Value, birimler[b.Key]) ?? 0)));
-        }
-        return sonuc;
+        var ilk = bugun.AyinIlkGunu().AddMonths(1 - ayAdedi);
+        // Her ay için ayrı sorgu yerine tek sorguda aylık toplamlar alınır.
+        return [.. (await Bakiyeler.AySonlariAsync(birim, ilk, bugun, iptal)).Select(a => (a.Ay, a.Bakiyeler.Sum(b => kur.TlyeCevir(b.Value, birimler[b.Key]) ?? 0)))];
     }
 
     /// <summary>

@@ -39,14 +39,16 @@ public sealed class RaporServisi(AnalizServisi analiz, IslemServisi islemler, He
     public async Task<RaporVerisi> YillikAsync(int yil, CancellationToken iptal = default)
     {
         var (ilk, son) = (new DateOnly(yil, 1, 1), new DateOnly(yil, 12, 31));
-        var aylar = (await analiz.AylikSeriAsync(12, son, iptal)).Where(a => a.Gelir != 0 || a.Gider != 0).ToList();
+        // Aylık tablo ile kategori dağılımı aynı yılın hareketlerinden çıkar; bir kez okunur.
+        var hareketler = await analiz.HareketlerAsync(ilk, son, iptal);
+        var aylar = AnalizServisi.AylikSeri(hareketler, ilk, 12).Where(a => a.Gelir != 0 || a.Gider != 0).ToList();
         var (gelir, gider) = (aylar.Sum(a => a.Gelir), aylar.Sum(a => a.Gider));
         List<RaporTablosu> tablolar =
         [
             new("Aylara göre", ["Ay", "Gelir", "Gider", "Kalan"], [1.6f, 1.3f, 1.3f, 1.3f], [1, 2, 3],
                 [.. aylar.Select(a => (IReadOnlyList<string>)[a.Ay.ToString("MMMM", _tr), Tl(a.Gelir), Tl(a.Gider), Tl(a.Net)])],
                 ["Toplam", Tl(gelir), Tl(gider), Tl(gelir - gider)]),
-            KategoriTablosu(await analiz.GiderDagilimiAsync(ilk, son, iptal), gider)
+            KategoriTablosu(AnalizServisi.Dagilim(hareketler), gider)
         ];
         return new RaporVerisi("Yıllık finans raporu", yil.ToString(),
         [
